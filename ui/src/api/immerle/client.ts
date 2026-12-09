@@ -28,30 +28,33 @@ import {
   toSubsonicUser,
 } from './catalog';
 import {
-  ActivityEventDTO,
-  APITokenDTO,
+  ActivityEventView,
+  APITokenView,
   ApiError,
+  AccountView,
   ErrorResponse,
+  SmartPlaylistView,
+  SongView,
   createAuthedImmerleApi,
   CreateTokenResponse,
   fetchWithTimeout,
-  HallOfFameView,
   ImmerleApi,
-  JamInviteDTO,
-  JamParticipantDTO,
-  ImportDTO,
-  ImportItemDTO,
-  ImportSourceDTO,
-  JamSessionDTO,
-  ProfileHallOfFameDTO,
-  ProfileStatsDTO,
-  ProfilePlaylistDTO,
+  JamInvite,
+  JamResult,
+  PlaylistImport,
+  PlaylistImportItem,
+  ImportSource,
+  ProfileHallOfFameView,
+  ProfilePlaylistView,
   ProfileResponse,
-  ProviderDTO,
-  PublicPlaylistDTO,
-  RuntimeSettingsDTO,
-  ThemeDTO,
-  UserSummaryDTO,
+  ProviderView,
+  PublicPlaylistView,
+  RuntimeSettingsPatch,
+  SettingsResult,
+  SonicStatusView,
+  SongSonicView,
+  ThemeSettings,
+  UserSummaryView,
 } from '../immerleApi';
 import {
   BandcampCollectionItem,
@@ -61,7 +64,6 @@ import {
   Capabilities,
   Concert,
   ConcertsAdminStatus,
-  DownloadJob,
   HallOfFame,
   ImmerleApiError,
   ImmerleSession,
@@ -85,36 +87,64 @@ import { i18n } from '../../i18n';
  * Build an {@link ImmerleApiError} from an openapi-fetch error body, preferring
  * the server's `code`/`params` (for i18n) and falling back to a local code.
  */
-function apiErr(error: ErrorResponse | undefined, fallbackCode: string): ImmerleApiError {
+function apiErr(error: ErrorResponse | undefined, fallbackCode: string, response?: Response): ImmerleApiError {
   const e = error?.error;
-  return new ImmerleApiError(0, e?.message ?? fallbackCode, e?.code ?? fallbackCode, e?.params);
+  return new ImmerleApiError(response?.status ?? 0, e?.message ?? fallbackCode, e?.code ?? fallbackCode, e?.params);
+}
+
+type RadioStationBody = { name: string; streamUrl: string; homepageUrl?: string; coverUrl?: string };
+
+/** Maps the caller's account view into the domain type. */
+function toAccount(v: AccountView): Account {
+  return {
+    username: v.username,
+    displayName: v.displayName,
+    email: v.email,
+    isAdmin: v.isAdmin,
+    language: v.language as AccountLanguage,
+    listenBrainzToken: v.listenBrainzToken,
+  };
+}
+
+/** Maps a generated smart-playlist view into the domain type (the spec marks every field optional). */
+function toSmartPlaylist(v: SmartPlaylistView): SmartPlaylist {
+  const r = v.rules;
+  return {
+    id: v.id ?? '',
+    name: v.name ?? '',
+    rules: {
+      match: r?.match ?? 'all',
+      conditions: (r?.conditions ?? []).map((c) => ({ field: c.field ?? '', op: c.op ?? '', value: c.value ?? '' })),
+      sort: r?.sort ?? '',
+      order: r?.order ?? 'desc',
+      limit: r?.limit ?? 0,
+    },
+    createdAt: v.createdAt,
+    updatedAt: v.updatedAt,
+  };
 }
 
 /** Maps a profile's embedded Hall-of-Fame-top-3 DTO, `undefined` when the
  * user's Hall of Fame is empty (the field is omitted server-side). */
-function toProfileHallOfFame(dto?: ProfileHallOfFameDTO): { top: Song[]; total: number } | undefined {
+function toProfileHallOfFame(dto?: ProfileHallOfFameView): { top: Song[]; total: number } | undefined {
   if (!dto) return undefined;
-  return { top: (dto.top ?? []).map(toSong), total: dto.total ?? 0 };
+  return { top: dto.top.map(toSong), total: dto.total };
 }
 
-/** Maps the profile page's all-time stat row (plays, listening time, playlist count). */
-function toProfileStats(dto?: ProfileStatsDTO): { plays: number; listenSeconds: number; playlists: number } {
-  return { plays: dto?.plays ?? 0, listenSeconds: dto?.listenSeconds ?? 0, playlists: dto?.playlists ?? 0 };
-}
-
-/** Normalize a provider DTO (all fields optional) into a complete {@link Provider}. */
-function toProvider(dto: ProviderDTO): Provider {
+/** Maps a provider view into the domain {@link Provider}. */
+function toProvider(v: ProviderView): Provider {
   return {
-    name: dto.name ?? '',
-    kind: dto.kind ?? 'http',
-    endpoint: dto.endpoint ?? '',
-    config: dto.config ?? '{}',
-    enabled: dto.enabled ?? false,
-    active: dto.active ?? false,
-    builtin: dto.builtin ?? false,
-    deletable: dto.deletable ?? true,
-    sortOrder: dto.sortOrder ?? 0,
-    version: dto.version ?? undefined,
+    name: v.name,
+    kind: v.kind,
+    endpoint: v.endpoint,
+    config: v.config,
+    enabled: v.enabled,
+    active: v.active,
+    builtin: v.builtin,
+    deletable: v.deletable,
+    sortOrder: v.sortOrder,
+    version: v.version,
+    capabilities: v.capabilities,
   };
 }
 
@@ -268,17 +298,17 @@ export class ImmerleClient {
    * for the Subsonic browse methods.
    */
   async getArtist(id: string, signal?: AbortSignal): Promise<ArtistWithAlbums> {
-    const { data, error } = await this.api.GET('/artists/{id}', {
+    const { data, error, response } = await this.api.GET('/artists/{id}', {
       params: { path: { id } },
       signal,
     });
-    if (error) throw apiErr(error, 'browse.artist');
+    if (error) throw apiErr(error, 'browse.artist', response);
     return toArtistWithAlbums(data);
   }
 
   async getAlbum(id: string, signal?: AbortSignal): Promise<AlbumWithSongs> {
-    const { data, error } = await this.api.GET('/albums/{id}', { params: { path: { id } }, signal });
-    if (error) throw apiErr(error, 'browse.album');
+    const { data, error, response } = await this.api.GET('/albums/{id}', { params: { path: { id } }, signal });
+    if (error) throw apiErr(error, 'browse.album', response);
     return toAlbumWithSongs(data);
   }
 
@@ -287,23 +317,48 @@ export class ImmerleClient {
     opts?: { size?: number; offset?: number; genre?: string; fromYear?: number; toYear?: number },
     signal?: AbortSignal,
   ): Promise<Album[]> {
-    const { data, error } = await this.api.GET('/albums', {
+    const { data, error, response } = await this.api.GET('/albums', {
       params: { query: { type, size: opts?.size, offset: opts?.offset, genre: opts?.genre, fromYear: opts?.fromYear, toYear: opts?.toYear } },
       signal,
     });
-    if (error) throw apiErr(error, 'browse.albumList');
-    return (data.albums ?? []).map(toAlbum);
+    if (error) throw apiErr(error, 'browse.albumList', response);
+    return data.albums.map(toAlbum);
   }
 
   async getSongsByGenre(genre: string, count = 200, signal?: AbortSignal): Promise<Song[]> {
-    const { data, error } = await this.api.GET('/songs', { params: { query: { genre, count } }, signal });
-    if (error) throw apiErr(error, 'browse.songsByGenre');
-    return (data.songs ?? []).map(toSong);
+    const { data, error, response } = await this.api.GET('/songs', { params: { query: { genre, count } }, signal });
+    if (error) throw apiErr(error, 'browse.songsByGenre', response);
+    return data.songs.map(toSong);
+  }
+
+  /** A track's audio analysis, or null when it isn't analyzed (or the analysis is off). */
+  async getSongSonic(id: string, signal?: AbortSignal): Promise<SongSonicView | null> {
+    const { data, error, response } = await this.api.GET('/songs/{id}/sonic', { params: { path: { id } }, signal });
+    if (response.status === 404) return null;
+    if (error) throw apiErr(error, 'browse.songSonic', response);
+    return data;
+  }
+
+  /** Tracks that sound like the seeds (track, album or artist ids). */
+  async getSonicRadio(seeds: string[], opts: { exclude?: string[]; count?: number } = {}, signal?: AbortSignal): Promise<Song[]> {
+    const { data, error, response } = await this.api.GET('/songs/radio', {
+      params: { query: { seed: seeds, exclude: opts.exclude?.join(',') || undefined, count: opts.count } },
+      signal,
+    });
+    if (error) throw apiErr(error, 'browse.sonicRadio', response);
+    return data.songs.map(toSong);
+  }
+
+  /** Track ids reordered for smooth transitions (Auto-DJ). keepFirst pins ids[0]. */
+  async autoDjOrder(ids: string[], keepFirst: boolean): Promise<string[]> {
+    const { data, error, response } = await this.api.POST('/songs/autodj', { body: { ids, keepFirst } });
+    if (error) throw apiErr(error, 'browse.autoDj', response);
+    return data.ids ?? ids;
   }
 
   async getSong(id: string, signal?: AbortSignal): Promise<Song> {
-    const { data, error } = await this.api.GET('/songs/{id}', { params: { path: { id } }, signal });
-    if (error) throw apiErr(error, 'browse.song');
+    const { data, error, response } = await this.api.GET('/songs/{id}', { params: { path: { id } }, signal });
+    if (error) throw apiErr(error, 'browse.song', response);
     return toSong(data);
   }
 
@@ -313,8 +368,8 @@ export class ImmerleClient {
    * still-progressive-streaming track to the seekable local one once ready.
    */
   async getSongLocalStatus(id: string, signal?: AbortSignal): Promise<{ local: boolean; song?: Song }> {
-    const { data, error } = await this.api.GET('/songs/{id}/local', { params: { path: { id } }, signal });
-    if (error) throw apiErr(error, 'browse.songLocalStatus');
+    const { data, error, response } = await this.api.GET('/songs/{id}/local', { params: { path: { id } }, signal });
+    if (error) throw apiErr(error, 'browse.songLocalStatus', response);
     return { local: !!data.local, song: data.song ? toSong(data.song) : undefined };
   }
 
@@ -336,8 +391,8 @@ export class ImmerleClient {
 
   /** The caller's starred catalog (artists/albums/songs). */
   async getStarred(signal?: AbortSignal): Promise<Starred> {
-    const { data, error } = await this.api.GET('/me/favorites', { signal });
-    if (error) throw apiErr(error, 'browse.favorites');
+    const { data, error, response } = await this.api.GET('/me/favorites', { signal });
+    if (error) throw apiErr(error, 'browse.favorites', response);
     return toStarred(data);
   }
 
@@ -351,8 +406,8 @@ export class ImmerleClient {
     type?: 'artist' | 'album' | 'song' | 'playlist' | 'radio',
     signal?: AbortSignal,
   ): Promise<SearchHit[]> {
-    const { data, error } = await this.api.GET('/search', { params: { query: { q: query, type } }, signal });
-    if (error) throw apiErr(error, 'search');
+    const { data, error, response } = await this.api.GET('/search', { params: { query: { q: query, type } }, signal });
+    if (error) throw apiErr(error, 'search', response);
     return toSearchResult(data);
   }
 
@@ -361,8 +416,8 @@ export class ImmerleClient {
    * read-only playlist (nothing is imported) and returns it; navigate to its id.
    */
   async openSpotifyPlaylist(spotifyId: string): Promise<Playlist> {
-    const { data, error } = await this.api.POST('/spotify-playlists/{spotifyId}/open', { params: { path: { spotifyId } } });
-    if (error) throw apiErr(error, 'spotify.openPlaylist');
+    const { data, error, response } = await this.api.POST('/spotify-playlists/{spotifyId}/open', { params: { path: { spotifyId } } });
+    if (error) throw apiErr(error, 'spotify.openPlaylist', response);
     return toPlaylist(data);
   }
 
@@ -372,9 +427,9 @@ export class ImmerleClient {
    * collaborative playlist ops live in their own native methods below.)
    */
   async getPlaylists(signal?: AbortSignal): Promise<Playlist[]> {
-    const { data, error } = await this.api.GET('/playlists', { signal });
-    if (error) throw apiErr(error, 'playlist.list');
-    return (data.playlists ?? []).map(toPlaylist);
+    const { data, error, response } = await this.api.GET('/playlists', { signal });
+    if (error) throw apiErr(error, 'playlist.list', response);
+    return data.playlists.map(toPlaylist);
   }
 
   /**
@@ -383,20 +438,27 @@ export class ImmerleClient {
    * looked up directly, independent of subscriptions.
    */
   async getCustomPlaylists(signal?: AbortSignal): Promise<Playlist[]> {
-    const { data, error } = await this.api.GET('/me/custom-playlists', { signal });
-    if (error) throw apiErr(error, 'playlist.custom');
-    return (data.playlists ?? []).map(toPlaylist);
+    const { data, error, response } = await this.api.GET('/me/custom-playlists', { signal });
+    if (error) throw apiErr(error, 'playlist.custom', response);
+    return data.playlists.map(toPlaylist);
+  }
+
+  /** Playlists made by people that immerle discover matches to the caller's listening. */
+  async getDiscoverPlaylists(signal?: AbortSignal): Promise<Playlist[]> {
+    const { data, error, response } = await this.api.GET('/me/discover-playlists', { signal });
+    if (error) throw apiErr(error, 'playlist.discover', response);
+    return data.playlists.map(toPlaylist);
   }
 
   async getPlaylist(id: string, signal?: AbortSignal): Promise<PlaylistWithSongs> {
-    const { data, error } = await this.api.GET('/playlists/{id}', { params: { path: { id } }, signal });
-    if (error) throw apiErr(error, 'playlist.get');
+    const { data, error, response } = await this.api.GET('/playlists/{id}', { params: { path: { id } }, signal });
+    if (error) throw apiErr(error, 'playlist.get', response);
     return toPlaylistWithSongs(data);
   }
 
   async createPlaylist(name: string, songIds: string[] = []): Promise<void> {
-    const { error } = await this.api.POST('/playlists', { body: { name, ids: songIds } });
-    if (error) throw apiErr(error, 'playlist.create');
+    const { error, response } = await this.api.POST('/playlists', { body: { name, ids: songIds } });
+    if (error) throw apiErr(error, 'playlist.create', response);
   }
 
   async updatePlaylist(
@@ -409,7 +471,7 @@ export class ImmerleClient {
       songIndexToRemove?: number[];
     },
   ): Promise<void> {
-    const { error } = await this.api.PATCH('/playlists/{id}', {
+    const { error, response } = await this.api.PATCH('/playlists/{id}', {
       params: { path: { id } },
       body: {
         name: opts.name,
@@ -419,12 +481,12 @@ export class ImmerleClient {
         removeIndexes: opts.songIndexToRemove,
       },
     });
-    if (error) throw apiErr(error, 'playlist.update');
+    if (error) throw apiErr(error, 'playlist.update', response);
   }
 
   async deletePlaylist(id: string): Promise<void> {
-    const { error } = await this.api.DELETE('/playlists/{id}', { params: { path: { id } } });
-    if (error) throw apiErr(error, 'playlist.delete');
+    const { error, response } = await this.api.DELETE('/playlists/{id}', { params: { path: { id } } });
+    if (error) throw apiErr(error, 'playlist.delete', response);
   }
 
   /**
@@ -434,10 +496,10 @@ export class ImmerleClient {
    * other. Throws (404) if it can't be resolved.
    */
   async resolvePlaylistTrack(playlistId: string, position: number): Promise<Song> {
-    const { data, error } = await this.api.POST('/playlists/{id}/tracks/{position}/resolve', {
+    const { data, error, response } = await this.api.POST('/playlists/{id}/tracks/{position}/resolve', {
       params: { path: { id: playlistId, position } },
     });
-    if (error) throw apiErr(error, 'playlist.resolveTrack');
+    if (error) throw apiErr(error, 'playlist.resolveTrack', response);
     return toSong(data);
   }
 
@@ -470,12 +532,12 @@ export class ImmerleClient {
     } else {
       return;
     }
-    if (res.error) throw apiErr(res.error, 'star');
+    if (res.error) throw apiErr(res.error, 'star', res.response);
   }
 
   async scrobble(id: string, submission: boolean, time?: number): Promise<void> {
-    const { error } = await this.api.POST('/scrobbles', { body: { ids: [id], submission, playedAt: time } });
-    if (error) throw apiErr(error, 'scrobble');
+    const { error, response } = await this.api.POST('/scrobbles', { body: { ids: [id], submission, playedAt: time } });
+    if (error) throw apiErr(error, 'scrobble', response);
   }
 
   /**
@@ -500,7 +562,7 @@ export class ImmerleClient {
     shuffle?: boolean,
     repeat?: string,
   ): Promise<void> {
-    const { error } = await this.api.PUT('/play-queue', {
+    const { error, response } = await this.api.PUT('/play-queue', {
       body: {
         ids: songs.map((s) => s.id),
         entries: songs.map((s) => ({
@@ -520,14 +582,14 @@ export class ImmerleClient {
         repeat: repeat ?? 'off',
       },
     });
-    if (error) throw apiErr(error, 'playqueue.save');
+    if (error) throw apiErr(error, 'playqueue.save', response);
   }
 
   /** The caller's saved cross-device play queue — restore it on launch, or to see what's playing elsewhere. */
   async getPlayQueue(signal?: AbortSignal): Promise<PlayQueueSnapshot> {
     const deviceId = this.session?.deviceId;
-    const { data, error } = await this.api.GET('/play-queue', { signal, params: { query: deviceId ? { deviceId } : {} } });
-    if (error) throw apiErr(error, 'playqueue.get');
+    const { data, error, response } = await this.api.GET('/play-queue', { signal, params: { query: deviceId ? { deviceId } : {} } });
+    if (error) throw apiErr(error, 'playqueue.get', response);
     return toPlayQueueSnapshot(data);
   }
 
@@ -543,15 +605,15 @@ export class ImmerleClient {
 
   /** Recently-active app installs on this account — candidates for "cast to device". */
   async listPlaybackTargets(signal?: AbortSignal): Promise<PlaybackTarget[]> {
-    const { data, error } = await this.api.GET('/play-queue/targets', { signal });
-    if (error) throw apiErr(error, 'playqueue.targets');
+    const { data, error, response } = await this.api.GET('/play-queue/targets', { signal });
+    if (error) throw apiErr(error, 'playqueue.targets', response);
     return (data ?? []).map((d) => ({ id: d.id ?? '', name: d.name ?? '', lastUsedAt: d.lastUsedAt }));
   }
 
   /** Make `deviceId` the sole active player for this account's queue; an empty id clears the restriction. */
   async setPlaybackTarget(deviceId: string): Promise<void> {
-    const { error } = await this.api.PUT('/play-queue/target', { body: { deviceId } });
-    if (error) throw apiErr(error, 'playqueue.setTarget');
+    const { error, response } = await this.api.PUT('/play-queue/target', { body: { deviceId } });
+    if (error) throw apiErr(error, 'playqueue.setTarget', response);
   }
 
   /**
@@ -560,14 +622,14 @@ export class ImmerleClient {
    * PlayQueueCommand and ui/src/audio/store.ts's sendRemoteCommand.
    */
   async sendPlayQueueCommand(cmd: PlayQueueCommand): Promise<void> {
-    const { error } = await this.api.POST('/play-queue/commands', { body: cmd });
-    if (error) throw apiErr(error, 'playqueue.command');
+    const { error, response } = await this.api.POST('/play-queue/commands', { body: cmd });
+    if (error) throw apiErr(error, 'playqueue.command', response);
   }
 
   async getNowPlaying(signal?: AbortSignal): Promise<NowPlayingEntry[]> {
-    const { data, error } = await this.api.GET('/now-playing', { signal });
-    if (error) throw apiErr(error, 'nowplaying');
-    return (data.nowPlaying ?? []).map(toNowPlaying);
+    const { data, error, response } = await this.api.GET('/now-playing', { signal });
+    if (error) throw apiErr(error, 'nowplaying', response);
+    return data.nowPlaying.map(toNowPlaying);
   }
 
   /**
@@ -577,8 +639,8 @@ export class ImmerleClient {
    * native model only distinguishes admins.
    */
   async getUsers(signal?: AbortSignal): Promise<SubsonicUser[]> {
-    const { data, error } = await this.api.GET('/admin/users', { signal });
-    if (error) throw apiErr(error, 'admin.users');
+    const { data, error, response } = await this.api.GET('/admin/users', { signal });
+    if (error) throw apiErr(error, 'admin.users', response);
     return (data.users ?? []).map(toSubsonicUser);
   }
 
@@ -593,7 +655,7 @@ export class ImmerleClient {
     downloadRole?: boolean;
     playlistRole?: boolean;
   }): Promise<void> {
-    const { error } = await this.api.POST('/admin/users', {
+    const { error, response } = await this.api.POST('/admin/users', {
       body: {
         username: params.username,
         password: params.password,
@@ -602,7 +664,7 @@ export class ImmerleClient {
         admin: params.adminRole,
       },
     });
-    if (error) throw apiErr(error, 'admin.createUser');
+    if (error) throw apiErr(error, 'admin.createUser', response);
   }
 
   async updateUser(params: {
@@ -616,7 +678,7 @@ export class ImmerleClient {
     downloadRole?: boolean;
     playlistRole?: boolean;
   }): Promise<void> {
-    const { error } = await this.api.PATCH('/admin/users/{username}', {
+    const { error, response } = await this.api.PATCH('/admin/users/{username}', {
       params: { path: { username: params.username } },
       body: {
         displayName: params.displayName,
@@ -625,20 +687,20 @@ export class ImmerleClient {
         scrobblingEnabled: params.scrobblingEnabled,
       },
     });
-    if (error) throw apiErr(error, 'admin.updateUser');
+    if (error) throw apiErr(error, 'admin.updateUser', response);
   }
 
   async deleteUser(username: string): Promise<void> {
-    const { error } = await this.api.DELETE('/admin/users/{username}', { params: { path: { username } } });
-    if (error) throw apiErr(error, 'admin.deleteUser');
+    const { error, response } = await this.api.DELETE('/admin/users/{username}', { params: { path: { username } } });
+    if (error) throw apiErr(error, 'admin.deleteUser', response);
   }
 
   async changePassword(username: string, password: string): Promise<void> {
-    const { error } = await this.api.PATCH('/admin/users/{username}', {
+    const { error, response } = await this.api.PATCH('/admin/users/{username}', {
       params: { path: { username } },
       body: { password },
     });
-    if (error) throw apiErr(error, 'admin.changePassword');
+    if (error) throw apiErr(error, 'admin.changePassword', response);
   }
 
   /**
@@ -677,8 +739,8 @@ export class ImmerleClient {
     opts?: { maxBitRate?: number; format?: string },
     signal?: AbortSignal,
   ): Promise<string> {
-    const { data, error } = await this.api.GET('/songs/{id}/stream-url', { params: { path: { id } }, signal });
-    if (error) throw apiErr(error, 'stream.url');
+    const { data, error, response } = await this.api.GET('/songs/{id}/stream-url', { params: { path: { id } }, signal });
+    if (error) throw apiErr(error, 'stream.url', response);
     let url = `${this.serverUrl}${data.stream}`; // signed path: /api/v1/songs/{id}/stream?exp=&sig=
     if (opts?.maxBitRate) url += `&maxBitRate=${opts.maxBitRate}`;
     if (opts?.format) url += `&format=${encodeURIComponent(opts.format)}`;
@@ -692,8 +754,8 @@ export class ImmerleClient {
    * directly with expo-file-system. Used by the offline-downloads feature.
    */
   async downloadUrl(id: string, signal?: AbortSignal): Promise<string> {
-    const { data, error } = await this.api.GET('/songs/{id}/stream-url', { params: { path: { id } }, signal });
-    if (error || !data?.download) throw apiErr(error, 'download.url');
+    const { data, error, response } = await this.api.GET('/songs/{id}/stream-url', { params: { path: { id } }, signal });
+    if (error || !data?.download) throw apiErr(error, 'download.url', response);
     return `${this.serverUrl}${data.download}`;
   }
 
@@ -702,24 +764,28 @@ export class ImmerleClient {
    * Falls back to deriving counts from Subsonic on a plain server (no size).
    */
   async getLibraryStats(signal?: AbortSignal): Promise<LibraryStats> {
-    const { data, error } = await this.api.GET('/library/stats', { signal });
-    if (error || !data) throw apiErr(error, 'library.stats');
+    const { data, error, response } = await this.api.GET('/library/stats', { signal });
+    if (error) throw apiErr(error, 'library.stats', response);
     return {
-      artistCount: data.artists ?? 0,
-      albumCount: data.albums ?? 0,
-      songCount: data.tracks ?? 0,
-      totalSize: data.totalSize ?? 0,
+      artistCount: data.artists,
+      albumCount: data.albums,
+      songCount: data.tracks,
+      totalSize: data.totalSize,
       lastScan: data.updatedAt,
     };
   }
 
-  /** Trigger a scan. `full=false` requests an incremental scan when supported. */
-  async startScan(full = false): Promise<ScanProgress> {
-    return this.request<ScanProgress>('POST', 'admin/library/scan', { full });
+  /** Start a library scan in the background (a no-op while one runs). */
+  async startScan(): Promise<ScanProgress> {
+    const { data, error, response } = await this.api.POST('/admin/library/scan');
+    if (error) throw apiErr(error, 'scan.start', response);
+    return data;
   }
 
   async getScanProgress(signal?: AbortSignal): Promise<ScanProgress> {
-    return this.request<ScanProgress>('GET', 'admin/library/scan', undefined, signal);
+    const { data, error, response } = await this.api.GET('/admin/library/scan', { signal });
+    if (error) throw apiErr(error, 'scan.status', response);
+    return data;
   }
 
   // --- Admin: library tracks (manage ANY track) ---------------------------
@@ -729,26 +795,21 @@ export class ImmerleClient {
     opts: { query?: string; limit?: number; offset?: number } = {},
     signal?: AbortSignal,
   ): Promise<{ tracks: Song[]; total: number; limit: number; offset: number }> {
-    const { data, error } = await this.api.GET('/admin/tracks', {
+    const { data, error, response } = await this.api.GET('/admin/tracks', {
       params: { query: { query: opts.query, limit: opts.limit, offset: opts.offset } },
       signal,
     });
-    if (error || !data) throw apiErr(error, 'tracks_failed');
-    return {
-      tracks: (data.tracks ?? []) as Song[],
-      total: data.total ?? 0,
-      limit: data.limit ?? 0,
-      offset: data.offset ?? 0,
-    };
+    if (error) throw apiErr(error, 'tracks_failed', response);
+    return { tracks: data.tracks.map(toSong), total: data.total, limit: data.limit, offset: data.offset };
   }
 
   /** Edit any track's simple metadata (title/genre/year/track/disc). Admin-only. */
   async adminUpdateTrack(id: string, edit: TrackEdit): Promise<Song> {
-    const { data, error } = await this.api.PATCH('/admin/tracks/{id}', {
+    const { data, error, response } = await this.api.PATCH('/admin/tracks/{id}', {
       params: { path: { id } },
       body: edit,
     });
-    if (error || !data) throw apiErr(error, 'track_update_failed');
+    if (error || !data) throw apiErr(error, 'track_update_failed', response);
     return data as Song;
   }
 
@@ -770,20 +831,27 @@ export class ImmerleClient {
     return this.uploadForm<Song>('PUT', `admin/tracks/${encodeURIComponent(id)}/cover`, form);
   }
 
+  /** Admin: groups of tracks that sound identical (sonic duplicates). */
+  async adminSonicDuplicates(signal?: AbortSignal): Promise<Song[][]> {
+    const { data, error, response } = await this.api.GET('/admin/sonic/duplicates', { signal });
+    if (error) throw apiErr(error, 'sonic_duplicates_failed', response);
+    return (data.groups ?? []).map((g) => g.map(toSong));
+  }
+
   /** Delete any track: its file, DB row and references. Admin-only. */
   async adminDeleteTrack(id: string): Promise<void> {
-    const { error } = await this.api.DELETE('/admin/tracks/{id}', {
+    const { error, response } = await this.api.DELETE('/admin/tracks/{id}', {
       params: { path: { id } },
     });
-    if (error) throw apiErr(error, 'track_delete_failed');
+    if (error) throw apiErr(error, 'track_delete_failed', response);
   }
 
   // --- Admin: dynamic providers (typed via OpenAPI) -----------------------
 
   /** List configured providers (with live `enabled`/`active` status). Admin-only. */
   async listProviders(signal?: AbortSignal): Promise<Provider[]> {
-    const { data, error } = await this.api.GET('/admin/providers', { signal });
-    if (error || !data) throw apiErr(error, 'providers_failed');
+    const { data, error, response } = await this.api.GET('/admin/providers', { signal });
+    if (error || !data) throw apiErr(error, 'providers_failed', response);
     return data.map(toProvider);
   }
 
@@ -798,7 +866,7 @@ export class ImmerleClient {
     enabled?: boolean;
     kind?: string;
   }): Promise<Provider[]> {
-    const { error } = await this.api.POST('/admin/providers', {
+    const { error, response } = await this.api.POST('/admin/providers', {
       body: {
         name: p.name,
         endpoint: p.endpoint,
@@ -807,7 +875,7 @@ export class ImmerleClient {
         kind: p.kind,
       },
     });
-    if (error) throw apiErr(error, 'provider_upsert_failed');
+    if (error) throw apiErr(error, 'provider_upsert_failed', response);
     return this.listProviders();
   }
 
@@ -815,27 +883,37 @@ export class ImmerleClient {
    * remote's /capabilities to derive the name and seed the config skeleton; the
    * provider is created disabled. Returns the refreshed list. */
   async createProvider(endpoint: string): Promise<Provider[]> {
-    const { error } = await this.api.POST('/admin/providers', { body: { endpoint } });
-    if (error) throw apiErr(error, 'provider_create_failed');
+    const { error, response } = await this.api.POST('/admin/providers', { body: { endpoint } });
+    if (error) throw apiErr(error, 'provider_create_failed', response);
     return this.listProviders();
   }
 
   /** Toggle a provider on/off; applied to the live registry immediately. */
   async setProviderEnabled(name: string, enabled: boolean): Promise<Provider> {
-    const { data, error } = await this.api.PUT('/admin/providers/{name}/enabled', {
+    const { data, error, response } = await this.api.PUT('/admin/providers/{name}/enabled', {
       params: { path: { name } },
       body: { enabled },
     });
-    if (error || !data) throw apiErr(error, 'provider_enable_failed');
+    if (error || !data) throw apiErr(error, 'provider_enable_failed', response);
+    return toProvider(data);
+  }
+
+  /** Switch one capability of a provider on/off; applied immediately. */
+  async setProviderCapability(name: string, capability: string, enabled: boolean): Promise<Provider> {
+    const { data, error, response } = await this.api.PUT('/admin/providers/{name}/capabilities/{capability}', {
+      params: { path: { name, capability } },
+      body: { enabled },
+    });
+    if (error || !data) throw apiErr(error, 'provider_capability_failed', response);
     return toProvider(data);
   }
 
   /** Delete a provider config and unregister it. Built-ins are not deletable. */
   async deleteProvider(name: string): Promise<void> {
-    const { error } = await this.api.DELETE('/admin/providers/{name}', {
+    const { error, response } = await this.api.DELETE('/admin/providers/{name}', {
       params: { path: { name } },
     });
-    if (error) throw apiErr(error, 'provider_delete_failed');
+    if (error) throw apiErr(error, 'provider_delete_failed', response);
   }
 
   /**
@@ -843,10 +921,10 @@ export class ImmerleClient {
    * every provider name exactly once. Order also drives the search fallback.
    */
   async reorderProviders(order: string[]): Promise<Provider[]> {
-    const { data, error } = await this.api.PUT('/admin/providers/order', {
+    const { data, error, response } = await this.api.PUT('/admin/providers/order', {
       body: { order },
     });
-    if (error || !data) throw apiErr(error, 'provider_reorder_failed');
+    if (error || !data) throw apiErr(error, 'provider_reorder_failed', response);
     return data.map(toProvider);
   }
 
@@ -867,70 +945,78 @@ export class ImmerleClient {
 
   /** Current runtime settings, plus whether a restart is pending. */
   async getSettings(signal?: AbortSignal): Promise<SettingsResult> {
-    const data = await this.request<SettingsResponseRaw>('GET', 'admin/settings', undefined, signal);
-    return {
-      settings: data.settings ?? {},
-      restartRequired: data.restartRequired ?? false,
-      pendingRestart: data.pendingRestart ?? [],
-    };
+    const { data, error, response } = await this.api.GET('/admin/settings', { signal });
+    if (error) throw apiErr(error, 'settings', response);
+    return data;
   }
 
   /** Apply a partial settings update (send only the sub-objects that changed). */
-  async updateSettings(patch: RuntimeSettingsDTO): Promise<SettingsResult> {
-    const data = await this.request<SettingsResponseRaw>('PATCH', 'admin/settings', patch);
-    return {
-      settings: data.settings ?? {},
-      restartRequired: data.restartRequired ?? false,
-      pendingRestart: data.pendingRestart ?? [],
-    };
+  async updateSettings(patch: RuntimeSettingsPatch): Promise<SettingsResult> {
+    const { data, error, response } = await this.api.PATCH('/admin/settings', { body: patch });
+    if (error) throw apiErr(error, 'settings.update', response);
+    return data;
   }
 
   // --- Smart playlists (rule-based) ---------------------------------------
 
   async listSmartPlaylists(signal?: AbortSignal): Promise<SmartPlaylist[]> {
-    const r = await this.request<{ playlists?: SmartPlaylist[] }>('GET', 'smart-playlists', undefined, signal);
-    return r.playlists ?? [];
+    const { data, error, response } = await this.api.GET('/smart-playlists', { signal });
+    if (error) throw apiErr(error, 'smartPlaylists.list', response);
+    return (data.playlists ?? []).map(toSmartPlaylist);
   }
 
   async createSmartPlaylist(name: string, rules: SmartRules): Promise<SmartPlaylist> {
-    return this.request<SmartPlaylist>('POST', 'smart-playlists', { name, rules });
+    const { data, error, response } = await this.api.POST('/smart-playlists', { body: { name, rules } });
+    if (error) throw apiErr(error, 'smartPlaylists.create', response);
+    return toSmartPlaylist(data);
   }
 
   async updateSmartPlaylist(id: string, name: string, rules: SmartRules): Promise<SmartPlaylist> {
-    return this.request<SmartPlaylist>('PUT', `smart-playlists/${id}`, { name, rules });
+    const { data, error, response } = await this.api.PUT('/smart-playlists/{id}', {
+      params: { path: { id } },
+      body: { name, rules },
+    });
+    if (error) throw apiErr(error, 'smartPlaylists.update', response);
+    return toSmartPlaylist(data);
   }
 
   async deleteSmartPlaylist(id: string): Promise<void> {
-    await this.request<void>('DELETE', `smart-playlists/${id}`);
+    const { error, response } = await this.api.DELETE('/smart-playlists/{id}', { params: { path: { id } } });
+    if (error) throw apiErr(error, 'smartPlaylists.delete', response);
   }
 
   /** Resolve a saved smart playlist to its current tracks (ready to enqueue). */
   async getSmartPlaylistTracks(id: string, signal?: AbortSignal): Promise<Song[]> {
-    const r = await this.request<{ songs?: Song[] }>('GET', `smart-playlists/${id}/tracks`, undefined, signal);
-    return r.songs ?? [];
+    const { data, error, response } = await this.api.GET('/smart-playlists/{id}/tracks', { params: { path: { id } }, signal });
+    if (error) throw apiErr(error, 'smartPlaylists.tracks', response);
+    return (data.songs ?? []).map(toSong);
   }
 
   /** Preview ad-hoc rules without saving (for the editor). */
   async previewSmartPlaylist(rules: SmartRules, signal?: AbortSignal): Promise<Song[]> {
-    const r = await this.request<{ songs?: Song[] }>('POST', 'smart-playlists/preview', { rules }, signal);
-    return r.songs ?? [];
+    const { data, error, response } = await this.api.POST('/smart-playlists/preview', { body: { rules }, signal });
+    if (error) throw apiErr(error, 'smartPlaylists.preview', response);
+    return (data.songs ?? []).map(toSong);
   }
 
   async getSmartPlaylistsEnabled(signal?: AbortSignal): Promise<boolean> {
-    const r = await this.request<{ enabled: boolean }>('GET', 'admin/smart-playlists', undefined, signal);
-    return !!r.enabled;
+    const { data, error, response } = await this.api.GET('/admin/smart-playlists', { signal });
+    if (error) throw apiErr(error, 'smartPlaylists.admin', response);
+    return !!data.enabled;
   }
 
   async setSmartPlaylistsEnabled(enabled: boolean): Promise<boolean> {
-    const r = await this.request<{ enabled: boolean }>('PUT', 'admin/smart-playlists', { enabled });
-    return !!r.enabled;
+    const { data, error, response } = await this.api.PUT('/admin/smart-playlists', { body: { enabled } });
+    if (error) throw apiErr(error, 'smartPlaylists.toggle', response);
+    return !!data.enabled;
   }
 
   // --- Internet radio -----------------------------------------------------
 
   async listRadioStations(signal?: AbortSignal): Promise<RadioStation[]> {
-    const r = await this.request<{ stations?: RadioStation[] }>('GET', 'radio', undefined, signal);
-    return r.stations ?? [];
+    const { data, error, response } = await this.api.GET('/radio', { signal });
+    if (error) throw apiErr(error, 'radio.list', response);
+    return data.stations;
   }
 
   /** Public URL of a station's locally-cached logo (no auth needed). The id can
@@ -940,106 +1026,138 @@ export class ImmerleClient {
     return `${this.serverUrl}/api/v1/radio/stations/${id}/cover`;
   }
 
-  async createRadioStation(body: { name: string; streamUrl: string; homepageUrl?: string; coverUrl?: string }): Promise<RadioStation> {
-    return this.request<RadioStation>('POST', 'admin/radio/stations', body);
+  async createRadioStation(body: RadioStationBody): Promise<RadioStation> {
+    const { data, error, response } = await this.api.POST('/admin/radio/stations', { body });
+    if (error) throw apiErr(error, 'radio.create', response);
+    return data;
   }
 
-  async updateRadioStation(id: string, body: { name: string; streamUrl: string; homepageUrl?: string; coverUrl?: string }): Promise<RadioStation> {
-    return this.request<RadioStation>('PUT', `admin/radio/stations/${id}`, body);
+  async updateRadioStation(id: string, body: RadioStationBody): Promise<RadioStation> {
+    const { data, error, response } = await this.api.PUT('/admin/radio/stations/{id}', { params: { path: { id } }, body });
+    if (error) throw apiErr(error, 'radio.update', response);
+    return data;
   }
 
   async deleteRadioStation(id: string): Promise<void> {
-    await this.request<void>('DELETE', `admin/radio/stations/${id}`);
+    const { error, response } = await this.api.DELETE('/admin/radio/stations/{id}', { params: { path: { id } } });
+    if (error) throw apiErr(error, 'radio.delete', response);
   }
 
   /** Favorite / unfavorite a station (kept separate from track stars). */
   async setRadioLiked(id: string, liked: boolean): Promise<void> {
-    await this.request<void>(liked ? 'PUT' : 'DELETE', `radio/stations/${id}/like`);
+    const params = { params: { path: { id } } };
+    const { error, response } = liked
+      ? await this.api.PUT('/radio/stations/{id}/like', params)
+      : await this.api.DELETE('/radio/stations/{id}/like', params);
+    if (error) throw apiErr(error, 'radio.like', response);
   }
 
   async getRadioEnabled(signal?: AbortSignal): Promise<boolean> {
-    const r = await this.request<{ enabled: boolean }>('GET', 'admin/radio', undefined, signal);
-    return !!r.enabled;
+    const { data, error, response } = await this.api.GET('/admin/radio', { signal });
+    if (error) throw apiErr(error, 'radio.admin', response);
+    return data.enabled;
   }
 
   async setRadioEnabled(enabled: boolean): Promise<boolean> {
-    const r = await this.request<{ enabled: boolean }>('PUT', 'admin/radio', { enabled });
-    return !!r.enabled;
+    const { data, error, response } = await this.api.PUT('/admin/radio', { body: { enabled } });
+    if (error) throw apiErr(error, 'radio.toggle', response);
+    return data.enabled;
   }
 
   // --- Wrapped (year-in-review) -------------------------------------------
 
   /** The caller's year-in-review (defaults to the current year server-side). */
   async getWrapped(year?: number, signal?: AbortSignal): Promise<Wrapped> {
-    const path = year ? `wrapped?year=${year}` : 'wrapped';
-    return this.request<Wrapped>('GET', path, undefined, signal);
+    const { data, error, response } = await this.api.GET('/wrapped', { params: { query: { year } }, signal });
+    if (error) throw apiErr(error, 'wrapped', response);
+    return data;
   }
 
   /** Admin: whether the Wrapped feature is enabled. */
   async getWrappedEnabled(signal?: AbortSignal): Promise<boolean> {
-    const r = await this.request<{ enabled: boolean }>('GET', 'admin/wrapped', undefined, signal);
-    return !!r.enabled;
+    const { data, error, response } = await this.api.GET('/admin/wrapped', { signal });
+    if (error) throw apiErr(error, 'wrapped.admin', response);
+    return data.enabled;
   }
 
   /** Admin: turn the Wrapped feature on or off. */
   async setWrappedEnabled(enabled: boolean): Promise<boolean> {
-    const r = await this.request<{ enabled: boolean }>('PUT', 'admin/wrapped', { enabled });
-    return !!r.enabled;
+    const { data, error, response } = await this.api.PUT('/admin/wrapped', { body: { enabled } });
+    if (error) throw apiErr(error, 'wrapped.toggle', response);
+    return data.enabled;
   }
 
   /** Admin: whether offline downloads are enabled. */
   async getOfflineEnabled(signal?: AbortSignal): Promise<boolean> {
-    const r = await this.request<{ enabled: boolean }>('GET', 'admin/offline', undefined, signal);
-    return !!r.enabled;
+    const { data, error, response } = await this.api.GET('/admin/offline', { signal });
+    if (error) throw apiErr(error, 'offline.admin', response);
+    return data.enabled;
   }
 
   /** Admin: turn offline downloads on or off. */
   async setOfflineEnabled(enabled: boolean): Promise<boolean> {
-    const r = await this.request<{ enabled: boolean }>('PUT', 'admin/offline', { enabled });
-    return !!r.enabled;
+    const { data, error, response } = await this.api.PUT('/admin/offline', { body: { enabled } });
+    if (error) throw apiErr(error, 'offline.toggle', response);
+    return data.enabled;
   }
 
   // --- Hall of Fame (personal top-tracks ranking) -------------------------
 
   /** The caller's Hall of Fame, auto-created on first access. */
   async getHallOfFame(signal?: AbortSignal): Promise<HallOfFame> {
-    const data = await this.request<HallOfFameView>('GET', 'hall-of-fame', undefined, signal);
+    const { data, error, response } = await this.api.GET('/hall-of-fame', { signal });
+    if (error) throw apiErr(error, 'halloffame', response);
     return toHallOfFame(data);
   }
 
   /** Replaces the full ranked track list (reorder, add and remove all go through this). */
   async setHallOfFameOrder(ids: string[]): Promise<HallOfFame> {
-    const data = await this.request<HallOfFameView>('PUT', 'hall-of-fame/tracks', { ids });
+    const { data, error, response } = await this.api.PUT('/hall-of-fame/tracks', { body: { ids } });
+    if (error) throw apiErr(error, 'halloffame.order', response);
     return toHallOfFame(data);
   }
 
   /** Appends one track (the "Add to Hall of Fame" track-menu action). */
   async addToHallOfFame(trackId: string): Promise<void> {
-    await this.request<void>('POST', 'hall-of-fame/tracks', { id: trackId });
+    const { error, response } = await this.api.POST('/hall-of-fame/tracks', { body: { id: trackId } });
+    if (error) throw apiErr(error, 'halloffame.add', response);
   }
 
   /** Sets (or, given an empty comment, clears) a track's nostalgia note. */
   async setHallOfFameNote(trackId: string, comment: string): Promise<void> {
-    await this.request<void>('PATCH', `hall-of-fame/tracks/${trackId}/note`, { comment });
+    const { error, response } = await this.api.PATCH('/hall-of-fame/tracks/{trackId}/note', {
+      params: { path: { trackId } },
+      body: { comment },
+    });
+    if (error) throw apiErr(error, 'halloffame.note', response);
   }
 
   /** Admin: whether the Hall of Fame feature is enabled. */
   async getHallOfFameEnabled(signal?: AbortSignal): Promise<boolean> {
-    const r = await this.request<{ enabled: boolean }>('GET', 'admin/hall-of-fame', undefined, signal);
-    return !!r.enabled;
+    const { data, error, response } = await this.api.GET('/admin/hall-of-fame', { signal });
+    if (error) throw apiErr(error, 'halloffame.admin', response);
+    return data.enabled;
   }
 
   /** Admin: turn the Hall of Fame feature on or off. */
   async setHallOfFameEnabled(enabled: boolean): Promise<boolean> {
-    const r = await this.request<{ enabled: boolean }>('PUT', 'admin/hall-of-fame', { enabled });
-    return !!r.enabled;
+    const { data, error, response } = await this.api.PUT('/admin/hall-of-fame', { body: { enabled } });
+    if (error) throw apiErr(error, 'halloffame.toggle', response);
+    return data.enabled;
+  }
+
+  /** Admin: local audio-analysis availability and progress. */
+  async getSonicStatus(signal?: AbortSignal): Promise<SonicStatusView> {
+    const { data, error, response } = await this.api.GET('/admin/sonic', { signal });
+    if (error) throw apiErr(error, 'sonic.status', response);
+    return data;
   }
 
   // --- Admin: downloads cleanup (eviction sweep) --------------------------
 
   async getCleanup(signal?: AbortSignal): Promise<CleanupStatus> {
-    const { data, error } = await this.api.GET('/admin/cleanup', { signal });
-    if (error || !data) throw apiErr(error, 'cleanup_failed');
+    const { data, error, response } = await this.api.GET('/admin/cleanup', { signal });
+    if (error || !data) throw apiErr(error, 'cleanup_failed', response);
     return {
       enabled: data.enabled ?? false,
       intervalSeconds: data.intervalSeconds ?? 0,
@@ -1048,8 +1166,8 @@ export class ImmerleClient {
   }
 
   async setCleanupEnabled(enabled: boolean): Promise<CleanupStatus> {
-    const { data, error } = await this.api.PUT('/admin/cleanup', { body: { enabled } });
-    if (error || !data) throw apiErr(error, 'cleanup_toggle_failed');
+    const { data, error, response } = await this.api.PUT('/admin/cleanup', { body: { enabled } });
+    if (error || !data) throw apiErr(error, 'cleanup_toggle_failed', response);
     return {
       enabled: data.enabled ?? false,
       intervalSeconds: data.intervalSeconds ?? 0,
@@ -1059,46 +1177,23 @@ export class ImmerleClient {
 
   /** Run an eviction sweep now; returns the number of removed downloads. */
   async runCleanup(): Promise<number> {
-    const { data, error } = await this.api.POST('/admin/cleanup/runs', {});
-    if (error || !data) throw apiErr(error, 'cleanup_run_failed');
+    const { data, error, response } = await this.api.POST('/admin/cleanup/runs', {});
+    if (error || !data) throw apiErr(error, 'cleanup_run_failed', response);
     return data.removed ?? 0;
   }
 
   /** Sync curated chart playlists now; returns how many synced successfully. */
   async runChartsSync(): Promise<number> {
-    const { data, error } = await this.api.POST('/admin/charts/sync', {});
-    if (error || !data) throw apiErr(error, 'charts_sync_failed');
+    const { data, error, response } = await this.api.POST('/admin/charts/sync', {});
+    if (error || !data) throw apiErr(error, 'charts_sync_failed', response);
     return data.synced ?? 0;
   }
 
   /** Admin: run concert discovery now; returns how many new matches were found. */
   async runConcertsSync(): Promise<number> {
-    const { data, error } = await this.api.POST('/admin/concerts/sync', {});
-    if (error || !data) throw apiErr(error, 'concerts_sync_failed');
+    const { data, error, response } = await this.api.POST('/admin/concerts/sync', {});
+    if (error || !data) throw apiErr(error, 'concerts_sync_failed', response);
     return data.synced ?? 0;
-  }
-
-  // --- Admin: on-demand catalog (download jobs, legacy) -------------------
-
-  async getDownloadJobs(signal?: AbortSignal): Promise<DownloadJob[]> {
-    return this.request<DownloadJob[]>('GET', 'admin/jobs', undefined, signal);
-  }
-
-  async retryDownloadJob(id: string): Promise<DownloadJob> {
-    return this.request<DownloadJob>('POST', `admin/jobs/${id}/retry`);
-  }
-
-  async cancelDownloadJob(id: string): Promise<void> {
-    await this.request<void>('POST', `admin/jobs/${id}/cancel`);
-  }
-
-  async purgeCache(): Promise<{ freedBytes: number }> {
-    return this.request<{ freedBytes: number }>('POST', 'admin/cache/purge');
-  }
-
-  /** Request a track be fetched on demand (used by W5 search-and-download). */
-  async requestDownload(providerId: string, query: string): Promise<DownloadJob> {
-    return this.request<DownloadJob>('POST', 'catalog/download', { providerId, query });
   }
 
   // --- Admin: federation ---------------------------------------------------
@@ -1107,91 +1202,76 @@ export class ImmerleClient {
    * user id and persists the hub-assigned id + private key. The HTTP exchange
    * runs server-side. Returns the refreshed runtime settings. */
   async registerInstance(): Promise<SettingsResult> {
-    const data = await this.request<SettingsResponseRaw>('POST', 'admin/federation/register');
-    return {
-      settings: data.settings ?? {},
-      restartRequired: data.restartRequired ?? false,
-      pendingRestart: data.pendingRestart ?? [],
-    };
+    const { data, error, response } = await this.api.POST('/admin/federation/register');
+    if (error) throw apiErr(error, 'federation.register', response);
+    return data;
   }
 
   /** Fetch this instance's live name/sqid from the hub (the source of truth)
    * and persist them; returns the refreshed runtime settings. */
   async getFederationProfile(): Promise<SettingsResult> {
-    const data = await this.request<SettingsResponseRaw>('GET', 'admin/federation');
-    return {
-      settings: data.settings ?? {},
-      restartRequired: data.restartRequired ?? false,
-      pendingRestart: data.pendingRestart ?? [],
-    };
+    const { data, error, response } = await this.api.GET('/admin/federation');
+    if (error) throw apiErr(error, 'federation.profile', response);
+    return data;
   }
 
   /** Push a name / sqid (editable hub handle) change to the hub. The hub
    * validates sqid uniqueness; a clash surfaces as an error. Returns the
    * refreshed runtime settings with the hub-canonical values. */
   async updateFederationInstance(name: string, sqid: string): Promise<SettingsResult> {
-    const data = await this.request<SettingsResponseRaw>('PATCH', 'admin/federation', { name, sqid });
-    return {
-      settings: data.settings ?? {},
-      restartRequired: data.restartRequired ?? false,
-      pendingRestart: data.pendingRestart ?? [],
-    };
+    const { data, error, response } = await this.api.PATCH('/admin/federation', { body: { name, sqid } });
+    if (error) throw apiErr(error, 'federation.update', response);
+    return data;
   }
 
   /** Unlink this instance from the hub: deletes hub-side data (best-effort) and
    * clears the stored identity. Returns the refreshed runtime settings. */
   async unlinkInstance(): Promise<SettingsResult> {
-    const data = await this.request<SettingsResponseRaw>('DELETE', 'admin/federation');
-    return {
-      settings: data.settings ?? {},
-      restartRequired: data.restartRequired ?? false,
-      pendingRestart: data.pendingRestart ?? [],
-    };
+    const { data, error, response } = await this.api.DELETE('/admin/federation');
+    if (error) throw apiErr(error, 'federation.unlink', response);
+    return data;
   }
 
   /** Discover other instances on the hub (by sqid or name). Server-side. */
   async searchInstances(q: string, signal?: AbortSignal): Promise<InstanceSummary[]> {
-    const r = await this.request<{ instances?: InstanceSummary[] }>('GET', `admin/federation/instances?q=${encodeURIComponent(q)}`, undefined, signal);
-    return r.instances ?? [];
+    const { data, error, response } = await this.api.GET('/admin/federation/instances', { params: { query: { q } }, signal });
+    if (error) throw apiErr(error, 'federation.search', response);
+    return data.instances;
   }
 
   /** List the instances this one follows on the hub. Server-side. */
   async listSubscriptions(signal?: AbortSignal): Promise<InstanceSummary[]> {
-    const r = await this.request<{ subscriptions?: InstanceSummary[] }>('GET', 'admin/federation/subscriptions', undefined, signal);
-    return r.subscriptions ?? [];
+    const { data, error, response } = await this.api.GET('/admin/federation/subscriptions', { signal });
+    if (error) throw apiErr(error, 'federation.subscriptions', response);
+    return data.subscriptions;
   }
 
   /** Follow a target instance by hub id (UUID) or sqid handle. Server-side. */
   async subscribeInstance(target: { instanceId?: string; sqid?: string }): Promise<void> {
-    await this.request<{ ok: boolean }>('POST', 'admin/federation/subscriptions', target);
+    const { error, response } = await this.api.POST('/admin/federation/subscriptions', { body: target });
+    if (error) throw apiErr(error, 'federation.subscribe', response);
   }
 
   /** Stop following the instance with the given hub id (UUID). Server-side. */
   async unsubscribeInstance(id: string): Promise<void> {
-    await this.request<{ ok: boolean }>('DELETE', `admin/federation/subscriptions/${encodeURIComponent(id)}`);
+    const { error, response } = await this.api.DELETE('/admin/federation/subscriptions/{id}', { params: { path: { id } } });
+    if (error) throw apiErr(error, 'federation.unsubscribe', response);
   }
 
   // --- Social: activity (typed via OpenAPI) ---------------------------------
 
-  async getActivity(signal?: AbortSignal): Promise<ActivityEventDTO[]> {
-    const { data, error } = await this.api.GET('/activity', { signal });
-    if (error || !data) throw apiErr(error, 'activity_failed');
+  async getActivity(signal?: AbortSignal): Promise<ActivityEventView[]> {
+    const { data, error, response } = await this.api.GET('/activity', { signal });
+    if (error) throw apiErr(error, 'activity_failed', response);
     return data;
   }
 
   // --- Own account (self-service display name + email) ---------------------
 
   async getAccount(signal?: AbortSignal): Promise<Account> {
-    const { data, error } = await this.api.GET('/me', { signal });
-    if (error || !data) throw apiErr(error, 'account_failed');
-    return {
-      username: data.username ?? this.username,
-      displayName: data.displayName ?? '',
-      email: data.email ?? '',
-      isAdmin: data.isAdmin ?? false,
-      language: (data.language ?? '') as AccountLanguage,
-      listenBrainzToken: data.listenBrainzToken ?? '',
-    };
+    const { data, error, response } = await this.api.GET('/me', { signal });
+    if (error) throw apiErr(error, 'account_failed', response);
+    return toAccount(data);
   }
 
   /** Update the caller's own display name / email / language / ListenBrainz token (partial). */
@@ -1201,170 +1281,182 @@ export class ImmerleClient {
     language?: AccountLanguage;
     listenBrainzToken?: string;
   }): Promise<Account> {
-    const { data, error } = await this.api.PATCH('/me', { body: patch });
-    if (error || !data) throw apiErr(error, 'account_update_failed');
+    const { data, error, response } = await this.api.PATCH('/me', { body: patch });
+    if (error) throw apiErr(error, 'account_update_failed', response);
     this.setDisplayName(data.displayName);
-    return {
-      username: data.username ?? this.username,
-      displayName: data.displayName ?? '',
-      email: data.email ?? '',
-      isAdmin: data.isAdmin ?? false,
-      language: (data.language ?? '') as AccountLanguage,
-      listenBrainzToken: data.listenBrainzToken ?? '',
-    };
+    return toAccount(data);
   }
 
   // --- Concert discovery ---------------------------------------------------
 
   /** Your upcoming, non-dismissed concert matches, soonest first. */
   async getConcerts(signal?: AbortSignal): Promise<Concert[]> {
-    const r = await this.request<{ concerts?: Concert[] }>('GET', 'me/concerts', undefined, signal);
-    return r.concerts ?? [];
+    const { data, error, response } = await this.api.GET('/me/concerts', { signal });
+    if (error) throw apiErr(error, 'concerts', response);
+    return data.concerts;
   }
 
   /** Closes a concert match — stays dismissed even after the next daily sync. */
   async dismissConcert(id: string): Promise<void> {
-    await this.request<void>('PUT', `me/concerts/${encodeURIComponent(id)}/dismiss`);
+    const { error, response } = await this.api.PUT('/me/concerts/{id}/dismiss', { params: { path: { id } } });
+    if (error) throw apiErr(error, 'concerts.dismiss', response);
   }
 
   /** Admin: concert-discovery config state (API keys are write-only). */
   async getConcertsStatus(signal?: AbortSignal): Promise<ConcertsAdminStatus> {
-    return this.request<ConcertsAdminStatus>('GET', 'admin/concerts', undefined, signal);
+    const { data, error, response } = await this.api.GET('/admin/concerts', { signal });
+    if (error) throw apiErr(error, 'concerts.admin', response);
+    return data;
   }
 
   /** Admin: enable/disable concert discovery, set the country to search near, and/or set the Ticketmaster/Skiddle API keys (partial). */
   async updateConcertsConfig(patch: { enabled?: boolean; country?: string; ticketmasterApiKey?: string; skiddleApiKey?: string }): Promise<ConcertsAdminStatus> {
-    return this.request<ConcertsAdminStatus>('PUT', 'admin/concerts', patch);
+    const { data, error, response } = await this.api.PUT('/admin/concerts', { body: patch });
+    if (error) throw apiErr(error, 'concerts.adminUpdate', response);
+    return data;
   }
 
   // --- Last.fm scrobbling ----------------------------------------------------
 
   /** The caller's Last.fm connection state. */
   async getLastFmStatus(signal?: AbortSignal): Promise<LastFmStatus> {
-    return this.request<LastFmStatus>('GET', 'me/lastfm', undefined, signal);
+    const { data, error, response } = await this.api.GET('/me/lastfm', { signal });
+    if (error) throw apiErr(error, 'lastfm.status', response);
+    return data;
   }
 
   /** Starts the Last.fm desktop-auth handshake: mints a token and its approval URL. */
   async startLastFmConnect(): Promise<{ token: string; authUrl: string }> {
-    return this.request<{ token: string; authUrl: string }>('POST', 'me/lastfm/connect/start');
+    const { data, error, response } = await this.api.POST('/me/lastfm/connect/start');
+    if (error) throw apiErr(error, 'lastfm.connectStart', response);
+    return data;
   }
 
   /** Finishes the handshake: exchanges an approved token for a session key. */
   async finishLastFmConnect(token: string): Promise<LastFmStatus> {
-    return this.request<LastFmStatus>('POST', 'me/lastfm/connect/finish', { token });
+    const { data, error, response } = await this.api.POST('/me/lastfm/connect/finish', { body: { token } });
+    if (error) throw apiErr(error, 'lastfm.connectFinish', response);
+    return data;
   }
 
   /** Disconnects the caller's Last.fm account. */
   async disconnectLastFm(): Promise<void> {
-    await this.request<void>('DELETE', 'me/lastfm');
+    const { error, response } = await this.api.DELETE('/me/lastfm');
+    if (error) throw apiErr(error, 'lastfm.disconnect', response);
   }
 
   /** Admin: Last.fm scrobbling config state (API key/secret are write-only). */
   async getLastFmAdminStatus(signal?: AbortSignal): Promise<LastFmAdminStatus> {
-    return this.request<LastFmAdminStatus>('GET', 'admin/lastfm', undefined, signal);
+    const { data, error, response } = await this.api.GET('/admin/lastfm', { signal });
+    if (error) throw apiErr(error, 'lastfm.admin', response);
+    return data;
   }
 
   /** Admin: enable/disable Last.fm scrobbling and/or set the API key/shared secret (partial). */
   async updateLastFmAdminConfig(patch: { enabled?: boolean; apiKey?: string; apiSecret?: string }): Promise<LastFmAdminStatus> {
-    return this.request<LastFmAdminStatus>('PUT', 'admin/lastfm', patch);
+    const { data, error, response } = await this.api.PUT('/admin/lastfm', { body: patch });
+    if (error) throw apiErr(error, 'lastfm.adminUpdate', response);
+    return data;
   }
 
   // --- Bandcamp purchase import ---------------------------------------------
 
   /** The caller's Bandcamp connection state. */
   async getBandcampStatus(signal?: AbortSignal): Promise<BandcampStatus> {
-    return this.request<BandcampStatus>('GET', 'me/purchases/bandcamp', undefined, signal);
+    const { data, error, response } = await this.api.GET('/me/purchases/bandcamp', { signal });
+    if (error) throw apiErr(error, 'bandcamp.status', response);
+    return data;
   }
 
   /** Connects a Bandcamp account by validating and storing the pasted session cookie (encrypted). */
   async connectBandcamp(cookie: string): Promise<BandcampStatus> {
-    return this.request<BandcampStatus>('POST', 'me/purchases/bandcamp/connect', { cookie });
+    const { data, error, response } = await this.api.POST('/me/purchases/bandcamp/connect', { body: { cookie } });
+    if (error) throw apiErr(error, 'bandcamp.connect', response);
+    return data;
   }
 
   /** Disconnects the caller's Bandcamp account. */
   async disconnectBandcamp(): Promise<void> {
-    await this.request<void>('DELETE', 'me/purchases/bandcamp');
+    const { error, response } = await this.api.DELETE('/me/purchases/bandcamp');
+    if (error) throw apiErr(error, 'bandcamp.disconnect', response);
   }
 
   /** The caller's Bandcamp purchase collection, fetched live, each item annotated with its import job status. */
   async getBandcampCollection(signal?: AbortSignal): Promise<BandcampCollectionItem[]> {
-    const r = await this.request<{ items?: BandcampCollectionItem[] }>('GET', 'me/purchases/bandcamp/collection', undefined, signal);
-    return r.items ?? [];
+    const { data, error, response } = await this.api.GET('/me/purchases/bandcamp/collection', { signal });
+    if (error) throw apiErr(error, 'bandcamp.collection', response);
+    return data.items ?? [];
   }
 
   /** Queues one purchased Bandcamp item for download+ingest. Idempotent. */
   async importBandcampItem(item: BandcampCollectionItem): Promise<BandcampJob> {
-    return this.request<BandcampJob>(
-      'POST',
-      `me/purchases/bandcamp/items/${encodeURIComponent(item.saleItemType)}/${encodeURIComponent(item.saleItemId)}/import`,
-      { itemType: item.itemType, artistName: item.artistName, itemTitle: item.itemTitle },
-    );
+    const { data, error, response } = await this.api.POST('/me/purchases/bandcamp/items/{saleItemType}/{saleItemId}/import', {
+      params: { path: { saleItemType: item.saleItemType, saleItemId: item.saleItemId } },
+      body: { itemType: item.itemType, artistName: item.artistName, itemTitle: item.itemTitle },
+    });
+    if (error) throw apiErr(error, 'bandcamp.import', response);
+    return data;
   }
 
   /** The caller's Bandcamp import jobs, most recent first. */
   async getBandcampJobs(signal?: AbortSignal): Promise<BandcampJob[]> {
-    const r = await this.request<{ jobs?: BandcampJob[] }>('GET', 'me/purchases/bandcamp/jobs', undefined, signal);
-    return r.jobs ?? [];
+    const { data, error, response } = await this.api.GET('/me/purchases/bandcamp/jobs', { signal });
+    if (error) throw apiErr(error, 'bandcamp.jobs', response);
+    return data.jobs ?? [];
   }
 
   /** A user's profile: identity, recent activity, public playlists and (when
    * non-empty) their Hall of Fame top 3. Defaults to the caller when
    * `username` is omitted. */
   async getProfile(username?: string, signal?: AbortSignal): Promise<ProfileResult> {
-    const { data, error } = await this.api.GET('/users/{username}', {
+    const { data, error, response } = await this.api.GET('/users/{username}', {
       params: { path: { username: username ?? 'me' } },
       signal,
     });
-    if (error || !data) throw apiErr(error, 'profile_failed');
-    return {
-      user: data.user ?? {},
-      isSelf: data.isSelf ?? false,
-      activity: data.activity ?? [],
-      playlists: data.playlists ?? [],
-      stats: toProfileStats(data.stats),
-      hallOfFame: toProfileHallOfFame(data.hallOfFame),
-    };
+    if (error) throw apiErr(error, 'profile_failed', response);
+    return { ...data, hallOfFame: toProfileHallOfFame(data.hallOfFame) };
   }
 
   /** Every user's public identity (id, username, display name) — the member
    * directory, for browsing to a profile. */
-  async listUsers(signal?: AbortSignal): Promise<UserSummaryDTO[]> {
-    const { data, error } = await this.api.GET('/users', { signal });
-    if (error || !data) throw apiErr(error, 'users_failed');
-    return data.users ?? [];
+  async listUsers(signal?: AbortSignal): Promise<UserSummaryView[]> {
+    const { data, error, response } = await this.api.GET('/users', { signal });
+    if (error) throw apiErr(error, 'users_failed', response);
+    return data.users;
   }
 
   /** A user's full Hall of Fame (read-only unless it's the caller's own — see
    * `getHallOfFame`/`setHallOfFameOrder` for editing). Backs the profile
    * page's "see all" link. */
   async getUserHallOfFame(username: string, signal?: AbortSignal): Promise<HallOfFame> {
-    const data = await this.request<HallOfFameView>('GET', `users/${username}/hall-of-fame`, undefined, signal);
+    const { data, error, response } = await this.api.GET('/users/{username}/hall-of-fame', { params: { path: { username } }, signal });
+    if (error) throw apiErr(error, 'halloffame.user', response);
     return toHallOfFame(data);
   }
 
   // --- Jam (real-time listening sessions) ---------------------------------
 
   async jamCreate(name?: string): Promise<JamResult> {
-    const { data, error } = await this.api.POST('/jam', { body: { name } });
-    if (error || !data) throw apiErr(error, 'jam_create_failed');
-    return { session: data.session, participants: data.participants ?? [] };
+    const { data, error, response } = await this.api.POST('/jam', { body: { name } });
+    if (error) throw apiErr(error, 'jam_create_failed', response);
+    return data;
   }
 
   async jamJoin(sessionId: string): Promise<JamResult> {
-    const { data, error } = await this.api.POST('/jam/{id}/participants', {
+    const { data, error, response } = await this.api.POST('/jam/{id}/participants', {
       params: { path: { id: sessionId } },
     });
-    if (error || !data) throw apiErr(error, 'jam_join_failed');
-    return { session: data.session, participants: data.participants ?? [] };
+    if (error) throw apiErr(error, 'jam_join_failed', response);
+    return data;
   }
 
   async jamState(sessionId: string, signal?: AbortSignal): Promise<JamResult> {
-    const { data, error } = await this.api.GET('/jam/{id}', {
+    const { data, error, response } = await this.api.GET('/jam/{id}', {
       params: { path: { id: sessionId } },
       signal,
     });
-    if (error || !data) throw apiErr(error, 'jam_state_failed');
-    return { session: data.session, participants: data.participants ?? [] };
+    if (error) throw apiErr(error, 'jam_state_failed', response);
+    return data;
   }
 
   /** Host-only. `position` is in milliseconds; `trackIds` is a track-id list. */
@@ -1372,19 +1464,19 @@ export class ImmerleClient {
     sessionId: string,
     fields: { currentTrackId?: string; position?: number; state?: string; trackIds?: string[] },
   ): Promise<JamResult> {
-    const { data, error } = await this.api.PATCH('/jam/{id}', {
+    const { data, error, response } = await this.api.PATCH('/jam/{id}', {
       params: { path: { id: sessionId } },
       body: fields,
     });
-    if (error || !data) throw apiErr(error, 'jam_update_failed');
-    return { session: data.session, participants: data.participants ?? [] };
+    if (error) throw apiErr(error, 'jam_update_failed', response);
+    return data;
   }
 
   async jamLeave(sessionId: string): Promise<void> {
-    const { error } = await this.api.DELETE('/jam/{id}/participants/me', {
+    const { error, response } = await this.api.DELETE('/jam/{id}/participants/me', {
       params: { path: { id: sessionId } },
     });
-    if (error) throw apiErr(error, 'jam_leave_failed');
+    if (error) throw apiErr(error, 'jam_leave_failed', response);
   }
 
   /** The session the caller is currently hosting, or `null` if none — the
@@ -1392,40 +1484,40 @@ export class ImmerleClient {
   async jamMine(signal?: AbortSignal): Promise<JamResult | null> {
     const { data, error, response } = await this.api.GET('/jam/mine', { signal });
     if (response.status === 404) return null;
-    if (error || !data) throw apiErr(error, 'jam_mine_failed');
-    return { session: data.session, participants: data.participants ?? [] };
+    if (error) throw apiErr(error, 'jam_mine_failed', response);
+    return data;
   }
 
   /** Host-only. Re-inviting the same user just refreshes the invite. */
   async jamInvite(sessionId: string, username: string): Promise<void> {
-    const { error } = await this.api.POST('/jam/{id}/invites', {
+    const { error, response } = await this.api.POST('/jam/{id}/invites', {
       params: { path: { id: sessionId } },
       body: { username },
     });
-    if (error) throw apiErr(error, 'jam_invite_failed');
+    if (error) throw apiErr(error, 'jam_invite_failed', response);
   }
 
   /** Pending Jam invites addressed to the caller. */
   async jamInvitesMine(signal?: AbortSignal): Promise<JamInvite[]> {
-    const { data, error } = await this.api.GET('/jam/invites/mine', { signal });
-    if (error || !data) throw apiErr(error, 'jam_invites_failed');
-    return (data.invites ?? []).map(toJamInvite);
+    const { data, error, response } = await this.api.GET('/jam/invites/mine', { signal });
+    if (error) throw apiErr(error, 'jam_invites_failed', response);
+    return data.invites;
   }
 
   /** Declines a pending invite (accepting is just joining the session normally). */
   async jamInviteDismiss(id: string): Promise<void> {
-    const { error } = await this.api.DELETE('/jam/invites/{id}', {
+    const { error, response } = await this.api.DELETE('/jam/invites/{id}', {
       params: { path: { id } },
     });
-    if (error) throw apiErr(error, 'jam_invite_dismiss_failed');
+    if (error) throw apiErr(error, 'jam_invite_dismiss_failed', response);
   }
 
   /** Host-only. Ends the session and removes all participants. */
   async jamEnd(sessionId: string): Promise<void> {
-    const { error } = await this.api.DELETE('/jam/{id}', {
+    const { error, response } = await this.api.DELETE('/jam/{id}', {
       params: { path: { id: sessionId } },
     });
-    if (error) throw apiErr(error, 'jam_end_failed');
+    if (error) throw apiErr(error, 'jam_end_failed', response);
   }
 
   /** SSE endpoint URL for live Jam events. EventSource can't set headers, so the
@@ -1438,56 +1530,56 @@ export class ImmerleClient {
   // --- Collaborative playlists --------------------------------------------
 
   async addPlaylistCollaborator(playlistId: string, username: string): Promise<void> {
-    const { error } = await this.api.POST('/playlists/{id}/collaborators', {
+    const { error, response } = await this.api.POST('/playlists/{id}/collaborators', {
       params: { path: { id: playlistId } },
       body: { username },
     });
-    if (error) throw apiErr(error, 'collaborator_add_failed');
+    if (error) throw apiErr(error, 'collaborator_add_failed', response);
   }
 
   // --- Public playlists (discovery + opt-in subscription) -----------------
 
   /** Browse public playlists; each carries a `subscribed` flag for the caller. */
-  async getPublicPlaylists(signal?: AbortSignal): Promise<PublicPlaylistDTO[]> {
-    const { data, error } = await this.api.GET('/playlists/public', { signal });
-    if (error || !data) throw apiErr(error, 'public_playlists_failed');
+  async getPublicPlaylists(signal?: AbortSignal): Promise<PublicPlaylistView[]> {
+    const { data, error, response } = await this.api.GET('/playlists/public', { signal });
+    if (error) throw apiErr(error, 'public_playlists_failed', response);
     return data;
   }
 
   async subscribePlaylist(playlistId: string): Promise<void> {
-    const { error } = await this.api.PUT('/playlists/{id}/subscription', {
+    const { error, response } = await this.api.PUT('/playlists/{id}/subscription', {
       params: { path: { id: playlistId } },
     });
-    if (error) throw apiErr(error, 'subscribe_failed');
+    if (error) throw apiErr(error, 'subscribe_failed', response);
   }
 
   async unsubscribePlaylist(playlistId: string): Promise<void> {
-    const { error } = await this.api.DELETE('/playlists/{id}/subscription', {
+    const { error, response } = await this.api.DELETE('/playlists/{id}/subscription', {
       params: { path: { id: playlistId } },
     });
-    if (error) throw apiErr(error, 'unsubscribe_failed');
+    if (error) throw apiErr(error, 'unsubscribe_failed', response);
   }
 
   // --- Playlist imports (external platforms) ------------------------------
 
   /** Available import sources and whether each is configured server-side. */
-  async listImportSources(signal?: AbortSignal): Promise<ImportSourceDTO[]> {
-    const { data, error } = await this.api.GET('/imports/sources', { signal });
-    if (error || !data) throw apiErr(error, 'import_sources_failed');
+  async listImportSources(signal?: AbortSignal): Promise<ImportSource[]> {
+    const { data, error, response } = await this.api.GET('/imports/sources', { signal });
+    if (error || !data) throw apiErr(error, 'import_sources_failed', response);
     return data;
   }
 
   /** The caller's playlist imports, most recent first (no per-track items). */
-  async listImports(signal?: AbortSignal): Promise<ImportDTO[]> {
-    const { data, error } = await this.api.GET('/imports', { signal });
-    if (error || !data) throw apiErr(error, 'imports_failed');
+  async listImports(signal?: AbortSignal): Promise<PlaylistImport[]> {
+    const { data, error, response } = await this.api.GET('/imports', { signal });
+    if (error || !data) throw apiErr(error, 'imports_failed', response);
     return data;
   }
 
   /** Queue an import of an external playlist by `source` + `ref` (id or URL). */
-  async startImport(source: string, ref: string): Promise<ImportDTO> {
-    const { data, error } = await this.api.POST('/imports', { body: { source, ref } });
-    if (error || !data) throw apiErr(error, 'import_start_failed');
+  async startImport(source: string, ref: string): Promise<PlaylistImport> {
+    const { data, error, response } = await this.api.POST('/imports', { body: { source, ref } });
+    if (error || !data) throw apiErr(error, 'import_start_failed', response);
     return data;
   }
 
@@ -1496,30 +1588,30 @@ export class ImmerleClient {
    * flagged candidate as-is; with a `query` ("artist title"), re-searches the
    * providers and uses the best result. Flips the item to "matched".
    */
-  async resolveImportItem(importId: string, itemId: string, query?: string): Promise<ImportItemDTO> {
-    const { data, error } = await this.api.POST('/imports/{id}/items/{itemId}/resolve', {
+  async resolveImportItem(importId: string, itemId: string, query?: string): Promise<PlaylistImportItem> {
+    const { data, error, response } = await this.api.POST('/imports/{id}/items/{itemId}/resolve', {
       params: { path: { id: importId, itemId } },
       body: query ? { query } : {},
     });
-    if (error || !data) throw apiErr(error, 'import_resolve_failed');
+    if (error || !data) throw apiErr(error, 'import_resolve_failed', response);
     return data;
   }
 
   /** One import with its per-track items, for a progress view. */
-  async getImportStatus(id: string, signal?: AbortSignal): Promise<ImportDTO> {
-    const { data, error } = await this.api.GET('/imports/{id}', {
+  async getImportStatus(id: string, signal?: AbortSignal): Promise<PlaylistImport> {
+    const { data, error, response } = await this.api.GET('/imports/{id}', {
       params: { path: { id } },
       signal,
     });
-    if (error || !data) throw apiErr(error, 'import_status_failed');
+    if (error || !data) throw apiErr(error, 'import_status_failed', response);
     return data;
   }
 
   // --- Personal API tokens -------------------------------------------------
 
-  async listTokens(signal?: AbortSignal): Promise<APITokenDTO[]> {
-    const { data, error } = await this.api.GET('/tokens', { signal });
-    if (error || !data) throw apiErr(error, 'tokens_failed');
+  async listTokens(signal?: AbortSignal): Promise<APITokenView[]> {
+    const { data, error, response } = await this.api.GET('/tokens', { signal });
+    if (error) throw apiErr(error, 'tokens_failed', response);
     return data;
   }
 
@@ -1527,22 +1619,22 @@ export class ImmerleClient {
    * optional RFC3339 timestamp. `device` marks it as an app login session
    * (one per install) rather than a personal/CLI token — see listPlaybackTargets. */
   async createToken(name?: string, expiresAt?: string, device?: boolean): Promise<CreateTokenResponse> {
-    const { data, error } = await this.api.POST('/tokens', { body: { name, expiresAt, device } });
-    if (error || !data) throw apiErr(error, 'token_create_failed');
+    const { data, error, response } = await this.api.POST('/tokens', { body: { name, expiresAt, device } });
+    if (error) throw apiErr(error, 'token_create_failed', response);
     return data;
   }
 
   async revokeToken(id: string): Promise<void> {
-    const { error } = await this.api.DELETE('/tokens/{id}', { params: { path: { id } } });
-    if (error) throw apiErr(error, 'token_revoke_failed');
+    const { error, response } = await this.api.DELETE('/tokens/{id}', { params: { path: { id } } });
+    if (error) throw apiErr(error, 'token_revoke_failed', response);
   }
 
   // --- Per-account UI theme ------------------------------------------------
 
   /** The caller's stored theme (accent colour, etc.). */
-  async getTheme(signal?: AbortSignal): Promise<ThemeDTO> {
-    const { data, error } = await this.api.GET('/theme', { signal });
-    if (error || !data) throw apiErr(error, 'theme_failed');
+  async getTheme(signal?: AbortSignal): Promise<ThemeSettings> {
+    const { data, error, response } = await this.api.GET('/theme', { signal });
+    if (error) throw apiErr(error, 'theme_failed', response);
     return data;
   }
 
@@ -1550,9 +1642,9 @@ export class ImmerleClient {
    * Persist the caller's accent colour. Pass a CSS hex (e.g. `#3b82f6`), or an
    * empty string to clear it (server falls back to the client default).
    */
-  async setTheme(accentColor: string): Promise<ThemeDTO> {
-    const { data, error } = await this.api.PATCH('/theme', { body: { accentColor } });
-    if (error || !data) throw apiErr(error, 'theme_update_failed');
+  async setTheme(accentColor: string): Promise<ThemeSettings> {
+    const { data, error, response } = await this.api.PATCH('/theme', { body: { accentColor } });
+    if (error) throw apiErr(error, 'theme_update_failed', response);
     return data;
   }
 
@@ -1560,32 +1652,36 @@ export class ImmerleClient {
 
   /** The tracks the caller uploaded ("local" virtual playlist), newest first. */
   async listLocalSongs(signal?: AbortSignal): Promise<Song[]> {
-    const data = await this.request<{ songs?: Song[] }>('GET', 'library/local', undefined, signal);
-    return data.songs ?? [];
+    const { data, error, response } = await this.api.GET('/library/local', { signal });
+    if (error) throw apiErr(error, 'library.local', response);
+    return data.songs.map(toSong);
   }
 
   /** Upload an audio file; returns the ingested track. Web: pass a File. */
   async uploadTrack(file: File, signal?: AbortSignal): Promise<Song> {
     const form = new FormData();
     form.append('file', file, file.name);
-    return this.uploadForm<Song>('POST', 'library/uploads', form, signal);
+    return toSong(await this.uploadForm<SongView>('POST', 'library/uploads', form, signal));
   }
 
   /** Rename one of the caller's uploaded tracks. */
   async renameTrack(id: string, title: string): Promise<Song> {
-    return this.request<Song>('PATCH', `library/tracks/${encodeURIComponent(id)}`, { title });
+    const { data, error, response } = await this.api.PATCH('/library/tracks/{id}', { params: { path: { id } }, body: { title } });
+    if (error) throw apiErr(error, 'library.renameTrack', response);
+    return toSong(data);
   }
 
   /** Replace the cover art of one of the caller's uploaded tracks. */
   async setTrackCover(id: string, image: File): Promise<Song> {
     const form = new FormData();
     form.append('file', image, image.name);
-    return this.uploadForm<Song>('PUT', `library/tracks/${encodeURIComponent(id)}/cover`, form);
+    return toSong(await this.uploadForm<SongView>('PUT', `library/tracks/${encodeURIComponent(id)}/cover`, form));
   }
 
   /** Delete one of the caller's uploaded tracks (catalog row + file). */
   async deleteTrack(id: string): Promise<void> {
-    await this.request<void>('DELETE', `library/tracks/${encodeURIComponent(id)}`);
+    const { error, response } = await this.api.DELETE('/library/tracks/{id}', { params: { path: { id } } });
+    if (error) throw apiErr(error, 'library.deleteTrack', response);
   }
 
   /**
@@ -1644,51 +1740,6 @@ export class ImmerleClient {
   }
 }
 
-/** Jam session, with the server-sent timestamps used for drift-corrected sync. */
-export type JamSession = JamSessionDTO & { updatedAt?: string; createdAt?: string };
-
-/** Normalized result of a Jam call: session plus its participants. */
-export interface JamResult {
-  session?: JamSession;
-  participants: JamParticipantDTO[];
-}
-
-/** A pending invite to a Jam session, addressed to the caller. */
-export interface JamInvite {
-  id: string;
-  sessionId: string;
-  sessionName: string;
-  inviterUsername: string;
-  inviterDisplayName?: string;
-  createdAt?: string;
-}
-
-export function toJamInvite(dto: JamInviteDTO): JamInvite {
-  return {
-    id: dto.id ?? '',
-    sessionId: dto.sessionId ?? '',
-    sessionName: dto.sessionName ?? '',
-    inviterUsername: dto.inviterUsername ?? '',
-    inviterDisplayName: dto.inviterDisplayName,
-    createdAt: dto.createdAt,
-  };
-}
-
-/** Raw `/admin/settings` response body. */
-interface SettingsResponseRaw {
-  settings?: RuntimeSettingsDTO;
-  restartRequired?: boolean;
-  pendingRestart?: string[];
-}
-
-/** Runtime settings plus the pending-restart status returned by the server. */
-export interface SettingsResult {
-  settings: RuntimeSettingsDTO;
-  restartRequired: boolean;
-  /** Sub-systems whose change only takes effect after a restart. */
-  pendingRestart: string[];
-}
-
 /** Downloads eviction-sweep status. */
 export interface CleanupStatus {
   enabled: boolean;
@@ -1713,8 +1764,8 @@ export interface Account {
 export interface ProfileResult {
   user: NonNullable<ProfileResponse['user']>;
   isSelf: boolean;
-  activity: ActivityEventDTO[];
-  playlists: ProfilePlaylistDTO[];
+  activity: ActivityEventView[];
+  playlists: ProfilePlaylistView[];
   /** All-time listening stats + public playlist count. */
   stats: { plays: number; listenSeconds: number; playlists: number };
   /** Top 3 tracks + total count, omitted when the user's Hall of Fame is empty. */

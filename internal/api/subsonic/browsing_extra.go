@@ -1,14 +1,14 @@
 package subsonic
 
 import (
+	"errors"
 	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
-	"time"
 
-	"github.com/immerle/immerle/internal/lrclib"
-	"github.com/immerle/immerle/internal/lyrics"
+	"github.com/immerle/immerle/internal/core"
+	"github.com/immerle/immerle/internal/lib/lyrics"
 	"github.com/immerle/immerle/internal/models"
 	"github.com/immerle/immerle/internal/persistence"
 )
@@ -45,7 +45,7 @@ func (h *Handler) handleGetSongsByGenre(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	user := userFrom(r.Context())
-	tracks, err := h.library.SongsByGenre(r.Context(), user.ID, genre, intParam(r, "count", 10), intParam(r, "offset", 0))
+	tracks, err := h.Services.Library.SongsByGenre(r.Context(), user.ID, genre, intParam(r, "count", 10), intParam(r, "offset", 0))
 	if err != nil {
 		h.failInternal(w, r, err)
 		return
@@ -57,7 +57,7 @@ func (h *Handler) handleGetSongsByGenre(w http.ResponseWriter, r *http.Request) 
 
 func (h *Handler) handleGetRandomSongs(w http.ResponseWriter, r *http.Request) {
 	user := userFrom(r.Context())
-	tracks, err := h.library.RandomSongs(r.Context(), user.ID, intParam(r, "size", 10), param(r, "genre"), intParam(r, "fromYear", 0), intParam(r, "toYear", 0))
+	tracks, err := h.Services.Library.RandomSongs(r.Context(), user.ID, intParam(r, "size", 10), param(r, "genre"), intParam(r, "fromYear", 0), intParam(r, "toYear", 0))
 	if err != nil {
 		h.failInternal(w, r, err)
 		return
@@ -69,7 +69,7 @@ func (h *Handler) handleGetRandomSongs(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) handleGetAlbumList(w http.ResponseWriter, r *http.Request) {
 	user := userFrom(r.Context())
-	albums, err := h.library.AlbumList(r.Context(), buildAlbumListOptions(r, user.ID))
+	albums, err := h.Services.Library.AlbumList(r.Context(), buildAlbumListOptions(r, user.ID))
 	if err != nil {
 		h.failInternal(w, r, err)
 		return
@@ -111,7 +111,7 @@ func (h *Handler) handleGetMusicDirectory(w http.ResponseWriter, r *http.Request
 	}
 
 	// Album directory → songs (local + provider enrichment, same as getAlbum).
-	if res, err := h.library.GetAlbum(ctx, user.ID, id); err == nil {
+	if res, err := h.Services.Library.GetAlbum(ctx, user.ID, id); err == nil {
 		resp := newResponse()
 		resp.Directory = &Directory{
 			ID:     res.Album.ID,
@@ -128,7 +128,7 @@ func (h *Handler) handleGetMusicDirectory(w http.ResponseWriter, r *http.Request
 
 func (h *Handler) handleGetStarred(w http.ResponseWriter, r *http.Request) {
 	user := userFrom(r.Context())
-	st := h.library.Starred(r.Context(), user.ID)
+	st := h.Services.Library.Starred(r.Context(), user.ID)
 	out := &Starred{}
 	for _, a := range st.Artists {
 		out.Artist = append(out.Artist, ArtistItem{ID: a.ID, Name: a.Name})
@@ -150,7 +150,7 @@ func (h *Handler) handleGetStarred(w http.ResponseWriter, r *http.Request) {
 // historical search2 shape.)
 func (h *Handler) handleSearch2(w http.ResponseWriter, r *http.Request) {
 	user := userFrom(r.Context())
-	res, err := h.library.Search(r.Context(), user.ID, param(r, "query"),
+	res, err := h.Services.Library.Search(r.Context(), user.ID, param(r, "query"),
 		intParam(r, "artistCount", 20), intParam(r, "albumCount", 20), intParam(r, "songCount", 20), 0)
 	if err != nil {
 		h.failInternal(w, r, err)
@@ -175,7 +175,7 @@ func (h *Handler) handleSearch2(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) handleGetTopSongs(w http.ResponseWriter, r *http.Request) {
 	user := userFrom(r.Context())
-	tracks := h.library.TopSongs(r.Context(), user.ID, param(r, "artist"), intParam(r, "count", 50))
+	tracks := h.Services.Library.TopSongs(r.Context(), user.ID, param(r, "artist"), intParam(r, "count", 50))
 	resp := newResponse()
 	resp.TopSongs = &Songs{Song: trackEntriesToChildren(tracks)}
 	write(w, r, resp)
@@ -197,7 +197,7 @@ func (h *Handler) handleGetSimilarSongs2(w http.ResponseWriter, r *http.Request)
 
 func (h *Handler) similarSongs(r *http.Request) []Child {
 	user := userFrom(r.Context())
-	tracks := h.library.SimilarSongs(r.Context(), user.ID, param(r, "id"), intParam(r, "count", 50))
+	tracks := h.Services.Library.SimilarSongs(r.Context(), user.ID, param(r, "id"), intParam(r, "count", 50))
 	return trackEntriesToChildren(tracks)
 }
 
@@ -277,18 +277,8 @@ func (h *Handler) handleGetLyrics(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) handleGetLyricsBySongID(w http.ResponseWriter, r *http.Request) {
 	resp := newResponse()
 	out := &LyricsList{}
-	if t, err := h.Catalog.GetTrack(r.Context(), param(r, "id")); err == nil {
-		if t.Lyrics == "" {
-			if fetched, err := lrclib.NewClient().Get(r.Context(), t.ArtistName, t.Title, t.AlbumName, t.Duration); err == nil && fetched != "" {
-				t.Lyrics = fetched
-				if _, err := h.Catalog.UpsertTrack(r.Context(), t); err != nil {
-					h.Logger.Warn("lrclib: failed to cache fetched lyrics", "track", t.ID, "err", err)
-				}
-			}
-		}
-		if t.Lyrics != "" {
-			out.StructuredLyrics = []StructuredLyrics{parseStructuredLyrics(t.Lyrics)}
-		}
+	if text, err := h.Services.Library.Lyrics(r.Context(), param(r, "id")); err == nil && text != "" {
+		out.StructuredLyrics = []StructuredLyrics{parseStructuredLyrics(text)}
 	}
 	resp.LyricsList = out
 	write(w, r, resp)
@@ -356,19 +346,11 @@ func (h *Handler) handleCreateInternetRadioStation(w http.ResponseWriter, r *htt
 		writeError(w, r, ErrGeneric, "radio not available")
 		return
 	}
-	streamURL := param(r, "streamUrl")
-	name := param(r, "name")
-	if streamURL == "" || name == "" {
-		writeError(w, r, ErrMissingParameter, "streamUrl and name are required")
-		return
-	}
-	now := time.Now()
-	st := models.RadioStation{
-		ID: persistence.NewStationID(), Name: name, StreamURL: streamURL,
-		HomepageURL: param(r, "homepageUrl"), CreatedAt: now, UpdatedAt: now,
-	}
-	if err := h.Radio.Create(r.Context(), st); err != nil {
-		h.failInternal(w, r, err)
+	_, err := h.Services.Radio.Create(r.Context(), models.RadioStation{
+		Name: param(r, "name"), StreamURL: param(r, "streamUrl"), HomepageURL: param(r, "homepageUrl"),
+	})
+	if err != nil {
+		h.writeRadioError(w, r, err)
 		return
 	}
 	writeOK(w, r)
@@ -383,22 +365,17 @@ func (h *Handler) handleUpdateInternetRadioStation(w http.ResponseWriter, r *htt
 		writeError(w, r, ErrGeneric, "radio not available")
 		return
 	}
-	id := param(r, "id")
-	st, err := h.Radio.Get(r.Context(), id)
+	_, _, err := h.Services.Radio.Update(r.Context(), param(r, "id"), func(st *models.RadioStation) {
+		if v := param(r, "name"); v != "" {
+			st.Name = v
+		}
+		if v := param(r, "streamUrl"); v != "" {
+			st.StreamURL = v
+		}
+		st.HomepageURL = param(r, "homepageUrl")
+	})
 	if err != nil {
-		writeError(w, r, ErrDataNotFound, "Station not found")
-		return
-	}
-	if v := param(r, "name"); v != "" {
-		st.Name = v
-	}
-	if v := param(r, "streamUrl"); v != "" {
-		st.StreamURL = v
-	}
-	st.HomepageURL = param(r, "homepageUrl")
-	st.UpdatedAt = time.Now()
-	if err := h.Radio.Update(r.Context(), st); err != nil {
-		h.failInternal(w, r, err)
+		h.writeRadioError(w, r, err)
 		return
 	}
 	writeOK(w, r)
@@ -414,8 +391,8 @@ func (h *Handler) handleDeleteInternetRadioStation(w http.ResponseWriter, r *htt
 		writeError(w, r, ErrGeneric, "radio not available")
 		return
 	}
-	if err := h.Radio.Delete(r.Context(), param(r, "id")); err != nil {
-		h.failInternal(w, r, err)
+	if err := h.Services.Radio.Delete(r.Context(), param(r, "id")); err != nil {
+		h.writeRadioError(w, r, err)
 		return
 	}
 	writeOK(w, r)
@@ -425,4 +402,18 @@ func (h *Handler) handleGetChatMessages(w http.ResponseWriter, r *http.Request) 
 	resp := newResponse()
 	resp.ChatMessages = &ChatMessages{}
 	write(w, r, resp)
+}
+
+// writeRadioError maps a core.RadioService error to its Subsonic error code.
+func (h *Handler) writeRadioError(w http.ResponseWriter, r *http.Request, err error) {
+	switch {
+	case errors.Is(err, core.ErrInvalidStation):
+		writeError(w, r, ErrMissingParameter, err.Error())
+	case errors.Is(err, core.ErrBuiltinStation):
+		writeError(w, r, ErrGeneric, err.Error())
+	case errors.Is(err, persistence.ErrNotFound):
+		writeError(w, r, ErrDataNotFound, "Station not found")
+	default:
+		h.failInternal(w, r, err)
+	}
 }

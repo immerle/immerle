@@ -1,4 +1,5 @@
 import type { Song } from '../subsonic/types';
+import type { StationView } from '../immerleApi';
 
 /**
  * Immerle-specific data model — everything that lives beyond the Subsonic
@@ -54,6 +55,18 @@ export interface Capabilities {
     bandcampImport: boolean;
     /** Last.fm scrobbling (`/me/lastfm`), gated behind an admin-configured API key. */
     lastFm: boolean;
+    /** Local audio analysis (tempo, key, energy) behind the sonic features. */
+    sonicAnalysis: boolean;
+    /** Sonic radio (`/songs/radio`): tracks that sound like a track, album or artist. */
+    sonicRadio: boolean;
+    /** Sonic autoplay: extend a queue about to run out with similar tracks. */
+    sonicAutoplay: boolean;
+    /** Shared mood playlists (calm, focus, party...) from the audio analysis. */
+    sonicMoods: boolean;
+    /** Auto-DJ: order a playlist or the queue for smooth transitions. */
+    sonicAutoDj: boolean;
+    /** Admin: list tracks that sound identical (sonic duplicates). */
+    sonicDuplicates: boolean;
   };
   /**
    * Live on/off state for the handful of features an admin can toggle at
@@ -103,15 +116,8 @@ export interface TrackEdit {
   discNo?: number;
 }
 
-export interface ScanProgress {
-  scanning: boolean;
-  /** Items processed so far. */
-  count: number;
-  /** Total items if known (incremental scans may not report one). */
-  total?: number;
-  phase?: 'scanning' | 'cleaning' | 'analyzing' | 'idle';
-  startedAt?: string;
-}
+/** Library scan state (GET/POST /admin/library/scan). */
+export type { ScanProgress } from '../immerleApi';
 
 // --- Admin: dynamic providers ----------------------------------------------
 
@@ -136,6 +142,14 @@ export interface Provider {
   sortOrder: number;
   /** Live protocol version from the remote's /capabilities (HTTP providers). */
   version?: number;
+  /** Capabilities the provider declares, each switchable by the admin. */
+  capabilities: ProviderCapability[];
+}
+
+/** One capability a provider declares (trackSearch, artists, playlists, playlistSearch). */
+export interface ProviderCapability {
+  key: string;
+  enabled: boolean;
 }
 
 /** A persisted warn/error event from a provider action (admin diagnostics). */
@@ -149,29 +163,7 @@ export interface ProviderLog {
   createdAt: string;
 }
 
-export type DownloadJobStatus =
-  | 'queued'
-  | 'running'
-  | 'completed'
-  | 'failed'
-  | 'cancelled';
-
-export interface DownloadJob {
-  id: string;
-  providerId: string;
-  query: string;
-  title?: string;
-  artist?: string;
-  status: DownloadJobStatus;
-  /** 0..1 */
-  progress: number;
-  error?: string;
-  createdAt: string;
-  /** Resulting Subsonic song id once imported. */
-  resultSongId?: string;
-}
-
-// Federation is configured through the runtime settings (RuntimeSettingsDTO.federation)
+// Federation is configured through the runtime settings (RuntimeSettings.federation)
 // and registered via client.registerInstance(); no dedicated state type is needed.
 
 // --- Smart playlists (rule-based) ------------------------------------------
@@ -200,23 +192,8 @@ export interface SmartPlaylist {
 
 // --- Internet radio --------------------------------------------------------
 
-export interface RadioStation {
-  id: string;
-  name: string;
-  streamUrl: string;
-  homepageUrl: string;
-  builtin: boolean;
-  /** False for built-ins (editable but not removable). */
-  deletable: boolean;
-  /** True when the station has a logo (served by the cover endpoint). */
-  hasCover?: boolean;
-  /** Logo source URL (for prefilling the admin edit form). */
-  coverUrl?: string;
-  /** Country group code (e.g. "fr", "gb", "int"). */
-  country?: string;
-  /** True when the caller has favorited this station. */
-  liked?: boolean;
-}
+/** A station as served by GET /radio (generated from the spec). */
+export type RadioStation = StationView;
 
 // --- Wrapped (year-in-review) ----------------------------------------------
 
@@ -281,17 +258,7 @@ export interface ConcertsAdminStatus {
   skiddleConfigured: boolean;
 }
 
-/** The caller's Last.fm connection state. */
-export interface LastFmStatus {
-  connected: boolean;
-  username?: string;
-}
-
-/** Admin view of Last.fm scrobbling config — the API key/secret are write-only. */
-export interface LastFmAdminStatus {
-  enabled: boolean;
-  configured: boolean;
-}
+export type { LastFmStatus, LastFmAdminStatus } from '../immerleApi';
 
 /** The caller's Bandcamp connection state. The cookie is write-only. */
 export interface BandcampStatus {
@@ -335,13 +302,7 @@ export interface BandcampJob {
 }
 
 /** A federated instance surfaced by discovery / subscriptions (no secrets). */
-export interface InstanceSummary {
-  id: string;
-  sqid: string;
-  name: string;
-  region: string;
-  lastSeenAt?: string;
-}
+export type { InstanceSummary } from '../immerleApi';
 
 /** Thrown when a Immerle REST endpoint returns a non-2xx. */
 export class ImmerleApiError extends Error {

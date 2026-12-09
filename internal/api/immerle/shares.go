@@ -5,8 +5,18 @@ import (
 	"strings"
 	"time"
 
+	chi "github.com/go-chi/chi/v5"
+
 	"github.com/immerle/immerle/internal/core"
 )
+
+// shareRoutes mounts share links.
+func (h *Handler) shareRoutes(r, _ chi.Router) {
+	r.Get("/shares", h.handleListShares)
+	r.Post("/shares", h.handleCreateShare)
+	r.Patch("/shares/{id}", h.handleUpdateShare)
+	r.Delete("/shares/{id}", h.handleDeleteShare)
+}
 
 // This file exposes share links over the shared core.ShareService. Ownership is
 // enforced by the repository (updates/deletes are scoped to the caller).
@@ -15,11 +25,16 @@ import (
 type shareView struct {
 	ID          string     `json:"id"`
 	URL         string     `json:"url"`
-	Description string     `json:"description,omitempty"`
-	ExpiresAt   *time.Time `json:"expiresAt,omitempty"`
+	Description string     `json:"description,omitempty" validate:"optional"`
+	ExpiresAt   *time.Time `json:"expiresAt,omitempty" validate:"optional"`
 	CreatedAt   time.Time  `json:"createdAt"`
 	ViewCount   int        `json:"viewCount"`
-	Entries     []songView `json:"entries"`
+	Entries     []songView `json:"entries" validate:"required"`
+}
+
+// shareListView is the GET /shares body.
+type shareListView struct {
+	Shares []shareView `json:"shares" validate:"required"`
 }
 
 // shareURL builds the absolute public link for a share secret.
@@ -59,11 +74,11 @@ func shareExpiry(ms int64) *time.Time {
 // @Tags     shares
 // @Security BearerAuth
 // @Produce  json
-// @Success  200  {object}  map[string][]shareView
+// @Success  200  {object}  shareListView
 // @Failure  401  {object}  errorResponse
 // @Router   /shares [get]
 func (h *Handler) handleListShares(w http.ResponseWriter, r *http.Request) {
-	shares, err := h.shareSvc.List(r.Context(), userFrom(r.Context()).ID)
+	shares, err := h.Services.Shares.List(r.Context(), userFrom(r.Context()).ID)
 	if err != nil {
 		writeServiceError(w, err)
 		return
@@ -72,18 +87,19 @@ func (h *Handler) handleListShares(w http.ResponseWriter, r *http.Request) {
 	for _, swe := range shares {
 		out = append(out, h.toShareView(swe))
 	}
-	writeResource(w, http.StatusOK, map[string]any{"shares": out})
+	writeResource(w, http.StatusOK, shareListView{Shares: out})
 }
 
 // shareCreateRequest is the body for POST /shares. expiresAt is epoch millis
 // (omit or <=0 for no expiry).
 type shareCreateRequest struct {
-	ItemID      string `json:"itemId"`
-	Description string `json:"description"`
-	ExpiresAt   int64  `json:"expiresAt"`
+	ItemID      string `json:"itemId" validate:"optional"`
+	Description string `json:"description" validate:"optional"`
+	ExpiresAt   int64  `json:"expiresAt" validate:"optional"`
 }
 
-// handleCreateShare creates a share link for a track, album or playlist.
+// handleCreateShare creates a share link for a track, album or playlist the
+// caller can see.
 //
 // @Summary  Create share
 // @Tags     shares
@@ -94,6 +110,8 @@ type shareCreateRequest struct {
 // @Success  201  {object}  shareView
 // @Failure  400  {object}  errorResponse
 // @Failure  401  {object}  errorResponse
+// @Failure  403  {object}  errorResponse  "playlist not viewable by the caller"
+// @Failure  404  {object}  errorResponse  "unknown item"
 // @Router   /shares [post]
 func (h *Handler) handleCreateShare(w http.ResponseWriter, r *http.Request) {
 	var req shareCreateRequest
@@ -105,7 +123,7 @@ func (h *Handler) handleCreateShare(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	user := userFrom(r.Context())
-	swe, err := h.shareSvc.Create(r.Context(), user.ID, req.ItemID, req.Description, shareExpiry(req.ExpiresAt))
+	swe, err := h.Services.Shares.Create(r.Context(), user, req.ItemID, req.Description, shareExpiry(req.ExpiresAt))
 	if err != nil {
 		writeServiceError(w, err)
 		return
@@ -117,8 +135,8 @@ func (h *Handler) handleCreateShare(w http.ResponseWriter, r *http.Request) {
 // shareUpdateRequest is the body for PATCH /shares/{id}. It replaces the
 // description and expiry (omit expiresAt or set <=0 to clear it).
 type shareUpdateRequest struct {
-	Description string `json:"description"`
-	ExpiresAt   int64  `json:"expiresAt"`
+	Description string `json:"description" validate:"optional"`
+	ExpiresAt   int64  `json:"expiresAt" validate:"optional"`
 }
 
 // handleUpdateShare updates a share's description and expiry.
@@ -138,7 +156,7 @@ func (h *Handler) handleUpdateShare(w http.ResponseWriter, r *http.Request) {
 	if !decodeJSON(w, r, &req) {
 		return
 	}
-	if err := h.shareSvc.Update(r.Context(), pathParam(r, "id"), userFrom(r.Context()).ID, req.Description, shareExpiry(req.ExpiresAt)); err != nil {
+	if err := h.Services.Shares.Update(r.Context(), pathParam(r, "id"), userFrom(r.Context()).ID, req.Description, shareExpiry(req.ExpiresAt)); err != nil {
 		writeServiceError(w, err)
 		return
 	}
@@ -155,7 +173,7 @@ func (h *Handler) handleUpdateShare(w http.ResponseWriter, r *http.Request) {
 // @Failure  401  {object}  errorResponse
 // @Router   /shares/{id} [delete]
 func (h *Handler) handleDeleteShare(w http.ResponseWriter, r *http.Request) {
-	if err := h.shareSvc.Delete(r.Context(), pathParam(r, "id"), userFrom(r.Context()).ID); err != nil {
+	if err := h.Services.Shares.Delete(r.Context(), pathParam(r, "id"), userFrom(r.Context()).ID); err != nil {
 		writeServiceError(w, err)
 		return
 	}

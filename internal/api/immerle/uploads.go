@@ -9,11 +9,23 @@ import (
 	"strings"
 	"time"
 
+	chi "github.com/go-chi/chi/v5"
+
 	"github.com/google/uuid"
 
 	"github.com/immerle/immerle/internal/models"
-	"github.com/immerle/immerle/internal/scanner"
+	"github.com/immerle/immerle/internal/services/scanner"
 )
+
+// uploadsRoutes mounts the caller's "local" library: tracks uploaded from the
+// web UI.
+func (h *Handler) uploadsRoutes(r, _ chi.Router) {
+	r.Get("/library/local", h.handleLocalSongs)
+	r.Post("/library/uploads", h.handleUpload)
+	r.Patch("/library/tracks/{id}", h.handleTrackUpdate)
+	r.Put("/library/tracks/{id}/cover", h.handleTrackCover)
+	r.Delete("/library/tracks/{id}", h.handleTrackDelete)
+}
 
 // maxUploadBytes caps a single uploaded audio file (200 MiB — lossless album
 // tracks fit comfortably). ponytail: a flat per-request cap, raise it here if
@@ -35,39 +47,53 @@ type songView struct {
 	ArtistID        string            `json:"artistId"`
 	CoverArt        string            `json:"coverArt"`
 	Duration        int               `json:"duration"`
-	Track           int               `json:"track,omitempty"`
-	Year            int               `json:"year,omitempty"`
-	Composer        string            `json:"composer,omitempty"`
-	Genre           string            `json:"genre,omitempty"`
-	BPM             int               `json:"bpm,omitempty"`
-	ReplayGainTrack float64           `json:"replayGainTrack,omitempty"`
-	ReplayGainAlbum float64           `json:"replayGainAlbum,omitempty"`
-	TitleSort       string            `json:"titleSort,omitempty"`
-	Work            string            `json:"work,omitempty"`
-	MovementName    string            `json:"movementName,omitempty"`
-	MovementNo      int               `json:"movementNumber,omitempty"`
-	Lyrics          string            `json:"lyrics,omitempty"`
-	Participants    []participantView `json:"participants,omitempty"`
-	Suffix          string            `json:"suffix,omitempty"`
-	ContentType     string            `json:"contentType,omitempty"`
-	Size            int64             `json:"size,omitempty"`
+	BitRate         int               `json:"bitRate,omitempty" validate:"optional"`
+	Track           int               `json:"track,omitempty" validate:"optional"`
+	Year            int               `json:"year,omitempty" validate:"optional"`
+	Composer        string            `json:"composer,omitempty" validate:"optional"`
+	Genre           string            `json:"genre,omitempty" validate:"optional"`
+	BPM             int               `json:"bpm,omitempty" validate:"optional"`
+	ReplayGainTrack float64           `json:"replayGainTrack,omitempty" validate:"optional"`
+	ReplayGainAlbum float64           `json:"replayGainAlbum,omitempty" validate:"optional"`
+	TitleSort       string            `json:"titleSort,omitempty" validate:"optional"`
+	Work            string            `json:"work,omitempty" validate:"optional"`
+	MovementName    string            `json:"movementName,omitempty" validate:"optional"`
+	MovementNo      int               `json:"movementNumber,omitempty" validate:"optional"`
+	Lyrics          string            `json:"lyrics,omitempty" validate:"optional"`
+	Participants    []participantView `json:"participants,omitempty" validate:"optional"`
+	Suffix          string            `json:"suffix,omitempty" validate:"optional"`
+	ContentType     string            `json:"contentType,omitempty" validate:"optional"`
+	Size            int64             `json:"size,omitempty" validate:"optional"`
 	// Per-user annotation state, populated only on catalog reads (album/artist/
 	// song/search/playlist). Absent on upload/admin views, where it is not loaded.
-	Starred   *time.Time `json:"starred,omitempty"`
-	Rating    int        `json:"rating,omitempty"`
-	PlayCount int        `json:"playCount,omitempty"`
+	Starred   *time.Time `json:"starred,omitempty" validate:"optional"`
+	Rating    int        `json:"rating,omitempty" validate:"optional"`
+	PlayCount int        `json:"playCount,omitempty" validate:"optional"`
 	// Unresolved marks a federated-playlist entry not yet matched to a local
 	// track: id is empty and only title/artist/album are populated. Resolve it
 	// via POST /playlists/{id}/tracks/{position}/resolve before playing.
-	Unresolved bool `json:"unresolved,omitempty"`
+	Unresolved bool `json:"unresolved,omitempty" validate:"optional"`
 	// Remote marks a track not yet downloaded (an on-demand provider result,
 	// not a row in the local catalog). Playing it streams progressively — the
 	// server can't yet serve byte ranges for it, so seeking isn't available
 	// until the background download finishes and it's replayed.
-	Remote bool `json:"remote,omitempty"`
+	Remote bool `json:"remote,omitempty" validate:"optional"`
 	// Comment is a personal nostalgia note on this track (e.g. "listened to
 	// this in college"). Only populated on Hall of Fame entries.
-	Comment string `json:"comment,omitempty"`
+	Comment string `json:"comment,omitempty" validate:"optional"`
+}
+
+// songListView is the {"songs": [...]} body shared by every track-list
+// endpoint. Build it with songList so songs is never null.
+type songListView struct {
+	Songs []songView `json:"songs" validate:"required"`
+}
+
+func songList(songs []songView) songListView {
+	if songs == nil {
+		songs = []songView{}
+	}
+	return songListView{Songs: songs}
 }
 
 // participantView mirrors models.Participant locally so the OpenAPI generator
@@ -88,7 +114,7 @@ func toSongView(t models.Track) songView {
 	}
 	return songView{
 		ID: t.ID, Title: t.Title, Album: t.AlbumName, Artist: t.ArtistName,
-		AlbumID: t.AlbumID, ArtistID: t.ArtistID, CoverArt: cover, Duration: t.Duration,
+		AlbumID: t.AlbumID, ArtistID: t.ArtistID, CoverArt: cover, Duration: t.Duration, BitRate: t.BitRate,
 		Track: t.TrackNo, Year: t.Year, Composer: t.Composer, Genre: t.Genre, Suffix: t.Suffix,
 		ContentType: t.ContentType, Size: t.Size,
 		BPM: t.BPM, ReplayGainTrack: t.ReplayGainTrack, ReplayGainAlbum: t.ReplayGainAlbum,
@@ -98,6 +124,14 @@ func toSongView(t models.Track) songView {
 }
 
 // handleLocalSongs lists the tracks the caller uploaded, newest first.
+//
+// @Summary      List my uploaded tracks
+// @Tags         library
+// @Security     BearerAuth
+// @Produce      json
+// @Success      200  {object}  songListView
+// @Failure      401  {object}  errorResponse
+// @Router       /library/local [get]
 func (h *Handler) handleLocalSongs(w http.ResponseWriter, r *http.Request) {
 	user := userFrom(r.Context())
 	tracks, err := h.Catalog.ListUploadedBy(r.Context(), user.ID)
@@ -109,11 +143,24 @@ func (h *Handler) handleLocalSongs(w http.ResponseWriter, r *http.Request) {
 	for _, t := range tracks {
 		songs = append(songs, toSongView(t))
 	}
-	writeResource(w, http.StatusOK, map[string]any{"songs": songs})
+	writeResource(w, http.StatusOK, songList(songs))
 }
 
 // handleUpload ingests a single uploaded audio file into the catalog and marks
 // the caller as its owner.
+//
+// @Summary      Upload an audio file
+// @Description  Ingests one audio file (max 200 MiB) into the catalog, owned by the caller.
+// @Tags         library
+// @Security     BearerAuth
+// @Accept       multipart/form-data
+// @Produce      json
+// @Param        file  formData  file  true  "Audio file"
+// @Success      201  {object}  songView
+// @Failure      400  {object}  errorResponse  "missing file or unreadable audio"
+// @Failure      415  {object}  errorResponse  "unsupported audio format"
+// @Failure      503  {object}  errorResponse  "uploads not configured"
+// @Router       /library/uploads [post]
 func (h *Handler) handleUpload(w http.ResponseWriter, r *http.Request) {
 	user := userFrom(r.Context())
 	if h.Scanner == nil {
@@ -165,10 +212,23 @@ func (h *Handler) handleUpload(w http.ResponseWriter, r *http.Request) {
 
 // trackTitleRequest renames a track.
 type trackTitleRequest struct {
-	Title *string `json:"title"`
+	Title *string `json:"title,omitempty" validate:"optional"`
 }
 
 // handleTrackUpdate renames a track the caller uploaded.
+//
+// @Summary      Rename one of my uploaded tracks
+// @Tags         library
+// @Security     BearerAuth
+// @Accept       json
+// @Produce      json
+// @Param        id    path  string             true  "Track id"
+// @Param        body  body  trackTitleRequest  true  "New title"
+// @Success      200  {object}  songView
+// @Failure      400  {object}  errorResponse
+// @Failure      403  {object}  errorResponse  "not uploaded by the caller"
+// @Failure      404  {object}  errorResponse
+// @Router       /library/tracks/{id} [patch]
 func (h *Handler) handleTrackUpdate(w http.ResponseWriter, r *http.Request) {
 	t, ok := h.ownedTrack(w, r)
 	if !ok {
@@ -198,6 +258,20 @@ func (h *Handler) handleTrackUpdate(w http.ResponseWriter, r *http.Request) {
 }
 
 // handleTrackCover replaces the cover art of a track the caller uploaded.
+//
+// @Summary      Replace the cover of one of my uploaded tracks
+// @Tags         library
+// @Security     BearerAuth
+// @Accept       multipart/form-data
+// @Produce      json
+// @Param        id    path      string  true  "Track id"
+// @Param        file  formData  file    true  "Cover image"
+// @Success      200  {object}  songView
+// @Failure      400  {object}  errorResponse
+// @Failure      403  {object}  errorResponse  "not uploaded by the caller"
+// @Failure      404  {object}  errorResponse
+// @Failure      415  {object}  errorResponse  "not an image"
+// @Router       /library/tracks/{id}/cover [put]
 func (h *Handler) handleTrackCover(w http.ResponseWriter, r *http.Request) {
 	t, ok := h.ownedTrack(w, r)
 	if !ok {
@@ -265,6 +339,15 @@ func (h *Handler) saveCustomCover(ctx context.Context, t models.Track, data []by
 
 // handleTrackDelete removes a track the caller uploaded: its catalog row, the
 // audio file on disk (so a rescan won't re-ingest it), and any custom cover.
+//
+// @Summary      Delete one of my uploaded tracks
+// @Tags         library
+// @Security     BearerAuth
+// @Param        id  path  string  true  "Track id"
+// @Success      204
+// @Failure      403  {object}  errorResponse  "not uploaded by the caller"
+// @Failure      404  {object}  errorResponse
+// @Router       /library/tracks/{id} [delete]
 func (h *Handler) handleTrackDelete(w http.ResponseWriter, r *http.Request) {
 	t, ok := h.ownedTrack(w, r)
 	if !ok {
@@ -289,8 +372,12 @@ func (h *Handler) handleTrackDelete(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) ownedTrack(w http.ResponseWriter, r *http.Request) (models.Track, bool) {
 	user := userFrom(r.Context())
 	t, err := h.Catalog.GetTrack(r.Context(), pathParam(r, "id"))
-	if err != nil {
+	if isNotFound(err) {
 		writeError(w, http.StatusNotFound, "not_found", "track not found")
+		return models.Track{}, false
+	}
+	if err != nil {
+		writeInternal(w, err)
 		return models.Track{}, false
 	}
 	if t.UploadedBy == "" || t.UploadedBy != user.ID {

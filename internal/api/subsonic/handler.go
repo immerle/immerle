@@ -16,33 +16,29 @@ import (
 	"github.com/immerle/immerle/internal/core"
 	"github.com/immerle/immerle/internal/models"
 	"github.com/immerle/immerle/internal/persistence"
-	"github.com/immerle/immerle/internal/scanner"
+	"github.com/immerle/immerle/internal/services/ondemand"
+	"github.com/immerle/immerle/internal/services/scanner"
 	"github.com/immerle/immerle/internal/stream"
 )
 
 // Deps holds the dependencies of the Subsonic handler. Optional fields (OnDemand)
 // may be nil when the feature is disabled.
 type Deps struct {
-	Auth         *core.AuthService
-	Catalog      *persistence.CatalogRepo
-	Genres       *persistence.GenreRepo
-	Annotations  *persistence.AnnotationRepo
-	Playlists    *persistence.PlaylistRepo
-	PlayQueues   *persistence.PlayQueueRepo
-	Scrobbles    *persistence.ScrobbleRepo
-	Shares       *persistence.ShareRepo
-	Users        *persistence.UserRepo
-	Radio        *persistence.RadioRepo
-	Podcasts     *core.PodcastService
-	Settings     *core.SettingsService
-	Cover        *stream.CoverService
-	Streamer     *stream.Streamer
-	NowPlaying   *core.NowPlayingTracker
-	Scanner      *scanner.Scanner
-	OnDemand     *core.CatalogService
-	Activity     *core.ActivityService
-	PlaylistSync core.PlaylistSyncEnqueuer // optional: enqueue public-playlist hub sync
-	ScrobbleSync core.ScrobbleEnqueuer     // optional: enqueue ListenBrainz scrobbles
+	// Services are the application services shared with the native API handler.
+	Services    *core.Services
+	Auth        *core.AuthService
+	Catalog     *persistence.CatalogRepo
+	Genres      *persistence.GenreRepo
+	Annotations *persistence.AnnotationRepo
+	Playlists   *persistence.PlaylistRepo
+	Radio       *persistence.RadioRepo
+	Podcasts    *core.PodcastService
+	Settings    *core.SettingsService
+	Cover       *stream.CoverService
+	Streamer    *stream.Streamer
+	NowPlaying  *core.NowPlayingTracker
+	Scanner     *scanner.Scanner
+	OnDemand    *ondemand.CatalogService
 	// MusicFolderPaths are the configured library roots, exposed as music folders.
 	MusicFolderPaths []string
 	// BaseURL is used to build absolute share links.
@@ -53,29 +49,14 @@ type Deps struct {
 // Handler implements the Subsonic REST API.
 type Handler struct {
 	Deps
-	// library holds the shared catalog browsing/search business logic, playback
-	// the shared favorite/rating/scrobble logic. The Subsonic handlers are a
-	// presentation layer over them.
-	library      *core.LibraryService
-	playback     *core.PlaybackService
-	playlistSvc  *core.PlaylistService
-	userSvc      *core.UserService
-	shareSvc     *core.ShareService
-	playQueueSvc *core.PlayQueueService
-	media        *media.Server
+	media *media.Server
 }
 
 // NewHandler builds a Subsonic handler.
 func NewHandler(d Deps) *Handler {
 	return &Handler{
-		Deps:         d,
-		library:      core.NewLibraryService(d.Catalog, d.Annotations, d.Playlists, d.OnDemand),
-		playback:     core.NewPlaybackService(d.Catalog, d.Annotations, d.Scrobbles, d.OnDemand, d.Activity, d.NowPlaying, d.ScrobbleSync),
-		playlistSvc:  core.NewPlaylistService(d.Playlists, d.Annotations, d.Activity, d.PlaylistSync, d.OnDemand),
-		userSvc:      core.NewUserService(d.Users, d.Auth),
-		shareSvc:     core.NewShareService(d.Shares, d.Catalog, d.Playlists),
-		playQueueSvc: core.NewPlayQueueService(d.PlayQueues, d.Catalog, d.Annotations, d.Logger),
-		media:        media.NewServer(d.Catalog, d.Streamer, d.Cover, d.OnDemand, d.NowPlaying, d.Logger, ""),
+		Deps:  d,
+		media: media.NewServer(d.Catalog, d.Streamer, d.Cover, d.OnDemand, d.NowPlaying, d.Logger, ""),
 	}
 }
 

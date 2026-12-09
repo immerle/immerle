@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../auth/store';
-import { RuntimeSettingsDTO } from '../api/immerleApi';
+import { RuntimeSettingsPatch } from '../api/immerleApi';
 import { invalidateCatalog, qk } from './keys';
 
 // --- Library stats & scan --------------------------------------------------
@@ -47,7 +47,7 @@ export function useStartScan() {
   const client = useAuth((s) => s.client);
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (full: boolean) => client!.startScan(full),
+    mutationFn: () => client!.startScan(),
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.scanProgress }),
   });
 }
@@ -138,6 +138,12 @@ export function useProviderMutations() {
     onSuccess: invalidate,
   });
 
+  const setCapability = useMutation({
+    mutationFn: (p: { name: string; capability: string; enabled: boolean }) =>
+      client!.setProviderCapability(p.name, p.capability, p.enabled),
+    onSuccess: invalidate,
+  });
+
   const remove = useMutation({
     mutationFn: (name: string) => client!.deleteProvider(name),
     onSuccess: invalidate,
@@ -148,7 +154,7 @@ export function useProviderMutations() {
     onSuccess: invalidate,
   });
 
-  return { upsert, create, setEnabled, remove, reorder };
+  return { upsert, create, setEnabled, setCapability, remove, reorder };
 }
 
 /** Recent warn/error events for one provider; only fetched while the popin is open. */
@@ -159,41 +165,6 @@ export function useProviderLogs(name: string | null) {
     enabled: !!client && !!name,
     queryFn: ({ signal }) => client!.getProviderLogs(name!, signal),
   });
-}
-
-export function useDownloadJobs() {
-  const client = useAuth((s) => s.client);
-  return useQuery({
-    queryKey: qk.jobs,
-    enabled: !!client && !!client.has('onDemandCatalog'),
-    queryFn: ({ signal }) => client!.getDownloadJobs(signal),
-    refetchInterval: (q) =>
-      (q.state.data ?? []).some((j) => j.status === 'running' || j.status === 'queued')
-        ? 1500
-        : false,
-  });
-}
-
-export function useJobMutations() {
-  const client = useAuth((s) => s.client);
-  const qc = useQueryClient();
-  const invalidate = () => qc.invalidateQueries({ queryKey: qk.jobs });
-  const retry = useMutation({
-    mutationFn: (id: string) => client!.retryDownloadJob(id),
-    onSuccess: invalidate,
-  });
-  const cancel = useMutation({
-    mutationFn: (id: string) => client!.cancelDownloadJob(id),
-    onSuccess: invalidate,
-  });
-  const purge = useMutation({
-    mutationFn: () => client!.purgeCache(),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: qk.jobs });
-      qc.invalidateQueries({ queryKey: qk.libraryStats });
-    },
-  });
-  return { retry, cancel, purge };
 }
 
 // --- Runtime settings (admin) ----------------------------------------------
@@ -211,13 +182,25 @@ export function useUpdateSettings() {
   const client = useAuth((s) => s.client);
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (patch: RuntimeSettingsDTO) => client!.updateSettings(patch),
+    mutationFn: (patch: RuntimeSettingsPatch) => client!.updateSettings(patch),
     // The response carries the fresh full settings + pending-restart state.
     onSuccess: (res) => qc.setQueryData(qk.settings, res),
   });
 }
 
 // --- Downloads cleanup (admin) ---------------------------------------------
+
+/** Audio-analysis progress; polled while the analysis runs. */
+export function useSonicStatus(enabled: boolean) {
+  const client = useAuth((s) => s.client);
+  return useQuery({
+    queryKey: qk.sonic,
+    enabled: enabled && !!client && !!client.has('runtimeSettings'),
+    retry: false,
+    queryFn: ({ signal }) => client!.getSonicStatus(signal),
+    refetchInterval: (q) => (q.state.data?.enabled ? 10_000 : false),
+  });
+}
 
 export function useCleanup() {
   const client = useAuth((s) => s.client);

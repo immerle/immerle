@@ -10,13 +10,26 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/immerle/immerle/internal/covergen"
+	"github.com/immerle/immerle/internal/lib/covergen"
 	"github.com/immerle/immerle/internal/models"
 )
 
 // handlePlaylistCover replaces a playlist's cover with an uploaded image
 // (multipart field "file"). Owner-only. Mirrors handleTrackCover; bypasses the
 // typed client like all cover uploads.
+//
+// @Summary      Upload a playlist cover
+// @Tags         playlists
+// @Security     BearerAuth
+// @Accept       multipart/form-data
+// @Produce      json
+// @Param        id    path      string  true  "Playlist id"
+// @Param        file  formData  file    true  "Cover image (jpeg/png/gif/webp)"
+// @Success      200  {object}  playlistView
+// @Failure      400  {object}  errorResponse
+// @Failure      403  {object}  errorResponse
+// @Failure      404  {object}  errorResponse
+// @Router       /playlists/{id}/cover [put]
 func (h *Handler) handlePlaylistCover(w http.ResponseWriter, r *http.Request) {
 	p, ok := h.coverTarget(w, r)
 	if !ok {
@@ -32,6 +45,20 @@ func (h *Handler) handlePlaylistCover(w http.ResponseWriter, r *http.Request) {
 // handlePlaylistCoverGenerate renders a cover from a JSON spec (multipart field
 // "spec", covergen.Spec) plus an optional background image (field "file").
 // Owner-only.
+//
+// @Summary      Generate a playlist cover
+// @Tags         playlists
+// @Security     BearerAuth
+// @Accept       multipart/form-data
+// @Produce      json
+// @Param        id    path      string  true   "Playlist id"
+// @Param        spec  formData  string  true   "Cover spec (JSON, covergen.Spec)"
+// @Param        file  formData  file    false  "Background image"
+// @Success      200  {object}  playlistView
+// @Failure      400  {object}  errorResponse
+// @Failure      403  {object}  errorResponse
+// @Failure      404  {object}  errorResponse
+// @Router       /playlists/{id}/cover/generate [post]
 func (h *Handler) handlePlaylistCoverGenerate(w http.ResponseWriter, r *http.Request) {
 	p, ok := h.coverTarget(w, r)
 	if !ok {
@@ -66,7 +93,7 @@ func (h *Handler) handlePlaylistCoverGenerate(w http.ResponseWriter, r *http.Req
 
 // coverTarget loads the playlist and enforces owner-only cover edits.
 func (h *Handler) coverTarget(w http.ResponseWriter, r *http.Request) (models.Playlist, bool) {
-	p, err := h.playlistSvc.CoverTarget(r.Context(), userFrom(r.Context()), pathParam(r, "id"))
+	p, err := h.Services.Playlists.CoverTarget(r.Context(), userFrom(r.Context()), pathParam(r, "id"))
 	if err != nil {
 		writeServiceError(w, err)
 		return models.Playlist{}, false
@@ -86,7 +113,7 @@ func (h *Handler) storePlaylistCover(w http.ResponseWriter, r *http.Request, p m
 		writeInternal(w, err)
 		return
 	}
-	if err := h.playlistSvc.SaveCover(r.Context(), p.ID, coverID); err != nil {
+	if err := h.Services.Playlists.SaveCover(r.Context(), p.ID, coverID); err != nil {
 		_ = os.Remove(coverPath(h.CoversDir, coverID))
 		writeInternal(w, err)
 		return
@@ -94,7 +121,7 @@ func (h *Handler) storePlaylistCover(w http.ResponseWriter, r *http.Request, p m
 	if p.CoverArt != "" {
 		_ = os.Remove(coverPath(h.CoversDir, p.CoverArt))
 	}
-	d, err := h.playlistSvc.Get(r.Context(), userFrom(r.Context()), p.ID)
+	d, err := h.Services.Playlists.Get(r.Context(), userFrom(r.Context()), p.ID)
 	if err != nil {
 		writeServiceError(w, err)
 		return

@@ -60,9 +60,9 @@
     "play": "Lire",
     "save": "Enregistrer",
     "delete": "Supprimer",
-    "field": { "genre": "Genre", "artist": "Artiste", "album": "Album", "title": "Titre", "year": "Année", "bpm": "BPM", "playCount": "Nombre d'écoutes", "rating": "Note", "starred": "Favori", "neverPlayed": "Jamais écouté", "addedWithinDays": "Ajouté depuis (jours)", "playedWithinDays": "Écouté depuis (jours)" },
+    "field": { "genre": "Genre", "artist": "Artiste", "album": "Album", "title": "Titre", "year": "Année", "bpm": "BPM", "playCount": "Nombre d'écoutes", "rating": "Note", "starred": "Favori", "neverPlayed": "Jamais écouté", "addedWithinDays": "Ajouté depuis (jours)", "playedWithinDays": "Écouté depuis (jours)", "energy": "Énergie (0-100)", "danceability": "Dansabilité (0-100)", "camelot": "Tonalité (Camelot, ex. 8A)", "mode": "Mode (major / minor)" },
     "op": { "is": "est", "isNot": "n'est pas", "contains": "contient", "gte": "au moins", "lte": "au plus" },
-    "sort": { "none": "Par défaut", "random": "Aléatoire", "playCount": "Écoutes", "recentlyAdded": "Récemment ajoutés", "recentlyPlayed": "Récemment écoutés", "year": "Année", "title": "Titre", "bpm": "BPM" }
+    "sort": { "none": "Par défaut", "random": "Aléatoire", "playCount": "Écoutes", "recentlyAdded": "Récemment ajoutés", "recentlyPlayed": "Récemment écoutés", "year": "Année", "title": "Titre", "bpm": "BPM", "energy": "Énergie", "danceability": "Dansabilité" }
   },
   "radio": {
     "title": "Radio",
@@ -178,6 +178,12 @@
     "quality": "Qualité de lecture",
     "adaptiveQuality": "Adapter au réseau",
     "adaptiveQualityHint": "Baisse la qualité en données mobiles ou sur une connexion lente",
+    "autoplay": "Lecture automatique",
+    "autoplayHint": "Continue avec des morceaux similaires quand la file d'attente se termine",
+    "crossfade": "Fondu enchaîné",
+    "crossfadeOff": "Désactivé",
+    "crossfadeSeconds": "{{count}} secondes",
+    "crossfadeHint": "Enchaîne la fin d'un morceau avec le suivant. Sur mobile, le morceau s'estompe puis le suivant monte, sans se chevaucher.",
     "access": "Compte & accès",
     "importTitle": "Importer une playlist",
     "importSubtitle": "Depuis Spotify et autres plateformes",
@@ -217,6 +223,7 @@
     "providers_failed": "Impossible de charger les providers.",
     "provider_upsert_failed": "Impossible d'enregistrer le provider.",
     "provider_enable_failed": "Impossible de basculer le provider.",
+    "provider_capability_failed": "Impossible de modifier la capacité.",
     "provider_delete_failed": "Impossible de supprimer le provider.",
     "provider_reorder_failed": "Impossible de réordonner les providers.",
     "provider_create_failed": "Impossible de créer le provider (vérifiez son endpoint /capabilities).",
@@ -324,6 +331,7 @@
       "mostPlayed": "Les plus écoutés",
       "favorites": "Vos favoris",
       "customPlaylists": "Faites pour vous",
+      "discoverPlaylists": "Sélections pour vous",
       "random": "Au hasard",
       "offlineTitle": "Serveur injoignable",
       "retry": "Réessayer",
@@ -552,6 +560,14 @@
       "create": "Créer",
       "confirmDelete": "Confirmer la suppression",
       "delete": "Supprimer ce provider",
+      "capabilitiesTitle": "Capacités",
+      "capabilitiesSubtitle": "Désactivez ce qu'on ne doit jamais demander à ce provider : une capacité désactivée ne lui envoie aucune requête.",
+      "capability": {
+        "trackSearch": "Recherche de titres",
+        "artists": "Artistes et albums",
+        "playlists": "Playlists",
+        "playlistSearch": "Recherche de playlists"
+      },
       "logsTitle": "Erreurs et avertissements",
       "logsSubtitle": "Problèmes récents enregistrés pour ce provider.",
       "logsEmpty": "Aucune erreur ni avertissement enregistré.",
@@ -666,8 +682,41 @@
       "groupContent": "Contenu & découverte",
       "groupIntegrations": "Intégrations",
       "groupMaintenance": "Maintenance",
-      "spotifySearchEnabled": "Recherche de playlists Spotify",
-      "spotifySearchHelp": "Si activé, la recherche affiche aussi les playlists Spotify publiques, ouvertes à la demande. Un utilisateur peut en garder une dans sa bibliothèque, elle est alors mise à jour chaque semaine.",
+      "sonicTitle": "Analyse audio",
+      "sonicSubtitle": "Tempo, tonalité et énergie de vos morceaux",
+      "sonicDescription": "Analyse votre bibliothèque en local avec ffmpeg (tempo, tonalité, énergie, timbre). Elle alimente les fonctionnalités sonores comme la radio par morceau, les playlists d'ambiance et l'Auto-DJ, chacune activable séparément. La première passe tourne en arrière-plan et peut prendre quelques heures sur un petit serveur.",
+      "sonicEnabled": "Analyser la bibliothèque",
+      "sonicWorkers": "Morceaux analysés en parallèle",
+      "sonicWorkersHelp": "Plus c'est rapide, plus ça consomme de CPU. 1 convient bien à un Raspberry Pi.",
+      "sonicUnavailable": "ffmpeg est introuvable (voir Transcodage), l'analyse audio ne peut pas tourner.",
+      "sonicProgress": "{{analyzed}} / {{total}} morceaux analysés",
+      "sonicFailed": "{{count}} n'ont pas pu être analysés",
+      "sonicFeatures": "Fonctionnalités",
+      "sonicRadio": "Radio par morceau",
+      "sonicNeedsAnalysis": "Nécessite l'analyse",
+      "sonicRadioHelp": "\"Lancer la radio\" sur un morceau, un album ou un artiste joue des morceaux qui sonnent pareil. Répond aussi à getSimilarSongs pour les clients Subsonic (instant mix).",
+      "sonicAutoplay": "Lecture automatique",
+      "sonicAutoplayHelp": "Quand une file d'attente arrive à sa fin, les apps ajoutent des morceaux qui sonnent comme les derniers écoutés. Chaque utilisateur peut la couper dans ses réglages.",
+      "sonicMoods": "Playlists d'ambiance",
+      "sonicMoodsHelp": "Publie des playlists partagées Calme, Focus, Mélancolie, Énergie, Soirée et Workout, mises à jour chaque jour. Chacune a besoin d'au moins 15 morceaux correspondants.",
+      "sonicAutoDj": "Auto-DJ",
+      "sonicAutoDjHelp": "Permet de lire une playlist, ou de réordonner sa file d'attente, pour des enchaînements fluides : tempos proches, tonalités compatibles, énergie sans à-coups.",
+      "sonicDuplicates": "Doublons sonores",
+      "sonicDuplicatesHelp": "Liste, dans Admin > Bibliothèque, les morceaux qui sonnent à l'identique : le même enregistrement sous d'autres tags ou dans un autre format. Rien n'est supprimé automatiquement.",
+      "discoverTitle": "immerle discover",
+      "discoverSubtitle": "Catalogue partagé, scrobbles et suggestions",
+      "discoverDescription": "Connecte ce serveur à discover.immerle.com, un catalogue musical partagé alimenté par les charts et les playlists populaires. Aucun compte requis : le serveur s'enregistre tout seul. Les auditeurs sont envoyés sous forme de références anonymes, jamais de nom ni d'email.",
+      "discoverEnabled": "Activer immerle discover",
+      "discoverFeatures": "Fonctionnalités",
+      "discoverNeedsEnabled": "Nécessite immerle discover",
+      "discoverScrobble": "Scrobbles",
+      "discoverScrobbleHelp": "Envoie les écoutes terminées des utilisateurs qui ont le scrobbling activé. Les suggestions ci-dessous s'en servent.",
+      "discoverMadeForYou": "Mix discover",
+      "discoverMadeForYouHelp": "Une playlist personnelle par utilisateur, choisie selon ce qu'il écoute.",
+      "discoverCurated": "Playlists éditoriales pour vous",
+      "discoverCuratedHelp": "Propose à chaque utilisateur les playlists éditoriales qui correspondent le mieux à ce qu'il écoute.",
+      "discoverSimilar": "Titres similaires",
+      "discoverSimilarHelp": "Suggère des titres de votre bibliothèque proches de celui en cours (utilisé quand la radio sonique est coupée ou que le titre n'est pas analysé).",
       "save": "Enregistrer"
     },
     "users": {
@@ -692,6 +741,15 @@
       "newPassword": "Nouveau mot de passe",
       "validate": "Valider",
       "resetPassword": "Réinitialiser le mot de passe"
+    },
+    "duplicates": {
+      "title": "Doublons probables",
+      "description": "Morceaux qui sonnent à l'identique et durent à peu près pareil, repérés par l'analyse audio : le même enregistrement sous d'autres tags ou dans un autre format. La copie de meilleure qualité est marquée à garder.",
+      "search": "Rechercher les doublons",
+      "loadError": "Impossible de charger les doublons.",
+      "none": "Aucun doublon trouvé.",
+      "groupCount": "{{count}} groupe(s) de doublons",
+      "keep": "À garder"
     },
     "tracks": {
       "title": "Morceaux",
@@ -725,7 +783,6 @@
       "upToDate": "Bibliothèque à jour",
       "itemsProcessed": "{{value}} éléments traités",
       "idleDescription": "Lancez un scan pour détecter les nouveaux fichiers ou reconstruire l'index complet.",
-      "incremental": "Scan incrémental",
       "full": "Scan complet",
       "autoScan": "Scan automatique",
       "intervalLabel": "Intervalle de scan (s, 0 = jamais)",
@@ -733,19 +790,6 @@
       "restart": "Redémarrage",
       "restartNotice": "Redémarrez l'instance pour appliquer la surveillance.",
       "save": "Enregistrer"
-    },
-    "jobs": {
-      "title": "File de téléchargement",
-      "loadError": "Impossible de charger la file.",
-      "emptyTitle": "File vide",
-      "emptySubtitle": "Aucun téléchargement en cours.",
-      "statusQueued": "En attente",
-      "statusRunning": "En cours",
-      "statusCompleted": "Terminé",
-      "statusFailed": "Échec",
-      "statusCancelled": "Annulé",
-      "retry": "Relancer",
-      "cancel": "Annuler"
     },
     "logs": {
       "title": "Logs",
@@ -771,7 +815,8 @@
       "label": "Album",
       "trackCount": "{{count}} titres",
       "play": "Lecture de l'album",
-      "shuffle": "Aléatoire"
+      "shuffle": "Aléatoire",
+      "radio": "Lancer la radio"
     },
     "artist": {
       "notFound": "Artiste introuvable.",
@@ -779,6 +824,7 @@
       "albumCount": "{{count}} albums",
       "play": "Lire l'artiste",
       "shuffle": "Aléatoire",
+      "radio": "Lancer la radio",
       "discography": "Discographie"
     },
     "genre": {
@@ -804,6 +850,7 @@
       "subscribe": "S'abonner",
       "unsubscribe": "Se désabonner",
       "play": "Lecture de la playlist",
+      "autoDj": "Lire en Auto-DJ",
       "publicToggle": "Playlist publique",
       "publicHint": "Visible dans « Playlists publiques » ; abonnement opt-in.",
       "reorderHandle": "Glisser pour réordonner",
@@ -823,6 +870,13 @@
         "listenBrainzWeeklyJams": "Weekly Jams",
         "listenBrainzWeeklyExploration": "Weekly Exploration",
         "lastfmSimilarMix": "Mix Last.fm",
+        "discoverMix": "Mix discover",
+        "moodCalm": "Calme",
+        "moodFocus": "Focus",
+        "moodMelancholy": "Mélancolie",
+        "moodEnergetic": "Énergie",
+        "moodParty": "Soirée",
+        "moodWorkout": "Workout",
         "chartGlobal": "Top mondial",
         "chartFr": "Top 50 France",
         "chartUs": "Top 50 États-Unis",
@@ -833,7 +887,8 @@
       "source": {
         "reccobeats": "Généré via ReccoBeats",
         "listenbrainz": "Généré via ListenBrainz",
-        "lastfm": "Généré via Last.fm"
+        "lastfm": "Généré via Last.fm",
+        "discover": "Généré via immerle discover"
       },
       "cover": {
         "title": "Créer une pochette",
@@ -879,7 +934,9 @@
     },
     "queue": {
       "empty": "File vide",
-      "emptySubtitle": "Lancez un titre pour commencer."
+      "emptySubtitle": "Lancez un titre pour commencer.",
+      "autoDj": "Auto-DJ",
+      "autoDjHint": "Réordonner la suite pour des enchaînements fluides"
     },
     "player": {
       "nothingPlaying": "Aucune lecture en cours",
@@ -1021,6 +1078,9 @@
     }
   },
   "components": {
+    "sonicRadio": {
+      "notAnalyzed": "Aucun de ces morceaux n'a encore été analysé."
+    },
     "trackRow": { "unknownArtist": "Artiste inconnu", "moreOptions": "Plus d'options" },
     "scrollRow": {
       "scrollLeft": "Défiler vers la gauche",
@@ -1091,6 +1151,8 @@
       "playNow": "Lire maintenant",
       "playNext": "Lire ensuite",
       "addToQueue": "Ajouter à la file",
+      "startRadio": "Lancer la radio",
+      "energy": "Énergie {{percent}} %",
       "addToPlaylist": "Ajouter à une playlist",
       "addToHallOfFame": "Ajouter au Hall of Fame",
       "addedToHallOfFame": "Ajouté à votre Hall of Fame",

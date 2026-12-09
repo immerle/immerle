@@ -5,8 +5,23 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/immerle/immerle/internal/lastfm"
+	chi "github.com/go-chi/chi/v5"
+
+	"github.com/immerle/immerle/internal/integrations/lastfm"
 )
+
+// lastFmRoutes mounts the caller's Last.fm link and the admin scrobbling
+// settings. Admin routes go on admin, which is already under /admin and admin-
+// only.
+func (h *Handler) lastFmRoutes(r, admin chi.Router) {
+	r.Get("/me/lastfm", h.handleLastFmStatus)
+	r.Post("/me/lastfm/connect/start", h.handleLastFmConnectStart)
+	r.Post("/me/lastfm/connect/finish", h.handleLastFmConnectFinish)
+	r.Delete("/me/lastfm", h.handleLastFmDisconnect)
+
+	admin.Get("/lastfm", h.handleLastFmAdmin)
+	admin.Put("/lastfm", h.handleLastFmAdminUpdate)
+}
 
 // lastFmConfigured reports whether the admin has enabled Last.fm scrobbling
 // and set both the API key and shared secret.
@@ -18,8 +33,8 @@ func (h *Handler) lastFmConfigured() bool {
 	return cfg.Enabled && cfg.APIKey != "" && cfg.APISecret != ""
 }
 
-func lastFmStatusView(username string) LastFmStatusDTO {
-	return LastFmStatusDTO{Connected: username != "", Username: username}
+func toLastFmStatus(username string) lastFmStatusView {
+	return lastFmStatusView{Connected: username != "", Username: username}
 }
 
 // handleLastFmStatus reports the caller's Last.fm connection state.
@@ -29,7 +44,7 @@ func lastFmStatusView(username string) LastFmStatusDTO {
 // @Tags         users
 // @Security     BearerAuth
 // @Produce      json
-// @Success      200  {object}  LastFmStatusDTO
+// @Success      200  {object}  lastFmStatusView
 // @Failure      401  {object}  errorResponse
 // @Failure      500  {object}  errorResponse
 // @Router       /me/lastfm [get]
@@ -39,7 +54,7 @@ func (h *Handler) handleLastFmStatus(w http.ResponseWriter, r *http.Request) {
 		writeInternal(w, err)
 		return
 	}
-	writeResource(w, http.StatusOK, lastFmStatusView(user.LastFmUsername))
+	writeResource(w, http.StatusOK, toLastFmStatus(user.LastFmUsername))
 }
 
 // lastFmConnectStartResponse carries the auth token and the URL the caller
@@ -78,7 +93,7 @@ func (h *Handler) handleLastFmConnectStart(w http.ResponseWriter, r *http.Reques
 
 // lastFmConnectFinishRequest carries the token approved via the auth URL.
 type lastFmConnectFinishRequest struct {
-	Token string `json:"token"`
+	Token string `json:"token" validate:"optional"`
 }
 
 // handleLastFmConnectFinish completes the handshake: exchanges an approved
@@ -91,7 +106,7 @@ type lastFmConnectFinishRequest struct {
 // @Accept       json
 // @Produce      json
 // @Param        body  body  lastFmConnectFinishRequest  true  "Approved auth token"
-// @Success      200  {object}  LastFmStatusDTO
+// @Success      200  {object}  lastFmStatusView
 // @Failure      400  {object}  errorResponse
 // @Failure      401  {object}  errorResponse
 // @Failure      503  {object}  errorResponse
@@ -131,7 +146,7 @@ func (h *Handler) handleLastFmConnectFinish(w http.ResponseWriter, r *http.Reque
 		writeInternal(w, err)
 		return
 	}
-	writeResource(w, http.StatusOK, lastFmStatusView(user.LastFmUsername))
+	writeResource(w, http.StatusOK, toLastFmStatus(user.LastFmUsername))
 }
 
 // handleLastFmDisconnect removes the caller's Last.fm connection.
@@ -156,4 +171,10 @@ func (h *Handler) handleLastFmDisconnect(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// lastFmStatusView is the caller's Last.fm connection state.
+type lastFmStatusView struct {
+	Connected bool   `json:"connected"`
+	Username  string `json:"username,omitempty" example:"bob" validate:"optional"`
 }

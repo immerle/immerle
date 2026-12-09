@@ -60,9 +60,9 @@
     "play": "Play",
     "save": "Save",
     "delete": "Delete",
-    "field": { "genre": "Genre", "artist": "Artist", "album": "Album", "title": "Title", "year": "Year", "bpm": "BPM", "playCount": "Play count", "rating": "Rating", "starred": "Starred", "neverPlayed": "Never played", "addedWithinDays": "Added within (days)", "playedWithinDays": "Played within (days)" },
+    "field": { "genre": "Genre", "artist": "Artist", "album": "Album", "title": "Title", "year": "Year", "bpm": "BPM", "playCount": "Play count", "rating": "Rating", "starred": "Starred", "neverPlayed": "Never played", "addedWithinDays": "Added within (days)", "playedWithinDays": "Played within (days)", "energy": "Energy (0-100)", "danceability": "Danceability (0-100)", "camelot": "Key (Camelot, e.g. 8A)", "mode": "Mode (major / minor)" },
     "op": { "is": "is", "isNot": "is not", "contains": "contains", "gte": "at least", "lte": "at most" },
-    "sort": { "none": "Default", "random": "Random", "playCount": "Play count", "recentlyAdded": "Recently added", "recentlyPlayed": "Recently played", "year": "Year", "title": "Title", "bpm": "BPM" }
+    "sort": { "none": "Default", "random": "Random", "playCount": "Play count", "recentlyAdded": "Recently added", "recentlyPlayed": "Recently played", "year": "Year", "title": "Title", "bpm": "BPM", "energy": "Energy", "danceability": "Danceability" }
   },
   "radio": {
     "title": "Radio",
@@ -178,6 +178,12 @@
     "quality": "Playback quality",
     "adaptiveQuality": "Adapt to network",
     "adaptiveQualityHint": "Lowers quality on cellular or slow connections",
+    "autoplay": "Autoplay",
+    "autoplayHint": "Keep the music going with similar tracks when the queue runs out",
+    "crossfade": "Crossfade",
+    "crossfadeOff": "Off",
+    "crossfadeSeconds": "{{count}} seconds",
+    "crossfadeHint": "Blends the end of a track into the next one. On mobile the tracks fade out then in, without overlapping.",
     "access": "Account & access",
     "importTitle": "Import a playlist",
     "importSubtitle": "From Spotify and other platforms",
@@ -217,6 +223,7 @@
     "providers_failed": "Could not load providers.",
     "provider_upsert_failed": "Could not save the provider.",
     "provider_enable_failed": "Could not toggle the provider.",
+    "provider_capability_failed": "Could not toggle the capability.",
     "provider_delete_failed": "Could not delete the provider.",
     "provider_reorder_failed": "Could not reorder providers.",
     "provider_create_failed": "Could not create the provider (check its /capabilities endpoint).",
@@ -324,6 +331,7 @@
       "mostPlayed": "Most played",
       "favorites": "Your favorites",
       "customPlaylists": "Made for you",
+      "discoverPlaylists": "Curated for you",
       "random": "Random picks",
       "offlineTitle": "Can't reach the server",
       "retry": "Retry",
@@ -552,6 +560,14 @@
       "create": "Create",
       "confirmDelete": "Confirm deletion",
       "delete": "Delete this provider",
+      "capabilitiesTitle": "Capabilities",
+      "capabilitiesSubtitle": "Switch off what this provider should never be asked for: a disabled capability sends it no request.",
+      "capability": {
+        "trackSearch": "Track search",
+        "artists": "Artists & albums",
+        "playlists": "Playlists",
+        "playlistSearch": "Playlist search"
+      },
       "logsTitle": "Errors & warnings",
       "logsSubtitle": "Recent issues logged for this provider.",
       "logsEmpty": "No errors or warnings logged.",
@@ -666,8 +682,41 @@
       "groupContent": "Content & discovery",
       "groupIntegrations": "Integrations",
       "groupMaintenance": "Maintenance",
-      "spotifySearchEnabled": "Search Spotify playlists",
-      "spotifySearchHelp": "When on, global search also lists public Spotify playlists, opened on demand. Users keep one by adding it to their library; kept playlists refresh weekly.",
+      "sonicTitle": "Audio analysis",
+      "sonicSubtitle": "Tempo, key and energy of your tracks",
+      "sonicDescription": "Analyzes your library locally with ffmpeg (tempo, key, energy, timbre). It powers the sonic features such as track radio, mood playlists and Auto-DJ, each switched on separately. The first pass runs in the background and can take a few hours on a small server.",
+      "sonicEnabled": "Analyze the library",
+      "sonicWorkers": "Tracks analyzed in parallel",
+      "sonicWorkersHelp": "More is faster but uses more CPU. 1 is a good fit for a Raspberry Pi.",
+      "sonicUnavailable": "ffmpeg was not found (see Transcoding), audio analysis can't run.",
+      "sonicProgress": "{{analyzed}} / {{total}} tracks analyzed",
+      "sonicFailed": "{{count}} could not be analyzed",
+      "sonicFeatures": "Features",
+      "sonicRadio": "Track radio",
+      "sonicNeedsAnalysis": "Needs the analysis",
+      "sonicRadioHelp": "\"Start radio\" on a track, album or artist plays tracks that sound alike. Also answers getSimilarSongs for Subsonic clients (instant mix).",
+      "sonicAutoplay": "Autoplay",
+      "sonicAutoplayHelp": "When a queue is about to run out, the apps add tracks that sound like the last ones played. Each listener can turn it off in their own settings.",
+      "sonicMoods": "Mood playlists",
+      "sonicMoodsHelp": "Publishes shared Calm, Focus, Melancholy, Energy, Party and Workout playlists, refreshed daily. Each needs at least 15 matching tracks.",
+      "sonicAutoDj": "Auto-DJ",
+      "sonicAutoDjHelp": "Lets listeners play a playlist, or reorder their queue, so tracks flow smoothly: close tempos, compatible keys, small energy jumps.",
+      "sonicDuplicates": "Sonic duplicates",
+      "sonicDuplicatesHelp": "Lists, in Admin > Library, tracks that sound identical: the same recording under other tags or in another format. Nothing is deleted automatically.",
+      "discoverTitle": "immerle discover",
+      "discoverSubtitle": "Shared catalog, scrobbles and suggestions",
+      "discoverDescription": "Connects this server to discover.immerle.com, a shared music catalog fed by charts and popular playlists. No account needed: the server registers itself. Listeners are sent as anonymous references, never names or emails.",
+      "discoverEnabled": "Enable immerle discover",
+      "discoverFeatures": "Features",
+      "discoverNeedsEnabled": "Requires immerle discover",
+      "discoverScrobble": "Scrobbles",
+      "discoverScrobbleHelp": "Sends completed plays of users who have scrobbling enabled. The suggestions below learn from them.",
+      "discoverMadeForYou": "Discover Mix",
+      "discoverMadeForYouHelp": "A personal playlist per user, picked from what they listen to.",
+      "discoverCurated": "Curated playlists for you",
+      "discoverCuratedHelp": "Proposes to each user the editorial playlists that best match what they listen to.",
+      "discoverSimilar": "Similar tracks",
+      "discoverSimilarHelp": "Suggests tracks from your library similar to the one playing (used when the sonic radio is off or the track is not analyzed).",
       "save": "Save"
     },
     "users": {
@@ -692,6 +741,15 @@
       "newPassword": "New password",
       "validate": "Confirm",
       "resetPassword": "Reset password"
+    },
+    "duplicates": {
+      "title": "Probable duplicates",
+      "description": "Tracks that sound identical and last about as long, found by the audio analysis: the same recording under other tags or in another format. The copy with the best quality is marked to keep.",
+      "search": "Find duplicates",
+      "loadError": "Could not load the duplicates.",
+      "none": "No duplicates found.",
+      "groupCount": "{{count}} group(s) of duplicates",
+      "keep": "Keep"
     },
     "tracks": {
       "title": "Tracks",
@@ -725,7 +783,6 @@
       "upToDate": "Library up to date",
       "itemsProcessed": "{{value}} items processed",
       "idleDescription": "Run a scan to detect new files or rebuild the full index.",
-      "incremental": "Incremental scan",
       "full": "Full scan",
       "autoScan": "Automatic scan",
       "intervalLabel": "Scan interval (s, 0 = never)",
@@ -733,19 +790,6 @@
       "restart": "Restart",
       "restartNotice": "Restart the instance to apply watching.",
       "save": "Save"
-    },
-    "jobs": {
-      "title": "Download queue",
-      "loadError": "Could not load the queue.",
-      "emptyTitle": "Empty queue",
-      "emptySubtitle": "No download in progress.",
-      "statusQueued": "Queued",
-      "statusRunning": "Running",
-      "statusCompleted": "Completed",
-      "statusFailed": "Failed",
-      "statusCancelled": "Cancelled",
-      "retry": "Retry",
-      "cancel": "Cancel"
     },
     "logs": {
       "title": "Logs",
@@ -771,7 +815,8 @@
       "label": "Album",
       "trackCount": "{{count}} tracks",
       "play": "Play album",
-      "shuffle": "Shuffle"
+      "shuffle": "Shuffle",
+      "radio": "Start radio"
     },
     "artist": {
       "notFound": "Artist not found.",
@@ -779,6 +824,7 @@
       "albumCount": "{{count}} albums",
       "play": "Play artist",
       "shuffle": "Shuffle",
+      "radio": "Start radio",
       "discography": "Discography"
     },
     "genre": {
@@ -804,6 +850,7 @@
       "subscribe": "Subscribe",
       "unsubscribe": "Unsubscribe",
       "play": "Play playlist",
+      "autoDj": "Play with Auto-DJ",
       "publicToggle": "Public playlist",
       "publicHint": "Visible in “Public playlists”; opt-in subscription.",
       "reorderHandle": "Drag to reorder",
@@ -823,6 +870,13 @@
         "listenBrainzWeeklyJams": "Weekly Jams",
         "listenBrainzWeeklyExploration": "Weekly Exploration",
         "lastfmSimilarMix": "Last.fm Mix",
+        "discoverMix": "Discover Mix",
+        "moodCalm": "Calm",
+        "moodFocus": "Focus",
+        "moodMelancholy": "Melancholy",
+        "moodEnergetic": "Energy",
+        "moodParty": "Party",
+        "moodWorkout": "Workout",
         "chartGlobal": "Global Top 50",
         "chartFr": "Top 50 France",
         "chartUs": "Top 50 United States",
@@ -833,7 +887,8 @@
       "source": {
         "reccobeats": "Powered by ReccoBeats",
         "listenbrainz": "Powered by ListenBrainz",
-        "lastfm": "Powered by Last.fm"
+        "lastfm": "Powered by Last.fm",
+        "discover": "Powered by immerle discover"
       },
       "cover": {
         "title": "Create a cover",
@@ -879,7 +934,9 @@
     },
     "queue": {
       "empty": "Queue empty",
-      "emptySubtitle": "Play a track to get started."
+      "emptySubtitle": "Play a track to get started.",
+      "autoDj": "Auto-DJ",
+      "autoDjHint": "Reorder what's next for smooth transitions"
     },
     "player": {
       "nothingPlaying": "Nothing playing",
@@ -1021,6 +1078,9 @@
     }
   },
   "components": {
+    "sonicRadio": {
+      "notAnalyzed": "None of these tracks has been analyzed yet."
+    },
     "trackRow": { "unknownArtist": "Unknown artist", "moreOptions": "More options" },
     "scrollRow": {
       "scrollLeft": "Scroll left",
@@ -1091,6 +1151,8 @@
       "playNow": "Play now",
       "playNext": "Play next",
       "addToQueue": "Add to queue",
+      "startRadio": "Start radio",
+      "energy": "Energy {{percent}}%",
       "addToPlaylist": "Add to a playlist",
       "addToHallOfFame": "Add to Hall of Fame",
       "addedToHallOfFame": "Added to your Hall of Fame",

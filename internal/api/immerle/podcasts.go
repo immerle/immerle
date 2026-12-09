@@ -6,10 +6,33 @@ import (
 	"strconv"
 	"time"
 
+	chi "github.com/go-chi/chi/v5"
+
 	"github.com/immerle/immerle/internal/api/httputil"
+	"github.com/immerle/immerle/internal/core"
 	"github.com/immerle/immerle/internal/models"
 	"github.com/immerle/immerle/internal/persistence"
 )
+
+// podcastRoutes mounts podcasts: browse and download for everyone, channel
+// CRUD, refresh and directory providers for admins. Admin routes go on admin,
+// which is already under /admin and admin-only.
+func (h *Handler) podcastRoutes(r, admin chi.Router) {
+	r.Get("/podcasts", h.handlePodcastList)
+	r.Get("/podcasts/episodes/newest", h.handlePodcastNewest)
+	r.Get("/podcasts/episodes/{id}", h.handlePodcastEpisode)
+	r.Get("/podcasts/episodes/{id}/stream", h.handlePodcastStream)
+	r.Post("/podcasts/episodes/{id}/download", h.handlePodcastDownload)
+	r.Get("/podcasts/{id}", h.handlePodcastGet)
+
+	admin.Post("/podcasts", h.handlePodcastCreate)
+	admin.Post("/podcasts/refresh", h.handlePodcastRefresh)
+	admin.Get("/podcasts/search", h.handlePodcastSearch)
+	admin.Get("/podcasts/providers", h.handlePodcastProviders)
+	admin.Put("/podcasts/providers/{name}", h.handlePodcastProviderUpdate)
+	admin.Delete("/podcasts/episodes/{id}", h.handlePodcastDeleteEpisode)
+	admin.Delete("/podcasts/{id}", h.handlePodcastDeleteChannel)
+}
 
 type channelView struct {
 	ID          string        `json:"id"`
@@ -18,8 +41,8 @@ type channelView struct {
 	Description string        `json:"description"`
 	ImageURL    string        `json:"imageUrl"`
 	Status      string        `json:"status"`
-	Error       string        `json:"error,omitempty"`
-	Episodes    []episodeView `json:"episodes,omitempty"`
+	Error       string        `json:"error,omitempty" validate:"optional"`
+	Episodes    []episodeView `json:"episodes,omitempty" validate:"optional"`
 }
 
 type episodeView struct {
@@ -56,6 +79,67 @@ func toChannelView(c models.PodcastChannel) channelView {
 	return v
 }
 
+// The list wrappers below are always built from make()'d slices, so their
+// arrays are never null: validate:"required" tells the spec so.
+
+type channelListView struct {
+	Channels []channelView `json:"channels" validate:"required"`
+}
+
+type episodeListView struct {
+	Episodes []episodeView `json:"episodes" validate:"required"`
+}
+
+// podcastProviderView is one directory adapter's admin view.
+type podcastProviderView struct {
+	Name        string                   `json:"name"`
+	DisplayName string                   `json:"displayName"`
+	Enabled     bool                     `json:"enabled"`
+	Fields      []podcastConfigFieldView `json:"fields" validate:"required"`
+	Config      map[string]string        `json:"config" validate:"required"`
+	Configured  bool                     `json:"configured"`
+}
+
+// podcastConfigFieldView is a credential an adapter needs from the admin.
+type podcastConfigFieldView struct {
+	Key      string `json:"key"`
+	Label    string `json:"label"`
+	Required bool   `json:"required"`
+	Secret   bool   `json:"secret"`
+}
+
+type podcastProviderListView struct {
+	Providers []podcastProviderView `json:"providers" validate:"required"`
+}
+
+// podcastSearchResultView is one directory hit; feedUrl feeds POST /admin/podcasts.
+type podcastSearchResultView struct {
+	Title   string `json:"title"`
+	Author  string `json:"author"`
+	FeedURL string `json:"feedUrl"`
+	Image   string `json:"image"`
+	Source  string `json:"source"`
+}
+
+type podcastSearchListView struct {
+	Results []podcastSearchResultView `json:"results" validate:"required"`
+}
+
+func toPodcastProviderView(p core.ProviderStatus) podcastProviderView {
+	fields := make([]podcastConfigFieldView, 0, len(p.Fields))
+	for _, f := range p.Fields {
+		fields = append(fields, podcastConfigFieldView{Key: f.Key, Label: f.Label, Required: f.Required, Secret: f.Secret})
+	}
+	config := p.Config
+	if config == nil {
+		config = map[string]string{}
+	}
+	return podcastProviderView{
+		Name: p.Name, DisplayName: p.DisplayName, Enabled: p.Enabled,
+		Fields: fields, Config: config, Configured: p.Configured,
+	}
+}
+
 func (h *Handler) podcastsReady(w http.ResponseWriter) bool {
 	if h.Podcasts == nil {
 		writeError(w, http.StatusServiceUnavailable, "unavailable", "podcasts not available")
@@ -70,7 +154,7 @@ func (h *Handler) podcastsReady(w http.ResponseWriter) bool {
 // @Tags         podcasts
 // @Security     BearerAuth
 // @Produce      json
-// @Success      200  {object}  map[string]interface{}
+// @Success      200  {object}  channelListView
 // @Router       /podcasts [get]
 func (h *Handler) handlePodcastList(w http.ResponseWriter, r *http.Request) {
 	if !h.podcastsReady(w) {
@@ -85,7 +169,7 @@ func (h *Handler) handlePodcastList(w http.ResponseWriter, r *http.Request) {
 	for _, c := range chans {
 		views = append(views, toChannelView(c))
 	}
-	writeResource(w, http.StatusOK, map[string]any{"channels": views})
+	writeResource(w, http.StatusOK, channelListView{Channels: views})
 }
 
 // handlePodcastGet returns one channel with its episodes.
@@ -103,7 +187,7 @@ func (h *Handler) handlePodcastGet(w http.ResponseWriter, r *http.Request) {
 	}
 	ch, err := h.Podcasts.Channel(r.Context(), pathParam(r, "id"))
 	if err != nil {
-		writeError(w, http.StatusNotFound, "not_found", "channel not found")
+		writeLookupError(w, err, "channel not found")
 		return
 	}
 	writeResource(w, http.StatusOK, toChannelView(ch))
@@ -114,7 +198,8 @@ func (h *Handler) handlePodcastGet(w http.ResponseWriter, r *http.Request) {
 // @Summary      Newest podcast episodes
 // @Tags         podcasts
 // @Security     BearerAuth
-// @Success      200  {object}  map[string]interface{}
+// @Param        count  query  int  false  "Max episodes (default 20)"
+// @Success      200  {object}  episodeListView
 // @Router       /podcasts/episodes/newest [get]
 func (h *Handler) handlePodcastNewest(w http.ResponseWriter, r *http.Request) {
 	if !h.podcastsReady(w) {
@@ -133,7 +218,7 @@ func (h *Handler) handlePodcastNewest(w http.ResponseWriter, r *http.Request) {
 	for _, e := range eps {
 		views = append(views, toEpisodeView(e))
 	}
-	writeResource(w, http.StatusOK, map[string]any{"episodes": views})
+	writeResource(w, http.StatusOK, episodeListView{Episodes: views})
 }
 
 // handlePodcastEpisode returns one episode.
@@ -151,7 +236,7 @@ func (h *Handler) handlePodcastEpisode(w http.ResponseWriter, r *http.Request) {
 	}
 	ep, err := h.Podcasts.Episode(r.Context(), pathParam(r, "id"))
 	if err != nil {
-		writeError(w, http.StatusNotFound, "not_found", "episode not found")
+		writeLookupError(w, err, "episode not found")
 		return
 	}
 	writeResource(w, http.StatusOK, toEpisodeView(ep))
@@ -171,6 +256,10 @@ func (h *Handler) handlePodcastStream(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ep, err := h.Podcasts.Episode(r.Context(), pathParam(r, "id"))
+	if err != nil && !isNotFound(err) {
+		writeInternal(w, err)
+		return
+	}
 	if err != nil || ep.MediaPath == "" || ep.Status != "completed" {
 		writeError(w, http.StatusNotFound, "not_found", "episode not downloaded")
 		return
@@ -184,7 +273,7 @@ func (h *Handler) handlePodcastStream(w http.ResponseWriter, r *http.Request) {
 // @Tags         podcasts
 // @Security     BearerAuth
 // @Param        id  path  string  true  "Episode id"
-// @Success      202  {object}  episodeView
+// @Success      200  {object}  episodeView
 // @Failure      404  {object}  errorResponse
 // @Router       /podcasts/episodes/{id}/download [post]
 func (h *Handler) handlePodcastDownload(w http.ResponseWriter, r *http.Request) {
@@ -210,7 +299,7 @@ func (h *Handler) handlePodcastDownload(w http.ResponseWriter, r *http.Request) 
 
 // podcastCreateRequest is the admin subscribe body.
 type podcastCreateRequest struct {
-	URL string `json:"url"`
+	URL string `json:"url" validate:"optional"`
 }
 
 // handlePodcastCreate subscribes to a feed URL (admin only).
@@ -225,7 +314,7 @@ type podcastCreateRequest struct {
 // @Failure      400  {object}  errorResponse
 // @Router       /admin/podcasts [post]
 func (h *Handler) handlePodcastCreate(w http.ResponseWriter, r *http.Request) {
-	if !h.requireAdmin(w, r) || !h.podcastsReady(w) {
+	if !h.podcastsReady(w) {
 		return
 	}
 	var req podcastCreateRequest
@@ -253,7 +342,7 @@ func (h *Handler) handlePodcastCreate(w http.ResponseWriter, r *http.Request) {
 // @Success      204
 // @Router       /admin/podcasts/refresh [post]
 func (h *Handler) handlePodcastRefresh(w http.ResponseWriter, r *http.Request) {
-	if !h.requireAdmin(w, r) || !h.podcastsReady(w) {
+	if !h.podcastsReady(w) {
 		return
 	}
 	if err := h.Podcasts.RefreshAll(r.Context()); err != nil {
@@ -272,7 +361,7 @@ func (h *Handler) handlePodcastRefresh(w http.ResponseWriter, r *http.Request) {
 // @Success      204
 // @Router       /admin/podcasts/{id} [delete]
 func (h *Handler) handlePodcastDeleteChannel(w http.ResponseWriter, r *http.Request) {
-	if !h.requireAdmin(w, r) || !h.podcastsReady(w) {
+	if !h.podcastsReady(w) {
 		return
 	}
 	if err := h.Podcasts.DeleteChannel(r.Context(), pathParam(r, "id")); err != nil {
@@ -291,7 +380,7 @@ func (h *Handler) handlePodcastDeleteChannel(w http.ResponseWriter, r *http.Requ
 // @Success      204
 // @Router       /admin/podcasts/episodes/{id} [delete]
 func (h *Handler) handlePodcastDeleteEpisode(w http.ResponseWriter, r *http.Request) {
-	if !h.requireAdmin(w, r) || !h.podcastsReady(w) {
+	if !h.podcastsReady(w) {
 		return
 	}
 	if err := h.Podcasts.DeleteEpisode(r.Context(), pathParam(r, "id")); err != nil {
@@ -314,10 +403,10 @@ func (h *Handler) handlePodcastDeleteEpisode(w http.ResponseWriter, r *http.Requ
 // @Tags         admin
 // @Security     BearerAuth
 // @Produce      json
-// @Success      200  {object}  map[string]interface{}
+// @Success      200  {object}  podcastProviderListView
 // @Router       /admin/podcasts/providers [get]
 func (h *Handler) handlePodcastProviders(w http.ResponseWriter, r *http.Request) {
-	if !h.requireAdmin(w, r) || !h.podcastsReady(w) {
+	if !h.podcastsReady(w) {
 		return
 	}
 	provs, err := h.Podcasts.Providers(r.Context())
@@ -325,13 +414,17 @@ func (h *Handler) handlePodcastProviders(w http.ResponseWriter, r *http.Request)
 		writeInternal(w, err)
 		return
 	}
-	writeResource(w, http.StatusOK, map[string]any{"providers": provs})
+	views := make([]podcastProviderView, 0, len(provs))
+	for _, p := range provs {
+		views = append(views, toPodcastProviderView(p))
+	}
+	writeResource(w, http.StatusOK, podcastProviderListView{Providers: views})
 }
 
 // podcastProviderRequest toggles a provider and (optionally) sets its credentials.
 type podcastProviderRequest struct {
-	Enabled bool              `json:"enabled"`
-	Config  map[string]string `json:"config"`
+	Enabled bool              `json:"enabled" validate:"optional"`
+	Config  map[string]string `json:"config,omitempty" validate:"optional"`
 }
 
 // handlePodcastProviderUpdate enables/disables a directory adapter and stores
@@ -347,7 +440,7 @@ type podcastProviderRequest struct {
 // @Failure      400  {object}  errorResponse
 // @Router       /admin/podcasts/providers/{name} [put]
 func (h *Handler) handlePodcastProviderUpdate(w http.ResponseWriter, r *http.Request) {
-	if !h.requireAdmin(w, r) || !h.podcastsReady(w) {
+	if !h.podcastsReady(w) {
 		return
 	}
 	var req podcastProviderRequest
@@ -373,10 +466,10 @@ func (h *Handler) handlePodcastProviderUpdate(w http.ResponseWriter, r *http.Req
 // @Tags         admin
 // @Security     BearerAuth
 // @Param        q  query  string  true  "Search terms"
-// @Success      200  {object}  map[string]interface{}
+// @Success      200  {object}  podcastSearchListView
 // @Router       /admin/podcasts/search [get]
 func (h *Handler) handlePodcastSearch(w http.ResponseWriter, r *http.Request) {
-	if !h.requireAdmin(w, r) || !h.podcastsReady(w) {
+	if !h.podcastsReady(w) {
 		return
 	}
 	results, err := h.Podcasts.Search(r.Context(), r.URL.Query().Get("q"))
@@ -385,7 +478,11 @@ func (h *Handler) handlePodcastSearch(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "validation", "podcast search failed")
 		return
 	}
-	writeResource(w, http.StatusOK, map[string]any{"results": results})
+	views := make([]podcastSearchResultView, 0, len(results))
+	for _, res := range results {
+		views = append(views, podcastSearchResultView{Title: res.Title, Author: res.Author, FeedURL: res.FeedURL, Image: res.Image, Source: res.Source})
+	}
+	writeResource(w, http.StatusOK, podcastSearchListView{Results: views})
 }
 
 // isNotFound reports a repo ErrNotFound.

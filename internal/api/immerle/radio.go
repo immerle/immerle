@@ -2,6 +2,7 @@ package immerle
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -11,11 +12,28 @@ import (
 	"strings"
 	"time"
 
+	chi "github.com/go-chi/chi/v5"
+
 	"github.com/immerle/immerle/internal/api/httputil"
+	"github.com/immerle/immerle/internal/core"
 	"github.com/immerle/immerle/internal/models"
-	"github.com/immerle/immerle/internal/persistence"
 	"github.com/immerle/immerle/radio"
 )
+
+// radioRoutes mounts internet radio: listing and likes for everyone, station
+// CRUD and the feature toggle for admins. Admin routes go on admin, which is
+// already under /admin and admin-only.
+func (h *Handler) radioRoutes(r, admin chi.Router) {
+	r.Get("/radio", h.handleRadioList)
+	r.Put("/radio/stations/{id}/like", h.handleRadioLike)
+	r.Delete("/radio/stations/{id}/like", h.handleRadioUnlike)
+
+	admin.Get("/radio", h.handleRadioAdmin)
+	admin.Put("/radio", h.handleRadioToggle)
+	admin.Post("/radio/stations", h.handleRadioCreate)
+	admin.Put("/radio/stations/{id}", h.handleRadioUpdate)
+	admin.Delete("/radio/stations/{id}", h.handleRadioDelete)
+}
 
 // radioCoverClient fetches station logos with a bounded timeout.
 var radioCoverClient = &http.Client{Timeout: 12 * time.Second}
@@ -45,8 +63,9 @@ type stationView struct {
 	Name        string `json:"name"`
 	StreamURL   string `json:"streamUrl"`
 	HomepageURL string `json:"homepageUrl"`
-	Country     string `json:"country"`
-	Builtin     bool   `json:"builtin"`
+	// Country is the station group code (e.g. "fr", "gb", "int").
+	Country string `json:"country"`
+	Builtin bool   `json:"builtin"`
 	// Deletable is false for built-in stations (they can be edited, not removed).
 	Deletable bool `json:"deletable"`
 	// HasCover tells clients whether to load the station cover endpoint.
@@ -56,6 +75,11 @@ type stationView struct {
 	CoverURL string `json:"coverUrl"`
 	// Liked is true when the caller has favorited this station.
 	Liked bool `json:"liked"`
+}
+
+// stationListView is the GET /radio body (stations is never null).
+type stationListView struct {
+	Stations []stationView `json:"stations" validate:"required"`
 }
 
 func toStationView(s models.RadioStation) stationView {
@@ -76,7 +100,7 @@ func toStationView(s models.RadioStation) stationView {
 // @Tags         radio
 // @Security     BearerAuth
 // @Produce      json
-// @Success      200  {object}  map[string]interface{}
+// @Success      200  {object}  stationListView
 // @Failure      404  {object}  errorResponse
 // @Router       /radio [get]
 func (h *Handler) handleRadioList(w http.ResponseWriter, r *http.Request) {
@@ -93,7 +117,7 @@ func (h *Handler) handleRadioList(w http.ResponseWriter, r *http.Request) {
 	for _, s := range stations {
 		views = append(views, toStationView(s))
 	}
-	writeResource(w, http.StatusOK, map[string]any{"stations": views})
+	writeResource(w, http.StatusOK, stationListView{Stations: views})
 }
 
 // handleRadioLike favorites a station for the caller.
@@ -126,7 +150,7 @@ func (h *Handler) setRadioLike(w http.ResponseWriter, r *http.Request, liked boo
 	}
 	id := radioPathID(r)
 	if _, err := h.Radio.Get(r.Context(), id); err != nil {
-		writeError(w, http.StatusNotFound, "not_found", "station not found")
+		writeLookupError(w, err, "station not found")
 		return
 	}
 	if err := h.Radio.SetLiked(r.Context(), userFrom(r.Context()).ID, id, liked); err != nil {
@@ -138,15 +162,21 @@ func (h *Handler) setRadioLike(w http.ResponseWriter, r *http.Request, liked boo
 
 // radioRequest is the admin create/update body.
 type radioRequest struct {
-	Name        string `json:"name"`
-	StreamURL   string `json:"streamUrl"`
-	HomepageURL string `json:"homepageUrl"`
+	Name        string `json:"name" validate:"optional"`
+	StreamURL   string `json:"streamUrl" validate:"optional"`
+	HomepageURL string `json:"homepageUrl" validate:"optional"`
 	// CoverURL is the station logo source URL (fetched + cached server-side).
-	CoverURL string `json:"coverUrl"`
+	CoverURL string `json:"coverUrl" validate:"optional"`
 }
 
-func (req radioRequest) valid() bool {
-	return strings.TrimSpace(req.Name) != "" && strings.HasPrefix(strings.TrimSpace(req.StreamURL), "http")
+// writeRadioError maps a core.RadioService error to its REST response.
+func writeRadioError(w http.ResponseWriter, err error) {
+	switch {
+	case errors.Is(err, core.ErrInvalidStation), errors.Is(err, core.ErrBuiltinStation):
+		writeError(w, http.StatusBadRequest, "validation", err.Error())
+	default:
+		writeLookupError(w, err, "station not found")
+	}
 }
 
 // handleRadioCreate adds a custom station (admin only).
@@ -161,27 +191,19 @@ func (req radioRequest) valid() bool {
 // @Failure      400  {object}  errorResponse
 // @Router       /admin/radio/stations [post]
 func (h *Handler) handleRadioCreate(w http.ResponseWriter, r *http.Request) {
-	if !h.requireAdmin(w, r) || h.Radio == nil {
-		if h.Radio == nil {
-			writeError(w, http.StatusServiceUnavailable, "unavailable", "radio not available")
-		}
+	if h.Radio == nil {
+		writeError(w, http.StatusServiceUnavailable, "unavailable", "radio not available")
 		return
 	}
 	var req radioRequest
 	if !decodeJSON(w, r, &req) {
 		return
 	}
-	if !req.valid() {
-		writeError(w, http.StatusBadRequest, "validation", "name and a http(s) streamUrl are required")
-		return
-	}
-	now := time.Now()
-	st := models.RadioStation{
-		ID: persistence.NewStationID(), Name: strings.TrimSpace(req.Name), StreamURL: strings.TrimSpace(req.StreamURL),
-		HomepageURL: strings.TrimSpace(req.HomepageURL), CoverArt: strings.TrimSpace(req.CoverURL), CreatedAt: now, UpdatedAt: now,
-	}
-	if err := h.Radio.Create(r.Context(), st); err != nil {
-		writeInternal(w, err)
+	st, err := h.Services.Radio.Create(r.Context(), models.RadioStation{
+		Name: req.Name, StreamURL: req.StreamURL, HomepageURL: req.HomepageURL, CoverArt: req.CoverURL,
+	})
+	if err != nil {
+		writeRadioError(w, err)
 		return
 	}
 	writeResource(w, http.StatusCreated, toStationView(st))
@@ -200,45 +222,32 @@ func (h *Handler) handleRadioCreate(w http.ResponseWriter, r *http.Request) {
 // @Failure      404  {object}  errorResponse
 // @Router       /admin/radio/stations/{id} [put]
 func (h *Handler) handleRadioUpdate(w http.ResponseWriter, r *http.Request) {
-	if !h.requireAdmin(w, r) || h.Radio == nil {
-		if h.Radio == nil {
-			writeError(w, http.StatusServiceUnavailable, "unavailable", "radio not available")
-		}
-		return
-	}
-	st, err := h.Radio.Get(r.Context(), radioPathID(r))
-	if err != nil {
-		writeError(w, http.StatusNotFound, "not_found", "station not found")
-		return
-	}
-	if st.Builtin {
-		// Built-ins are server-managed (refreshed from the embedded JSON on boot);
-		// they cannot be edited via the API.
-		writeError(w, http.StatusBadRequest, "validation", "built-in stations cannot be edited")
+	if h.Radio == nil {
+		writeError(w, http.StatusServiceUnavailable, "unavailable", "radio not available")
 		return
 	}
 	var req radioRequest
 	if !decodeJSON(w, r, &req) {
 		return
 	}
-	if strings.TrimSpace(req.Name) != "" {
-		st.Name = strings.TrimSpace(req.Name)
+	before, st, err := h.Services.Radio.Update(r.Context(), radioPathID(r), func(st *models.RadioStation) {
+		if strings.TrimSpace(req.Name) != "" {
+			st.Name = req.Name
+		}
+		if strings.HasPrefix(strings.TrimSpace(req.StreamURL), "http") {
+			st.StreamURL = req.StreamURL
+		}
+		st.HomepageURL = req.HomepageURL
+		st.CoverArt = req.CoverURL
+	})
+	if err != nil {
+		writeRadioError(w, err)
+		return
 	}
-	if strings.HasPrefix(strings.TrimSpace(req.StreamURL), "http") {
-		st.StreamURL = strings.TrimSpace(req.StreamURL)
-	}
-	st.HomepageURL = strings.TrimSpace(req.HomepageURL)
-	newCover := strings.TrimSpace(req.CoverURL)
-	if newCover != st.CoverArt {
+	if st.CoverArt != before.CoverArt {
 		// The logo changed: drop the stale cached image so the next request
 		// re-fetches from the new source.
 		_ = os.Remove(radioCoverPath(h.CoversDir, st.ID))
-		st.CoverArt = newCover
-	}
-	st.UpdatedAt = time.Now()
-	if err := h.Radio.Update(r.Context(), st); err != nil {
-		writeInternal(w, err)
-		return
 	}
 	writeResource(w, http.StatusOK, toStationView(st))
 }
@@ -254,24 +263,13 @@ func (h *Handler) handleRadioUpdate(w http.ResponseWriter, r *http.Request) {
 // @Failure      400  {object}  errorResponse
 // @Router       /admin/radio/stations/{id} [delete]
 func (h *Handler) handleRadioDelete(w http.ResponseWriter, r *http.Request) {
-	if !h.requireAdmin(w, r) || h.Radio == nil {
-		if h.Radio == nil {
-			writeError(w, http.StatusServiceUnavailable, "unavailable", "radio not available")
-		}
+	if h.Radio == nil {
+		writeError(w, http.StatusServiceUnavailable, "unavailable", "radio not available")
 		return
 	}
 	id := radioPathID(r)
-	st, err := h.Radio.Get(r.Context(), id)
-	if err != nil {
-		writeError(w, http.StatusNotFound, "not_found", "station not found")
-		return
-	}
-	if st.Builtin {
-		writeError(w, http.StatusBadRequest, "validation", "built-in stations cannot be deleted")
-		return
-	}
-	if err := h.Radio.Delete(r.Context(), id); err != nil {
-		writeInternal(w, err)
+	if err := h.Services.Radio.Delete(r.Context(), id); err != nil {
+		writeRadioError(w, err)
 		return
 	}
 	_ = os.Remove(radioCoverPath(h.CoversDir, id)) // drop the cached logo too
@@ -366,7 +364,9 @@ func fetchRadioCover(ctx context.Context, url string) ([]byte, string, error) {
 
 // --- feature toggle ---
 
-func (h *Handler) radioStatus() map[string]any { return map[string]any{"enabled": h.radioEnabled()} }
+func (h *Handler) radioStatus() featureStatusView {
+	return featureStatusView{Enabled: h.radioEnabled()}
+}
 
 // handleRadioAdmin reports whether the radio feature is enabled.
 //
@@ -374,12 +374,9 @@ func (h *Handler) radioStatus() map[string]any { return map[string]any{"enabled"
 // @Tags         admin
 // @Security     BearerAuth
 // @Produce      json
-// @Success      200  {object}  map[string]bool
+// @Success      200  {object}  featureStatusView
 // @Router       /admin/radio [get]
 func (h *Handler) handleRadioAdmin(w http.ResponseWriter, r *http.Request) {
-	if !h.requireAdmin(w, r) {
-		return
-	}
 	writeResource(w, http.StatusOK, h.radioStatus())
 }
 
@@ -391,13 +388,10 @@ func (h *Handler) handleRadioAdmin(w http.ResponseWriter, r *http.Request) {
 // @Accept       json
 // @Produce      json
 // @Param        body  body  radioToggleRequest  true  "Enable or disable"
-// @Success      200  {object}  map[string]bool
+// @Success      200  {object}  featureStatusView
 // @Failure      400  {object}  errorResponse
 // @Router       /admin/radio [put]
 func (h *Handler) handleRadioToggle(w http.ResponseWriter, r *http.Request) {
-	if !h.requireAdmin(w, r) {
-		return
-	}
 	if h.Settings == nil {
 		writeError(w, http.StatusServiceUnavailable, "unavailable", "settings not available")
 		return
@@ -422,5 +416,5 @@ func (h *Handler) handleRadioToggle(w http.ResponseWriter, r *http.Request) {
 
 // radioToggleRequest is the admin on/off body.
 type radioToggleRequest struct {
-	Enabled *bool `json:"enabled"`
+	Enabled *bool `json:"enabled,omitempty" validate:"optional"`
 }

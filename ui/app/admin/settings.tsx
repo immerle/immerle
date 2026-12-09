@@ -6,6 +6,7 @@ import {
   useCleanup,
   useCleanupMutations,
   useSettings,
+  useSonicStatus,
   useUpdateSettings,
 } from '../../src/query/admin';
 import { useSmartPlaylistsAdmin, useSetSmartPlaylists } from '../../src/query/smartPlaylists';
@@ -16,7 +17,7 @@ import { useHallOfFameAdmin, useSetHallOfFame } from '../../src/query/hallOfFame
 import { useConcertsAdmin, useUpdateConcertsConfig, useConcertsSyncMutation } from '../../src/query/concerts';
 import { useLastFmAdmin, useUpdateLastFmAdminConfig } from '../../src/query/lastfm';
 import { useAuth } from '../../src/auth/store';
-import { RuntimeSettingsDTO } from '../../src/api/immerleApi';
+import { RuntimeSettings, RuntimeSettingsPatch } from '../../src/api/immerleApi';
 import { Badge, Button, Card, ErrorState, Field, Loading, Select } from '../../src/components/ui';
 import { AdminHeader, AdminScroll } from '../../src/components/AdminUI';
 import { Ionicon } from '../../src/components/Ionicon';
@@ -35,13 +36,21 @@ const RESTART_LABEL_KEYS: Record<string, string> = {
   'scan.watch': 'admin.settings.restartScanWatch',
 };
 
-type SectionKey = 'auth' | 'ldap' | 'server' | 'transcode' | 'cleanup' | 'charts' | 'concerts' | 'lastfm' | 'logs' | 'features';
+type SectionKey = 'auth' | 'ldap' | 'server' | 'transcode' | 'cleanup' | 'charts' | 'concerts' | 'lastfm' | 'logs' | 'features' | 'sonic' | 'discover';
+
+/** immerle discover feature toggles, each with a `<label>Help` text. */
+const DISCOVER_FEATURES = [
+  ['scrobble', 'discoverScrobble'],
+  ['madeForYou', 'discoverMadeForYou'],
+  ['curatedPlaylists', 'discoverCurated'],
+  ['similarTracks', 'discoverSimilar'],
+] as const;
 
 /** Sections grouped by theme, in display order. */
 const GROUPS: { titleKey: string; keys: SectionKey[] }[] = [
   { titleKey: 'admin.settings.groupAccess', keys: ['auth', 'ldap', 'server'] },
   { titleKey: 'admin.settings.groupPlayback', keys: ['transcode'] },
-  { titleKey: 'admin.settings.groupContent', keys: ['features', 'charts', 'concerts'] },
+  { titleKey: 'admin.settings.groupContent', keys: ['features', 'sonic', 'discover', 'charts', 'concerts'] },
   { titleKey: 'admin.settings.groupIntegrations', keys: ['lastfm'] },
   { titleKey: 'admin.settings.groupMaintenance', keys: ['cleanup', 'logs'] },
 ];
@@ -63,9 +72,10 @@ interface Form {
   ffmpeg: string;
   ffprobe: string;
   logRetention: string;
+  sonicWorkers: string;
 }
 
-function toForm(s: RuntimeSettingsDTO): Form {
+function toForm(s: RuntimeSettings): Form {
   return {
     cors: (s.server?.corsAllowedOrigins ?? []).join(', '),
     ttl: String(s.auth?.deviceTokenTtlSeconds ?? 0),
@@ -75,6 +85,7 @@ function toForm(s: RuntimeSettingsDTO): Form {
     ffmpeg: s.transcode?.ffmpegPath ?? '',
     ffprobe: s.transcode?.ffprobePath ?? '',
     logRetention: String(s.logs?.retentionDays ?? 30),
+    sonicWorkers: String(s.sonic?.workers ?? 1),
   };
 }
 
@@ -110,6 +121,7 @@ export default function AdminSettings() {
   const updateLastFm = useUpdateLastFmAdminConfig();
   const [form, setForm] = useState<Form | null>(null);
   const [open, setOpen] = useState<Set<SectionKey>>(new Set());
+  const sonic = useSonicStatus(open.has('sonic'));
   const [removed, setRemoved] = useState<number | null>(null);
   const [synced, setSynced] = useState<number | null>(null);
   const [concertsSynced, setConcertsSynced] = useState<number | null>(null);
@@ -134,6 +146,8 @@ export default function AdminSettings() {
     { key: 'concerts', icon: 'megaphone', color: '#ec4899', title: t('admin.settings.concertsTitle'), subtitle: concertProviderNames(concertsCountry) || t('admin.settings.countryNotSet') },
     { key: 'lastfm', icon: 'disc', color: '#eab308', title: t('admin.settings.lastFmTitle'), subtitle: t('admin.settings.lastFmSubtitle') },
     { key: 'logs', icon: 'document-text', color: '#f59e0b', title: t('admin.settings.logsTitle'), subtitle: t('admin.settings.logsSubtitle') },
+    { key: 'sonic', icon: 'pulse', color: '#14b8a6', title: t('admin.settings.sonicTitle'), subtitle: t('admin.settings.sonicSubtitle') },
+    { key: 'discover', icon: 'compass', color: '#6366f1', title: t('admin.settings.discoverTitle'), subtitle: t('admin.settings.discoverSubtitle') },
     { key: 'features', icon: 'sparkles', color: '#8b5cf6', title: t('admin.settings.featuresTitle'), subtitle: t('admin.settings.featuresSubtitle') },
   ];
 
@@ -156,9 +170,10 @@ export default function AdminSettings() {
   if (q.isError) return <ErrorState message={t('admin.settings.loadError')} onRetry={q.refetch} />;
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => (f ? { ...f, [k]: v } : f));
-  const save = (patch: RuntimeSettingsDTO, onSuccess?: () => void) => update.mutate(patch, { onSuccess });
+  const save = (patch: RuntimeSettingsPatch, onSuccess?: () => void) => update.mutate(patch, { onSuccess });
 
   const pending = q.data?.pendingRestart ?? [];
+  const discover = q.data?.settings.discover;
   const profiles = q.data?.settings.transcode?.profiles ?? [];
   const visible = (key: SectionKey) => {
     if (key === 'cleanup') return !!cleanup.data;
@@ -315,12 +330,97 @@ export default function AdminSettings() {
                 onChange={(v) => setHallOfFame.mutate(v)}
               />
             ) : null}
+          </>
+        ) : null}
+
+        {sheet === 'sonic' ? (
+          <>
+            <Text className="text-xs text-muted">{t('admin.settings.sonicDescription')}</Text>
+            {sonic.data && !sonic.data.available ? (
+              <Text className="text-xs text-danger">{t('admin.settings.sonicUnavailable')}</Text>
+            ) : null}
             <ToggleRow
-              label={t('admin.settings.spotifySearchEnabled')}
-              value={q.data?.settings.spotifySearch?.enabled ?? false}
-              onChange={(v) => save({ spotifySearch: { enabled: v } })}
+              label={t('admin.settings.sonicEnabled')}
+              value={q.data?.settings.sonic?.enabled ?? false}
+              onChange={(v) => save({ sonic: { enabled: v } }, () => sonic.refetch())}
             />
-            <Text className="text-xs text-muted">{t('admin.settings.spotifySearchHelp')}</Text>
+            <Field
+              label={t('admin.settings.sonicWorkers')}
+              keyboardType="number-pad"
+              value={form.sonicWorkers}
+              onChangeText={(v) => set('sonicWorkers', v)}
+              help={t('admin.settings.sonicWorkersHelp')}
+            />
+            <SaveButton loading={update.isPending} onPress={() => save({ sonic: { workers: num(form.sonicWorkers) } })} />
+            <Text className="pt-2 text-xs font-semibold uppercase tracking-wider text-muted">{t('admin.settings.sonicFeatures')}</Text>
+            <ToggleRow
+              label={t('admin.settings.sonicRadio')}
+              hint={q.data?.settings.sonic?.enabled ? undefined : t('admin.settings.sonicNeedsAnalysis')}
+              value={q.data?.settings.sonic?.radio ?? false}
+              onChange={(v) => save({ sonic: { radio: v } })}
+            />
+            <Text className="text-xs text-muted">{t('admin.settings.sonicRadioHelp')}</Text>
+            <ToggleRow
+              label={t('admin.settings.sonicAutoplay')}
+              hint={q.data?.settings.sonic?.enabled ? undefined : t('admin.settings.sonicNeedsAnalysis')}
+              value={q.data?.settings.sonic?.autoplay ?? false}
+              onChange={(v) => save({ sonic: { autoplay: v } })}
+            />
+            <Text className="text-xs text-muted">{t('admin.settings.sonicAutoplayHelp')}</Text>
+            <ToggleRow
+              label={t('admin.settings.sonicMoods')}
+              hint={q.data?.settings.sonic?.enabled ? undefined : t('admin.settings.sonicNeedsAnalysis')}
+              value={q.data?.settings.sonic?.moods ?? false}
+              onChange={(v) => save({ sonic: { moods: v } })}
+            />
+            <Text className="text-xs text-muted">{t('admin.settings.sonicMoodsHelp')}</Text>
+            <ToggleRow
+              label={t('admin.settings.sonicAutoDj')}
+              hint={q.data?.settings.sonic?.enabled ? undefined : t('admin.settings.sonicNeedsAnalysis')}
+              value={q.data?.settings.sonic?.autoDj ?? false}
+              onChange={(v) => save({ sonic: { autoDj: v } })}
+            />
+            <Text className="text-xs text-muted">{t('admin.settings.sonicAutoDjHelp')}</Text>
+            <ToggleRow
+              label={t('admin.settings.sonicDuplicates')}
+              hint={q.data?.settings.sonic?.enabled ? undefined : t('admin.settings.sonicNeedsAnalysis')}
+              value={q.data?.settings.sonic?.duplicates ?? false}
+              onChange={(v) => save({ sonic: { duplicates: v } })}
+            />
+            <Text className="text-xs text-muted">{t('admin.settings.sonicDuplicatesHelp')}</Text>
+            {sonic.data?.available && sonic.data.total ? (
+              <View className="gap-0.5 rounded-xl bg-surface-alt p-3">
+                <Text className="text-sm text-foreground">
+                  {t('admin.settings.sonicProgress', { analyzed: sonic.data.analyzed ?? 0, total: sonic.data.total })}
+                </Text>
+                {sonic.data.failed ? (
+                  <Text className="text-xs text-muted">{t('admin.settings.sonicFailed', { count: sonic.data.failed })}</Text>
+                ) : null}
+              </View>
+            ) : null}
+          </>
+        ) : null}
+
+        {sheet === 'discover' ? (
+          <>
+            <Text className="text-xs text-muted">{t('admin.settings.discoverDescription')}</Text>
+            <ToggleRow
+              label={t('admin.settings.discoverEnabled')}
+              value={discover?.enabled ?? true}
+              onChange={(v) => save({ discover: { enabled: v } })}
+            />
+            <Text className="pt-2 text-xs font-semibold uppercase tracking-wider text-muted">{t('admin.settings.discoverFeatures')}</Text>
+            {DISCOVER_FEATURES.map(([field, label]) => (
+              <View key={field}>
+                <ToggleRow
+                  label={t(`admin.settings.${label}`)}
+                  hint={discover?.enabled === false ? t('admin.settings.discoverNeedsEnabled') : undefined}
+                  value={discover?.[field] ?? true}
+                  onChange={(v) => save({ discover: { [field]: v } })}
+                />
+                <Text className="text-xs text-muted">{t(`admin.settings.${label}Help`)}</Text>
+              </View>
+            ))}
           </>
         ) : null}
 

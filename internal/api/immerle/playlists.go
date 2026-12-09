@@ -3,8 +3,53 @@ package immerle
 import (
 	"net/http"
 
-	"github.com/immerle/immerle/internal/autoplaylists"
+	chi "github.com/go-chi/chi/v5"
+
+	"github.com/immerle/immerle/internal/services/autoplaylists"
+	"github.com/immerle/immerle/internal/services/sonic"
 )
+
+// playlistRoutes mounts playlist CRUD, covers, public and collaborative
+// playlists, plus the admin chart and auto-playlist syncs. Admin routes go on
+// admin, which is already under /admin and admin-only.
+func (h *Handler) playlistRoutes(r, admin chi.Router) {
+	r.Get("/playlists", h.handleListPlaylists)
+	r.Post("/playlists", h.handleCreatePlaylist)
+	r.Get("/playlists/public", h.handlePublicPlaylists)
+	r.Get("/playlists/{id}", h.handleGetPlaylist)
+	r.Patch("/playlists/{id}", h.handleUpdatePlaylist)
+	r.Delete("/playlists/{id}", h.handleDeletePlaylist)
+	r.Put("/playlists/{id}/tracks", h.handleReplacePlaylistTracks)
+	r.Post("/playlists/{id}/tracks/{position}/resolve", h.handleResolvePlaylistTrack)
+	r.Put("/playlists/{id}/cover", h.handlePlaylistCover)
+	r.Post("/playlists/{id}/cover/generate", h.handlePlaylistCoverGenerate)
+	r.Put("/playlists/{id}/subscription", h.handleSubscribePlaylist)
+	r.Delete("/playlists/{id}/subscription", h.handleUnsubscribePlaylist)
+	r.Post("/playlists/{id}/collaborators", h.handleAddCollaborator)
+	r.Post("/spotify-playlists/{spotifyId}/open", h.handleOpenSpotifyPlaylist)
+	r.Get("/me/custom-playlists", h.handleCustomPlaylists)
+	r.Get("/me/discover-playlists", h.handleDiscoverPlaylists)
+
+	admin.Post("/charts/sync", h.handleChartsSync)
+	admin.Post("/autoplaylists/sync", h.handleAutoPlaylistsSync)
+}
+
+// publicPlaylistView is a public playlist offered for subscription.
+type publicPlaylistView struct {
+	ID        string   `json:"id"`
+	Name      string   `json:"name"`
+	Owner     string   `json:"owner"`
+	Comment   string   `json:"comment"`
+	SongCount int      `json:"songCount"`
+	Duration  int      `json:"duration"`
+	CoverArt  string   `json:"coverArt"`
+	CoverArts []string `json:"coverArts,omitempty" validate:"optional"`
+	// Subscribed reports whether the caller already subscribes to it.
+	Subscribed bool `json:"subscribed"`
+	// AutoPlaylistKind identifies a server-generated playlist's stable kind
+	// (see playlistView.AutoPlaylistKind). Empty for every other playlist.
+	AutoPlaylistKind string `json:"autoPlaylistKind"`
+}
 
 // handlePublicPlaylists lists public playlists the caller can subscribe to.
 //
@@ -13,7 +58,7 @@ import (
 // @Tags         playlists
 // @Security     BearerAuth
 // @Produce      json
-// @Success      200  {array}  PublicPlaylistDTO
+// @Success      200  {array}  publicPlaylistView
 // @Failure      401  {object}  errorResponse
 // @Failure      500  {object}  errorResponse
 // @Router       /playlists/public [get]
@@ -24,20 +69,17 @@ func (h *Handler) handlePublicPlaylists(w http.ResponseWriter, r *http.Request) 
 		writeInternal(w, err)
 		return
 	}
-	out := make([]map[string]any, 0, len(lists))
+	subscribed, err := h.Playlists.SubscribedIDs(r.Context(), user.ID)
+	if err != nil {
+		writeInternal(w, err)
+		return
+	}
+	out := make([]publicPlaylistView, 0, len(lists))
 	for _, p := range lists {
-		subscribed, _ := h.Playlists.IsSubscribed(r.Context(), p.ID, user.ID)
-		out = append(out, map[string]any{
-			"id":               p.ID,
-			"name":             p.Name,
-			"owner":            p.OwnerName,
-			"comment":          p.Comment,
-			"songCount":        p.SongCount,
-			"duration":         p.Duration,
-			"coverArt":         p.CoverArt,
-			"coverArts":        p.CoverArts,
-			"subscribed":       subscribed,
-			"autoPlaylistKind": autoPlaylistKind(p.SourceInstanceID, p.SourceExternalID),
+		out = append(out, publicPlaylistView{
+			ID: p.ID, Name: p.Name, Owner: p.OwnerName, Comment: p.Comment,
+			SongCount: p.SongCount, Duration: p.Duration, CoverArt: p.CoverArt, CoverArts: p.CoverArts,
+			Subscribed: subscribed[p.ID], AutoPlaylistKind: autoPlaylistKind(p.SourceInstanceID, p.SourceExternalID),
 		})
 	}
 	writeResource(w, http.StatusOK, out)
@@ -47,7 +89,7 @@ func (h *Handler) handlePublicPlaylists(w http.ResponseWriter, r *http.Request) 
 // display order.
 var customPlaylistSources = []string{
 	autoplaylists.SourceTopMonth, autoplaylists.SourceOnRepeat, autoplaylists.SourceForgotten, autoplaylists.SourceRandom,
-	autoplaylists.SourceRecommended, autoplaylists.SourceLastFmMix,
+	autoplaylists.SourceRecommended, autoplaylists.SourceLastFmMix, autoplaylists.SourceDiscoverMix,
 }
 
 // handleCustomPlaylists returns the caller's auto-generated personal
@@ -58,11 +100,11 @@ var customPlaylistSources = []string{
 // controls) never loses access.
 //
 // @Summary      Custom auto-generated playlists
-// @Description  Returns the caller's personal auto-generated playlists (top of the month, on repeat, forgotten favorites, random, recommended) that currently have at least one track.
+// @Description  Returns the caller's personal auto-generated playlists (top of the month, on repeat, forgotten favorites, random, recommended, made for you) that currently have at least one track, followed by the shared mood playlists when the sonic moods setting is on.
 // @Tags         playlists
 // @Security     BearerAuth
 // @Produce      json
-// @Success      200  {object}  map[string][]playlistView
+// @Success      200  {object}  playlistListView
 // @Failure      401  {object}  errorResponse
 // @Router       /me/custom-playlists [get]
 func (h *Handler) handleCustomPlaylists(w http.ResponseWriter, r *http.Request) {
@@ -75,7 +117,38 @@ func (h *Handler) handleCustomPlaylists(w http.ResponseWriter, r *http.Request) 
 		}
 		out = append(out, toPlaylistView(p, nil))
 	}
-	writeResource(w, http.StatusOK, map[string]any{"playlists": out})
+	// Mood playlists are shared (one per instance), not per user.
+	if h.Sonic.MoodsEnabled() {
+		for _, m := range sonic.Moods {
+			if p, err := h.Playlists.FindFederated(r.Context(), autoplaylists.MoodSource(m), "global"); err == nil && p.SongCount > 0 {
+				out = append(out, toPlaylistView(p, nil))
+			}
+		}
+	}
+	writeResource(w, http.StatusOK, playlistListView{Playlists: out})
+}
+
+// handleDiscoverPlaylists returns the playlists made by people that immerle
+// discover proposes to the caller from what they listen to, refreshed daily.
+//
+// @Summary      Curated playlists for the caller
+// @Description  Returns the playlists made by people (not charts) that immerle discover matches to the caller's recent listening, refreshed daily. Empty when the admin turned the feature off.
+// @Tags         playlists
+// @Security     BearerAuth
+// @Produce      json
+// @Success      200  {object}  playlistListView
+// @Failure      401  {object}  errorResponse
+// @Router       /me/discover-playlists [get]
+func (h *Handler) handleDiscoverPlaylists(w http.ResponseWriter, r *http.Request) {
+	userID := userFrom(r.Context()).ID
+	out := make([]playlistView, 0, autoplaylists.DiscoverPlaylistSlots)
+	for slot := range autoplaylists.DiscoverPlaylistSlots {
+		p, err := h.Playlists.FindFederated(r.Context(), autoplaylists.SourceDiscoverPlaylist, autoplaylists.DiscoverPlaylistExternalID(userID, slot))
+		if err == nil && p.SongCount > 0 {
+			out = append(out, toPlaylistView(p, nil))
+		}
+	}
+	writeResource(w, http.StatusOK, playlistListView{Playlists: out})
 }
 
 // handleSubscribePlaylist subscribes the caller to a public playlist.
@@ -96,7 +169,7 @@ func (h *Handler) handleSubscribePlaylist(w http.ResponseWriter, r *http.Request
 	id := pathParam(r, "id")
 	p, err := h.Playlists.Get(r.Context(), id)
 	if err != nil {
-		writeError(w, http.StatusNotFound, "not_found", "playlist not found")
+		writeLookupError(w, err, "playlist not found")
 		return
 	}
 	// Subscribable when public and not already owned, or when it's the

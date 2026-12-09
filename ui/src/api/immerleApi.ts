@@ -66,8 +66,8 @@ export function createAuthedImmerleApi(serverUrl: string, token: string): Immerl
 // Re-export the generated DTOs that callers consume, under friendly names.
 export type SetupStatus =
   paths['/setup']['get']['responses']['200']['content']['application/json'];
-export type SetupInitRequest = components['schemas']['immerle.SetupInitRequest'];
-export type SetupInitResponse = components['schemas']['immerle.UserDTO'];
+export type SetupInitRequest = components['schemas']['immerle.setupInitRequest'];
+export type SetupInitResponse = components['schemas']['immerle.setupAdminView'];
 export type FieldErrorDTO = components['schemas']['immerle.fieldError'];
 export type ApiError = components['schemas']['immerle.apiError'];
 /** The `{error:{code,message,params}}` envelope returned on every non-2xx. */
@@ -79,6 +79,7 @@ export type CapabilitiesResponse =
 export type ArtistView = components['schemas']['immerle.artistView'];
 export type AlbumView = components['schemas']['immerle.albumView'];
 export type SongView = components['schemas']['immerle.songView'];
+export type SmartPlaylistView = components['schemas']['immerle.smartPlaylistView'];
 export type GenreView = components['schemas']['immerle.genreView'];
 export type FavoritesView = components['schemas']['immerle.favoritesView'];
 export type SearchView = components['schemas']['immerle.searchView'];
@@ -90,41 +91,61 @@ export type StationView = components['schemas']['immerle.stationView'];
 export type PlayQueueView = components['schemas']['immerle.playQueueView'];
 
 // Session creation (device login).
-export type LoginResponse = components['schemas']['immerle.LoginDTO'];
+export type LoginResponse = components['schemas']['immerle.loginView'];
+export type AccountView = components['schemas']['immerle.accountView'];
 
 // Social / Jam DTOs.
-export type ActivityEventDTO = components['schemas']['immerle.ActivityEventDTO'];
-export type JamSessionDTO = components['schemas']['immerle.JamSessionDTO'];
-export type JamParticipantDTO = components['schemas']['immerle.JamParticipantDTO'];
-export type JamInviteDTO = components['schemas']['immerle.JamInviteDTO'];
+export type ActivityEventView = components['schemas']['immerle.activityEventView'];
+export type JamSession = components['schemas']['models.JamSession'];
+export type JamParticipant = components['schemas']['models.JamParticipant'];
+export type JamInvite = components['schemas']['models.JamInvite'];
+/** A Jam session plus its participants (REST responses and the SSE "state" event). */
+export type JamResult = components['schemas']['immerle.jamView'];
 
 // API tokens (personal access tokens). Device-flagged ones (isDevice) back
 // the "Connected devices" screen — see APITokenRepo.ListDeviceSessions.
-export type APITokenDTO = components['schemas']['immerle.APITokenDTO'];
-export type CreateTokenResponse = components['schemas']['immerle.CreateTokenDTO'];
+export type APITokenView = components['schemas']['immerle.apiTokenView'];
+export type CreateTokenResponse = components['schemas']['immerle.createdTokenView'];
 
 // Public playlists (discovery + opt-in subscription).
-export type PublicPlaylistDTO = components['schemas']['immerle.PublicPlaylistDTO'];
+export type PublicPlaylistView = components['schemas']['immerle.publicPlaylistView'];
 
 // User profile (identity + recent activity + public playlists + Hall of Fame top 3).
-export type ProfileResponse = components['schemas']['immerle.ProfileDTO'];
-export type ProfilePlaylistDTO = components['schemas']['immerle.ProfilePlaylistDTO'];
-export type ProfileHallOfFameDTO = components['schemas']['immerle.ProfileHallOfFameDTO'];
-export type ProfileStatsDTO = components['schemas']['immerle.ProfileStatsDTO'];
+export type ProfileResponse = components['schemas']['immerle.profileView'];
+export type ProfilePlaylistView = components['schemas']['immerle.profilePlaylistView'];
+export type ProfileHallOfFameView = components['schemas']['immerle.profileHallOfFameView'];
+export type ProfileStatsView = components['schemas']['immerle.profileStatsView'];
 
 // Member directory (GET /users): every user's public identity, to browse to a profile.
-export type UserSummaryDTO = components['schemas']['immerle.UserSummaryDTO'];
+export type UserSummaryView = components['schemas']['immerle.userSummaryView'];
 
 // Playlist imports from external platforms.
-export type ImportDTO = components['schemas']['immerle.ImportDTO'];
-export type ImportItemDTO = components['schemas']['immerle.ImportItemDTO'];
-export type ImportSourceDTO = components['schemas']['immerle.ImportSourceDTO'];
+export type PlaylistImport = components['schemas']['models.Import'];
+export type PlaylistImportItem = components['schemas']['models.ImportItem'];
+export type ImportSource = components['schemas']['immerle.importSourceView'];
 
 // Per-account UI theme.
-export type ThemeDTO = components['schemas']['immerle.ThemeDTO'];
+export type ThemeSettings = components['schemas']['models.ThemeSettings'];
+
+// Last.fm scrobbling: the caller's connection, and the admin config state.
+export type LastFmStatus = components['schemas']['immerle.lastFmStatusView'];
+export type LastFmAdminStatus = components['schemas']['immerle.lastFmAdminView'];
 
 // Admin-managed dynamic providers.
-export type ProviderDTO = components['schemas']['immerle.ProviderDTO'];
+export type ProviderView = components['schemas']['immerle.providerView'];
+
+// Federation hub instances (discovery search + subscriptions).
+export type InstanceSummary = components['schemas']['immerle.instanceView'];
+
+// Library scan state.
+export type ScanProgress = components['schemas']['immerle.scanStatusView'];
 
 // Runtime settings + downloads cleanup (admin).
-export type RuntimeSettingsDTO = components['schemas']['immerle.RuntimeSettingsDTO'];
+/** The (redacted) runtime settings as read from the server. */
+export type RuntimeSettings = components['schemas']['models.RuntimeSettings'];
+/** A partial settings update: only the fields PATCH /admin/settings writes. */
+export type RuntimeSettingsPatch = components['schemas']['immerle.settingsPatchRequest'];
+/** Runtime settings plus the pending-restart status returned by the server. */
+export type SettingsResult = components['schemas']['immerle.settingsView'];
+export type SonicStatusView = components['schemas']['immerle.sonicStatusView'];
+export type SongSonicView = components['schemas']['immerle.songSonicView'];

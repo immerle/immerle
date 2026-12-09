@@ -8,28 +8,42 @@ import (
 	"net/http"
 	"time"
 
+	chi "github.com/go-chi/chi/v5"
+
 	"github.com/immerle/immerle/internal/core"
 	"github.com/immerle/immerle/internal/models"
 	"github.com/immerle/immerle/internal/persistence"
 )
+
+// playQueueRoutes mounts the saved cross-device play queue and the now-playing
+// feed.
+func (h *Handler) playQueueRoutes(r, _ chi.Router) {
+	r.Get("/play-queue", h.handleGetPlayQueue)
+	r.Put("/play-queue", h.handleSavePlayQueue)
+	r.Get("/play-queue/events", h.handleStreamPlayQueue)
+	r.Get("/play-queue/targets", h.handleListPlaybackTargets)
+	r.Put("/play-queue/target", h.handleSetPlaybackTarget)
+	r.Post("/play-queue/commands", h.handleSendPlayQueueCommand)
+	r.Get("/now-playing", h.handleNowPlaying)
+}
 
 // This file exposes the saved play queue (cross-device sync) and the now-playing
 // feed over the shared core.PlayQueueService and the now-playing tracker.
 
 // playQueueView is the caller's saved play queue resolved into its tracks.
 type playQueueView struct {
-	Current  string `json:"current,omitempty"`
+	Current  string `json:"current,omitempty" validate:"optional"`
 	Position int64  `json:"position"`
 	// Playing reports whether Current was playing (vs paused) as of
 	// ChangedAt — see playQueueRequest.Playing.
 	Playing   bool       `json:"playing"`
-	ChangedBy string     `json:"changedBy,omitempty"`
-	ChangedAt *time.Time `json:"changedAt,omitempty"`
-	Entries   []songView `json:"entries"`
+	ChangedBy string     `json:"changedBy,omitempty" validate:"optional"`
+	ChangedAt *time.Time `json:"changedAt,omitempty" validate:"optional"`
+	Entries   []songView `json:"entries" validate:"required"`
 	// TargetDeviceID, when set, is the sole device that should be actively
 	// playing this queue — every other device should pause. Empty means
 	// unrestricted (default): each device plays independently.
-	TargetDeviceID string `json:"targetDeviceId,omitempty"`
+	TargetDeviceID string `json:"targetDeviceId,omitempty" validate:"optional"`
 	// TargetOnline reports whether TargetDeviceID is currently connected. When
 	// it isn't, nobody is playing: a spectator resumes locally instead of
 	// sending a command that would never be applied.
@@ -38,24 +52,24 @@ type playQueueView struct {
 	// device to apply (see POST /play-queue/commands). CommandSeq increases
 	// on every new command, so a receiver can tell a new one from one it
 	// already applied.
-	PendingCommand *commandView `json:"pendingCommand,omitempty"`
-	CommandSeq     int64        `json:"commandSeq,omitempty"`
+	PendingCommand *commandView `json:"pendingCommand,omitempty" validate:"optional"`
+	CommandSeq     int64        `json:"commandSeq,omitempty" validate:"optional"`
 	// Shuffle/Repeat mirror the saving device's transport mode, so any device
 	// that mirrors or takes over this queue shows/resumes the same mode.
 	Shuffle bool   `json:"shuffle"`
-	Repeat  string `json:"repeat,omitempty"`
+	Repeat  string `json:"repeat,omitempty" validate:"optional"`
 }
 
 // commandView mirrors models.CommandEnvelope for the wire.
 type commandView struct {
 	Type       string   `json:"type"`
-	PositionMs int64    `json:"positionMs,omitempty"`
-	TrackID    string   `json:"trackId,omitempty"`
-	QueueIndex int      `json:"queueIndex,omitempty"`
-	TrackIDs   []string `json:"trackIds,omitempty"`
-	ToIndex    int      `json:"toIndex,omitempty"`
-	ForTarget  string   `json:"forTarget,omitempty"`
-	IssuedBy   string   `json:"issuedBy,omitempty"`
+	PositionMs int64    `json:"positionMs,omitempty" validate:"optional"`
+	TrackID    string   `json:"trackId,omitempty" validate:"optional"`
+	QueueIndex int      `json:"queueIndex,omitempty" validate:"optional"`
+	TrackIDs   []string `json:"trackIds,omitempty" validate:"optional"`
+	ToIndex    int      `json:"toIndex,omitempty" validate:"optional"`
+	ForTarget  string   `json:"forTarget,omitempty" validate:"optional"`
+	IssuedBy   string   `json:"issuedBy,omitempty" validate:"optional"`
 }
 
 func toPlayQueueView(res core.PlayQueueResult) playQueueView {
@@ -100,8 +114,8 @@ func toPlayQueueView(res core.PlayQueueResult) playQueueView {
 // @Router   /play-queue [get]
 func (h *Handler) handleGetPlayQueue(w http.ResponseWriter, r *http.Request) {
 	userID := userFrom(r.Context()).ID
-	h.playQueue.Touch(userID, r.URL.Query().Get("deviceId"))
-	res, err := h.playQueue.Get(r.Context(), userID)
+	h.Services.PlayQueue.Touch(userID, r.URL.Query().Get("deviceId"))
+	res, err := h.Services.PlayQueue.Get(r.Context(), userID)
 	if err != nil {
 		if errors.Is(err, persistence.ErrNotFound) {
 			writeResource(w, http.StatusOK, playQueueView{Entries: []songView{}})
@@ -148,7 +162,7 @@ func (h *Handler) handleStreamPlayQueue(w http.ResponseWriter, r *http.Request) 
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("Connection", "keep-alive")
 
-	ch, unsubscribe := h.playQueue.Subscribe(user.ID, r.URL.Query().Get("deviceId"))
+	ch, unsubscribe := h.Services.PlayQueue.Subscribe(user.ID, r.URL.Query().Get("deviceId"))
 	defer unsubscribe()
 
 	var inviteCh <-chan []models.JamInvite
@@ -168,7 +182,7 @@ func (h *Handler) handleStreamPlayQueue(w http.ResponseWriter, r *http.Request) 
 
 	// Send the current snapshot immediately so a freshly-opened client is in
 	// sync without waiting on someone else's next change.
-	res, err := h.playQueue.Get(r.Context(), user.ID)
+	res, err := h.Services.PlayQueue.Get(r.Context(), user.ID)
 	if err != nil && !errors.Is(err, persistence.ErrNotFound) {
 		writeInternal(w, err)
 		return
@@ -233,25 +247,25 @@ type queueEntryRequest struct {
 
 // playQueueRequest is the body for PUT /play-queue.
 type playQueueRequest struct {
-	IDs      []string `json:"ids"`
-	Current  string   `json:"current"`
-	Position int64    `json:"position"`
+	IDs      []string `json:"ids,omitempty" validate:"optional"`
+	Current  string   `json:"current" validate:"optional"`
+	Position int64    `json:"position" validate:"optional"`
 	// Playing reports whether Current is playing (vs paused). A spectator
 	// device (see TargetDeviceID) can also use this write to push a
 	// play/pause/skip command — the active device applies it once it
 	// notices Current/Playing changed on its next poll.
-	Playing bool   `json:"playing"`
-	Client  string `json:"client"`
+	Playing bool   `json:"playing" validate:"optional"`
+	Client  string `json:"client" validate:"optional"`
 	// Entries carries display metadata per id as a fallback when a track
 	// can't be resolved via the local catalog (typically a not-yet-
 	// downloaded remote track), so it still shows correctly when this
 	// queue is mirrored on another device. Optional.
-	Entries []queueEntryRequest `json:"entries,omitempty"`
+	Entries []queueEntryRequest `json:"entries,omitempty" validate:"optional"`
 	// Shuffle/Repeat mirror this device's transport mode (see
 	// models.PlayQueue.Shuffle/Repeat) — carried through so another device
 	// that mirrors or takes over this queue shows/resumes the same mode.
-	Shuffle bool   `json:"shuffle"`
-	Repeat  string `json:"repeat"`
+	Shuffle bool   `json:"shuffle" validate:"optional"`
+	Repeat  string `json:"repeat" validate:"optional"`
 }
 
 // handleSavePlayQueue persists the caller's play queue.
@@ -282,7 +296,7 @@ func (h *Handler) handleSavePlayQueue(w http.ResponseWriter, r *http.Request) {
 			CoverArt: e.CoverArt, Duration: e.Duration, Remote: e.Remote,
 		})
 	}
-	if err := h.playQueue.SaveFromDevice(r.Context(), user.ID, req.Current, req.Position, req.Playing, req.Client, req.IDs, entries, req.Shuffle, req.Repeat); err != nil {
+	if err := h.Services.PlayQueue.SaveFromDevice(r.Context(), user.ID, req.Current, req.Position, req.Playing, req.Client, req.IDs, entries, req.Shuffle, req.Repeat); err != nil {
 		if errors.Is(err, core.ErrNotActiveDevice) {
 			writeError(w, http.StatusConflict, "not_active_device", err.Error())
 			return
@@ -297,7 +311,7 @@ func (h *Handler) handleSavePlayQueue(w http.ResponseWriter, r *http.Request) {
 type playbackTargetView struct {
 	ID         string     `json:"id"`
 	Name       string     `json:"name"`
-	LastUsedAt *time.Time `json:"lastUsedAt,omitempty"`
+	LastUsedAt *time.Time `json:"lastUsedAt,omitempty" validate:"optional"`
 }
 
 // handleListPlaybackTargets lists the caller's recently-active app installs —
@@ -328,7 +342,7 @@ func (h *Handler) handleListPlaybackTargets(w http.ResponseWriter, r *http.Reque
 type setPlaybackTargetRequest struct {
 	// DeviceID is the device to make the sole active player; empty clears the
 	// restriction so every device plays independently again.
-	DeviceID string `json:"deviceId"`
+	DeviceID string `json:"deviceId" validate:"optional"`
 }
 
 // handleSetPlaybackTarget assigns or clears the caller's active playback
@@ -351,7 +365,7 @@ func (h *Handler) handleSetPlaybackTarget(w http.ResponseWriter, r *http.Request
 	}
 	user := userFrom(r.Context())
 	h.Logger.Info("play-queue target set", "user", user.Username, "deviceId", req.DeviceID)
-	if err := h.playQueue.SetTarget(r.Context(), user.ID, req.DeviceID); err != nil {
+	if err := h.Services.PlayQueue.SetTarget(r.Context(), user.ID, req.DeviceID); err != nil {
 		writeServiceError(w, err)
 		return
 	}
@@ -369,24 +383,24 @@ var commandTypes = map[string]bool{
 type playQueueCommandRequest struct {
 	// Type is one of "toggle", "next", "previous", "seekTo", "skipTo",
 	// "toggleShuffle", "cycleRepeat", "playNext", "enqueue", "removeAt", "move".
-	Type string `json:"type"`
+	Type string `json:"type" validate:"optional"`
 	// PositionMs is the target position for a "seekTo" command.
-	PositionMs int64 `json:"positionMs"`
+	PositionMs int64 `json:"positionMs" validate:"optional"`
 	// TrackID is the track to jump to for a "skipTo" command.
-	TrackID string `json:"trackId"`
+	TrackID string `json:"trackId" validate:"optional"`
 	// QueueIndex disambiguates "skipTo" if TrackID appears more than once in
 	// the queue — a hint only, never the primary lookup.
-	QueueIndex int `json:"queueIndex"`
+	QueueIndex int `json:"queueIndex" validate:"optional"`
 	// TrackIDs are the tracks to insert for a "playNext"/"enqueue" command.
-	TrackIDs []string `json:"trackIds"`
+	TrackIDs []string `json:"trackIds,omitempty" validate:"optional"`
 	// ToIndex is the destination of a "move" command (TrackID/QueueIndex
 	// identify the moved track, like "skipTo"; "removeAt" uses those alone).
-	ToIndex int `json:"toIndex"`
+	ToIndex int `json:"toIndex" validate:"optional"`
 	// ForTarget is the sender's view of the current active device id — the
 	// receiver ignores this command if it isn't (or is no longer) that device.
-	ForTarget string `json:"forTarget"`
+	ForTarget string `json:"forTarget" validate:"optional"`
 	// IssuedBy is the sending device's id.
-	IssuedBy string `json:"issuedBy"`
+	IssuedBy string `json:"issuedBy" validate:"optional"`
 }
 
 // handleSendPlayQueueCommand records a spectator's remote-control command
@@ -420,7 +434,7 @@ func (h *Handler) handleSendPlayQueueCommand(w http.ResponseWriter, r *http.Requ
 		Type: req.Type, PositionMs: req.PositionMs, TrackID: req.TrackID,
 		QueueIndex: req.QueueIndex, TrackIDs: req.TrackIDs, ToIndex: req.ToIndex, ForTarget: req.ForTarget, IssuedBy: req.IssuedBy,
 	}
-	if err := h.playQueue.SendCommand(r.Context(), user.ID, cmd); err != nil {
+	if err := h.Services.PlayQueue.SendCommand(r.Context(), user.ID, cmd); err != nil {
 		writeServiceError(w, err)
 		return
 	}
@@ -434,6 +448,11 @@ type nowPlayingView struct {
 	MinutesAgo int      `json:"minutesAgo"`
 }
 
+// nowPlayingListView is the GET /now-playing body.
+type nowPlayingListView struct {
+	NowPlaying []nowPlayingView `json:"nowPlaying" validate:"required"`
+}
+
 // handleNowPlaying returns what every user is currently playing.
 //
 // @Summary  Now playing
@@ -441,16 +460,26 @@ type nowPlayingView struct {
 // @Tags     playback
 // @Security BearerAuth
 // @Produce  json
-// @Success  200  {object}  map[string][]nowPlayingView
+// @Success  200  {object}  nowPlayingListView
 // @Failure  401  {object}  errorResponse
 // @Router   /now-playing [get]
 func (h *Handler) handleNowPlaying(w http.ResponseWriter, r *http.Request) {
 	out := make([]nowPlayingView, 0)
 	if h.NowPlaying != nil {
-		for _, e := range h.NowPlaying.List() {
-			track, err := h.Catalog.GetTrack(r.Context(), e.TrackID)
-			if err != nil {
-				continue
+		entries := h.NowPlaying.List()
+		ids := make([]string, 0, len(entries))
+		for _, e := range entries {
+			ids = append(ids, e.TrackID)
+		}
+		tracks, err := h.Catalog.TracksByIDs(r.Context(), ids)
+		if err != nil {
+			writeInternal(w, err)
+			return
+		}
+		for _, e := range entries {
+			track, ok := tracks[e.TrackID]
+			if !ok {
+				continue // removed from the catalog since
 			}
 			out = append(out, nowPlayingView{
 				Song:       toSongView(track),
@@ -459,5 +488,5 @@ func (h *Handler) handleNowPlaying(w http.ResponseWriter, r *http.Request) {
 			})
 		}
 	}
-	writeResource(w, http.StatusOK, map[string]any{"nowPlaying": out})
+	writeResource(w, http.StatusOK, nowPlayingListView{NowPlaying: out})
 }

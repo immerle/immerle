@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/immerle/immerle/internal/db"
 	"github.com/immerle/immerle/internal/models"
+	"github.com/immerle/immerle/internal/platform/db"
 )
 
 // maxMosaicCovers bounds how many leading track covers a playlist exposes for a
@@ -292,6 +292,25 @@ func (r *PlaylistRepo) IsSubscribed(ctx context.Context, playlistID, userID stri
 	err := r.bqueryRow(ctx, r.mel.New("playlist_subscriptions").Select("COUNT(*)").
 		Where("playlist_id", "=", playlistID).Where("user_id", "=", userID)).Scan(&n)
 	return n > 0, err
+}
+
+// SubscribedIDs returns the ids of every playlist userID subscribes to, so a
+// list can flag them in one query instead of one IsSubscribed per playlist.
+func (r *PlaylistRepo) SubscribedIDs(ctx context.Context, userID string) (map[string]bool, error) {
+	rows, err := r.query(ctx, `SELECT playlist_id FROM playlist_subscriptions WHERE user_id=?`, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	out := map[string]bool{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out[id] = true
+	}
+	return out, rows.Err()
 }
 
 // Tracks returns a playlist's tracks in order. A federated entry not yet
@@ -621,7 +640,7 @@ func (r *PlaylistRepo) DeleteUnsubscribedFederated(ctx context.Context, instance
 }
 
 // SpotifySourceID tags federated playlists mirrored from Spotify (see
-// internal/spotifyplaylists). They're reached on demand from Spotify search,
+// internal/services/spotifyplaylists). They're reached on demand from Spotify search,
 // so ListPublic/SearchPublic leave them out: a user keeps one by subscribing.
 const SpotifySourceID = "spotify"
 

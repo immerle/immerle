@@ -32,12 +32,18 @@ export const SUBSONIC_ONLY_CAPABILITIES: Capabilities = {
     concertDiscovery: false,
     bandcampImport: false,
     lastFm: false,
+    sonicAnalysis: false,
+    sonicRadio: false,
+    sonicAutoplay: false,
+    sonicMoods: false,
+    sonicAutoDj: false,
+    sonicDuplicates: false,
   },
   toggles: {},
 };
 
 /** The admin-togglable capability keys — see `Capabilities.toggles`. */
-const TOGGLEABLE = ['smartPlaylists', 'internetRadio', 'wrapped', 'offlineDownloads', 'hallOfFame', 'concertDiscovery', 'lastFm'] as const;
+const TOGGLEABLE = ['smartPlaylists', 'internetRadio', 'wrapped', 'offlineDownloads', 'hallOfFame', 'concertDiscovery', 'lastFm', 'sonicAnalysis', 'sonicRadio', 'sonicAutoplay', 'sonicMoods', 'sonicAutoDj', 'sonicDuplicates'] as const;
 
 /**
  * Probe an instance for Immerle capabilities via the generated client
@@ -70,7 +76,7 @@ export async function probeCapabilities(
  * separately in `toggles`, from their nested `enabled` value.
  */
 export function adaptCapabilities(payload: CapabilitiesResponse): Capabilities {
-  const caps = (payload.capabilities ?? {}) as Record<string, { enabled?: boolean } | undefined>;
+  const caps = payload.capabilities;
   const has = (key: string) => Object.prototype.hasOwnProperty.call(caps, key);
 
   const toggles: Capabilities['toggles'] = {};
@@ -104,6 +110,12 @@ export function adaptCapabilities(payload: CapabilitiesResponse): Capabilities {
       concertDiscovery: has('concertDiscovery'),
       bandcampImport: has('bandcampImport'),
       lastFm: has('lastFm'),
+      sonicAnalysis: has('sonicAnalysis'),
+      sonicRadio: has('sonicRadio'),
+      sonicAutoplay: has('sonicAutoplay'),
+      sonicMoods: has('sonicMoods'),
+      sonicAutoDj: has('sonicAutoDj'),
+      sonicDuplicates: has('sonicDuplicates'),
     },
     toggles,
   };

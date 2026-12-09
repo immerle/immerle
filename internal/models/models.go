@@ -25,7 +25,7 @@ type User struct {
 	// means scrobbling to ListenBrainz is off for this account.
 	ListenBrainzToken string `json:"-"`
 	// LastFmSessionKey is the permanent session key obtained via Last.fm's
-	// desktop-auth handshake (see internal/lastfm). Empty means scrobbling to
+	// desktop-auth handshake (see internal/integrations/lastfm). Empty means scrobbling to
 	// Last.fm is off for this account. LastFmUsername is the connected
 	// account's Last.fm username, for display only.
 	LastFmSessionKey string `json:"-"`
@@ -38,7 +38,7 @@ type User struct {
 type ThemeSettings struct {
 	// AccentColor is a CSS hex colour (e.g. "#3b82f6"). Empty means the client
 	// should fall back to its own default.
-	AccentColor string `json:"accentColor,omitempty"`
+	AccentColor string `json:"accentColor,omitempty" validate:"optional"`
 }
 
 // ProviderConfig is an admin-managed, runtime-configurable on-demand provider.
@@ -58,9 +58,12 @@ type ProviderConfig struct {
 	Enabled bool `json:"enabled"`
 	// SortOrder is the provider's priority/position (lower first); it also drives
 	// which provider search falls back to when no explicit default is configured.
-	SortOrder int       `json:"sortOrder"`
-	CreatedAt time.Time `json:"createdAt"`
-	UpdatedAt time.Time `json:"updatedAt"`
+	SortOrder int `json:"sortOrder"`
+	// DisabledCapabilities lists the capability keys (providers.CapabilityKeys)
+	// the admin switched off for this provider, out of those it declares.
+	DisabledCapabilities []string  `json:"disabledCapabilities"`
+	CreatedAt            time.Time `json:"createdAt"`
+	UpdatedAt            time.Time `json:"updatedAt"`
 }
 
 // Builtin reports whether this is a compile-time/config-file provider (which can
@@ -100,19 +103,60 @@ type RuntimeSettings struct {
 	HallOfFame     HallOfFameRuntime     `json:"hallOfFame"`
 	Concerts       ConcertsRuntime       `json:"concerts"`
 	LastFm         LastFmRuntime         `json:"lastFm"`
-	SpotifySearch  SpotifySearchRuntime  `json:"spotifySearch"`
+	Sonic          SonicRuntime          `json:"sonic"`
+	Discover       DiscoverRuntime       `json:"discover"`
+}
+
+// DiscoverRuntime configures immerle-discover (hot-reloadable), the shared
+// catalog fed by charts and popular playlists. Off until an admin opts in (no
+// data leaves the server before that); each feature has its own toggle on top
+// of Enabled, all on once it is. The instance registers itself on first use,
+// no account needed.
+type DiscoverRuntime struct {
+	Enabled bool `json:"enabled"`
+	// Scrobble sends completed plays (under an opaque per-user reference, never
+	// a name or email), which is what the per-listener suggestions learn from.
+	Scrobble bool `json:"scrobble"`
+	// MadeForYou publishes a personal "Mix discover" playlist per user.
+	MadeForYou bool `json:"madeForYou"`
+	// CuratedPlaylists proposes, per user, the editorial playlists that best
+	// match what they listen to.
+	CuratedPlaylists bool `json:"curatedPlaylists"`
+	// SimilarTracks backs getSimilarSongs with discover's similar tracks.
+	SimilarTracks bool `json:"similarTracks"`
+	// InstanceID and PrivateKey are returned by discover at registration. Not
+	// user-editable; PrivateKey is redacted from API responses.
+	InstanceID string `json:"instanceId,omitempty" validate:"optional"`
+	PrivateKey string `json:"privateKey,omitempty" validate:"optional"`
+}
+
+// SonicRuntime configures local audio analysis (hot-reloadable). Off by
+// default: the first pass decodes the whole library, which takes hours on a
+// small server. Each feature built on it (radio, moods, Auto-DJ...) has its
+// own toggle on top of Enabled.
+type SonicRuntime struct {
+	Enabled bool `json:"enabled"`
+	// Workers is how many tracks are analyzed in parallel (default 1).
+	Workers int `json:"workers"`
+	// Radio turns on the sonic track radio (and sonic getSimilarSongs).
+	Radio bool `json:"radio"`
+	// Autoplay lets clients extend a queue about to run out with tracks that
+	// sound like its last ones.
+	Autoplay bool `json:"autoplay"`
+	// Moods publishes shared mood playlists (calm, focus, party...) picked
+	// from the analysis, refreshed with the other auto-playlists.
+	Moods bool `json:"moods"`
+	// AutoDJ lets listeners reorder a playlist or their queue for smooth
+	// transitions (tempo, key, energy).
+	AutoDJ bool `json:"autoDj"`
+	// Duplicates lists, in the admin library, tracks that sound identical
+	// (the same recording under other tags or in another format).
+	Duplicates bool `json:"duplicates"`
 }
 
 // SmartPlaylistsRuntime toggles rule-based "smart" playlists (hot-reloadable).
 // When disabled, the smart-playlist endpoints 404 and clients hide them.
 type SmartPlaylistsRuntime struct {
-	Enabled bool `json:"enabled"`
-}
-
-// SpotifySearchRuntime toggles adding public Spotify playlists to the global
-// search results (hot-reloadable). Off by default: it calls Spotify on every
-// search.
-type SpotifySearchRuntime struct {
 	Enabled bool `json:"enabled"`
 }
 
@@ -152,24 +196,24 @@ type ConcertsRuntime struct {
 	Enabled bool `json:"enabled"`
 	// Country is an ISO 3166-1 alpha-2 code (e.g. "FR", "US"), picked from a
 	// fixed dropdown in the admin UI — see ui/src/utils/countries.ts.
-	Country string `json:"country,omitempty"`
+	Country string `json:"country,omitempty" validate:"optional"`
 	// TicketmasterAPIKey and SkiddleAPIKey are write-only: never returned by the
 	// admin settings API (see redactSettings), only ever set.
-	TicketmasterAPIKey string `json:"ticketmasterApiKey,omitempty"`
-	SkiddleAPIKey      string `json:"skiddleApiKey,omitempty"`
+	TicketmasterAPIKey string `json:"ticketmasterApiKey,omitempty" validate:"optional"`
+	SkiddleAPIKey      string `json:"skiddleApiKey,omitempty" validate:"optional"`
 }
 
 // LastFmRuntime configures Last.fm scrobbling (hot-reloadable): an app-level
 // API key + shared secret registered on Last.fm's developer site, needed for
 // the desktop-auth handshake each user goes through to connect their own
-// account (see internal/lastfm). Disabled by default — same reasoning as
+// account (see internal/integrations/lastfm). Disabled by default — same reasoning as
 // ConcertsRuntime, it needs credentials to be useful.
 type LastFmRuntime struct {
 	Enabled bool `json:"enabled"`
 	// APIKey and APISecret are write-only: never returned by the admin
 	// settings API (see redactSettings), only ever set.
-	APIKey    string `json:"apiKey,omitempty"`
-	APISecret string `json:"apiSecret,omitempty"`
+	APIKey    string `json:"apiKey,omitempty" validate:"optional"`
+	APISecret string `json:"apiSecret,omitempty" validate:"optional"`
 }
 
 // LogsRuntime configures retention of persisted diagnostic logs (provider logs
@@ -186,7 +230,7 @@ type LogsRuntime struct {
 // directly. Hub-backed sources (e.g. spotify) need no entry here — they use the
 // federation hub, which holds the third-party credentials.
 type ImportRuntime struct {
-	Sources map[string]map[string]string `json:"sources,omitempty"`
+	Sources map[string]map[string]string `json:"sources,omitempty" validate:"optional"`
 }
 
 // CleanupRuntime configures the provider-download eviction sweep. Enabled is
@@ -200,7 +244,7 @@ type CleanupRuntime struct {
 // ServerRuntime holds hot-reloadable server settings.
 type ServerRuntime struct {
 	// CORSAllowedOrigins lists browser origins permitted via CORS ("*" = any).
-	CORSAllowedOrigins []string `json:"corsAllowedOrigins"`
+	CORSAllowedOrigins []string `json:"corsAllowedOrigins" validate:"required"`
 }
 
 // AuthRuntime holds hot-reloadable auth settings.
@@ -226,7 +270,7 @@ type LDAPRuntime struct {
 type TranscodeRuntime struct {
 	FFmpegPath  string                    `json:"ffmpegPath"`
 	FFprobePath string                    `json:"ffprobePath"`
-	Profiles    []TranscodeProfileRuntime `json:"profiles"`
+	Profiles    []TranscodeProfileRuntime `json:"profiles" validate:"required"`
 }
 
 // TranscodeProfileRuntime describes one named output format.
@@ -234,7 +278,7 @@ type TranscodeProfileRuntime struct {
 	Name       string `json:"name"`
 	Format     string `json:"format"`
 	BitRate    int    `json:"bitRate"`
-	FFmpegArgs string `json:"ffmpegArgs,omitempty"`
+	FFmpegArgs string `json:"ffmpegArgs,omitempty" validate:"optional"`
 }
 
 // ProviderRuntime is the on-demand provider behaviour (all hot-reloadable). The
@@ -308,23 +352,44 @@ func DefaultRuntimeSettings() RuntimeSettings {
 		Offline:        OfflineRuntime{Enabled: true},
 		HallOfFame:     HallOfFameRuntime{Enabled: true},
 		Concerts:       ConcertsRuntime{Enabled: false},
+		Sonic:          SonicRuntime{Enabled: false, Workers: 1},
+		Discover:       DiscoverRuntime{Scrobble: true, MadeForYou: true, CuratedPlaylists: true, SimilarTracks: true},
 	}
 }
 
+// TrackSonic is a track's locally computed audio features (internal/services/sonic).
+// Error is set when the analysis failed; the other fields are then zero.
+type TrackSonic struct {
+	TrackID      string
+	FileHash     string
+	AlgoVersion  int
+	BPM          float64
+	Key          string
+	Mode         string
+	Camelot      string
+	Energy       float64
+	Loudness     float64
+	Danceability float64
+	Brightness   float64
+	Vector       []float32
+	Error        string
+	AnalyzedAt   time.Time
+}
+
 // Concert is one upcoming show found by matching a user's top-listened
-// artists against Ticketmaster/Skiddle near their city (internal/concerts).
+// artists against Ticketmaster/Skiddle near their city (internal/services/concerts).
 // One row per (user, source event) — see migration 00044.
 type Concert struct {
 	ID            string     `json:"id"`
 	UserID        string     `json:"-"`
-	Source        string     `json:"source"` // "ticketmaster" | "skiddle"
+	Source        string     `json:"source" enums:"ticketmaster,skiddle"`
 	SourceEventID string     `json:"-"`
 	ArtistName    string     `json:"artistName"`
 	EventName     string     `json:"eventName"`
-	Venue         string     `json:"venue,omitempty"`
-	City          string     `json:"city,omitempty"`
+	Venue         string     `json:"venue,omitempty" validate:"optional"`
+	City          string     `json:"city,omitempty" validate:"optional"`
 	StartTime     time.Time  `json:"startTime"`
-	URL           string     `json:"url,omitempty"`
+	URL           string     `json:"url,omitempty" validate:"optional"`
 	DismissedAt   *time.Time `json:"-"`
 	CreatedAt     time.Time  `json:"-"`
 }
@@ -344,13 +409,13 @@ type SmartPlaylist struct {
 // SmartRules describes how to select and order tracks for a smart playlist.
 type SmartRules struct {
 	// Match is "all" (AND) or "any" (OR) across Conditions. Defaults to "all".
-	Match string `json:"match"`
+	Match string `json:"match" enums:"all,any"`
 	// Conditions are the filters; an empty list matches the whole library.
-	Conditions []SmartCondition `json:"conditions"`
+	Conditions []SmartCondition `json:"conditions,omitempty" validate:"optional"`
 	// Sort is a whitelisted sort key (e.g. "random", "playCount", "recentlyAdded").
 	Sort string `json:"sort"`
 	// Order is "asc" or "desc" (ignored for "random").
-	Order string `json:"order"`
+	Order string `json:"order" enums:"asc,desc"`
 	// Limit caps the result (clamped 1..500).
 	Limit int `json:"limit"`
 }
@@ -393,9 +458,9 @@ type Wrapped struct {
 	Year         int            `json:"year"`
 	TotalPlays   int            `json:"totalPlays"`
 	TotalSeconds int64          `json:"totalSeconds"`
-	TopTracks    []WrappedTrack `json:"topTracks"`
-	TopArtists   []WrappedCount `json:"topArtists"`
-	TopGenres    []WrappedCount `json:"topGenres"`
+	TopTracks    []WrappedTrack `json:"topTracks" validate:"required"`
+	TopArtists   []WrappedCount `json:"topArtists" validate:"required"`
+	TopGenres    []WrappedCount `json:"topGenres" validate:"required"`
 	// ByMonth is plays per calendar month, index 0 = January .. 11 = December.
 	ByMonth [12]int `json:"byMonth"`
 }
@@ -725,7 +790,7 @@ type ActivityEvent struct {
 	Username string `json:"username"`
 	// DisplayName is the author's free-text UI name (empty → client falls back to
 	// Username).
-	DisplayName string `json:"displayName,omitempty"`
+	DisplayName string `json:"displayName,omitempty" validate:"optional"`
 	// Type is "listen", "add", "favorite", etc.
 	Type     string   `json:"type"`
 	ItemType ItemType `json:"itemType"`
@@ -740,11 +805,11 @@ type JamSession struct {
 	ID             string `json:"id"`
 	HostID         string `json:"hostId"`
 	Name           string `json:"name"`
-	CurrentTrackID string `json:"currentTrackId,omitempty"`
+	CurrentTrackID string `json:"currentTrackId,omitempty" validate:"optional"`
 	PositionMs     int64  `json:"position"`
 	// State is "playing" or "paused".
 	State     string    `json:"state"`
-	TrackIDs  []string  `json:"trackIds"`
+	TrackIDs  []string  `json:"trackIds,omitempty" validate:"optional"`
 	CreatedAt time.Time `json:"createdAt"`
 	UpdatedAt time.Time `json:"updatedAt"`
 }
@@ -768,7 +833,7 @@ type JamInvite struct {
 	SessionName        string    `json:"sessionName"`
 	InviterID          string    `json:"inviterId"`
 	InviterUsername    string    `json:"inviterUsername"`
-	InviterDisplayName string    `json:"inviterDisplayName,omitempty"`
+	InviterDisplayName string    `json:"inviterDisplayName,omitempty" validate:"optional"`
 	InviteeID          string    `json:"inviteeId"`
 	CreatedAt          time.Time `json:"createdAt"`
 }
@@ -889,20 +954,20 @@ type Import struct {
 	// SourceRef is the source playlist identifier/URL supplied by the user.
 	SourceRef string `json:"sourceRef"`
 	// SourcePlaylistName is the playlist name as seen at the source.
-	SourcePlaylistName string `json:"sourcePlaylistName,omitempty"`
+	SourcePlaylistName string `json:"sourcePlaylistName,omitempty" validate:"optional"`
 	// PlaylistID is the immerle playlist created for this import.
-	PlaylistID string       `json:"playlistId,omitempty"`
+	PlaylistID string       `json:"playlistId,omitempty" validate:"optional"`
 	Status     ImportStatus `json:"status"`
 	Total      int          `json:"total"`
 	Matched    int          `json:"matched"`
 	Doubtful   int          `json:"doubtful"`
 	Missing    int          `json:"missing"`
 	Failed     int          `json:"failed"`
-	Error      string       `json:"error,omitempty"`
+	Error      string       `json:"error,omitempty" validate:"optional"`
 	CreatedAt  time.Time    `json:"createdAt"`
 	UpdatedAt  time.Time    `json:"updatedAt"`
 	// Items is populated only on a detail fetch.
-	Items []ImportItem `json:"items,omitempty"`
+	Items []ImportItem `json:"items,omitempty" validate:"optional"`
 }
 
 // ImportItem is one source track and the outcome of resolving it against the
@@ -913,25 +978,25 @@ type ImportItem struct {
 	Position     int              `json:"position"`
 	SourceTitle  string           `json:"sourceTitle"`
 	SourceArtist string           `json:"sourceArtist"`
-	SourceAlbum  string           `json:"sourceAlbum,omitempty"`
+	SourceAlbum  string           `json:"sourceAlbum,omitempty" validate:"optional"`
 	Status       ImportItemStatus `json:"status"`
 	// MatchedTrackID is the local track added to the playlist (matched items).
-	MatchedTrackID string `json:"matchedTrackId,omitempty"`
+	MatchedTrackID string `json:"matchedTrackId,omitempty" validate:"optional"`
 	// CandidateID is the provider (remote) track id of the best candidate found
 	// while resolving. For a doubtful item it lets the client preview/play the
 	// candidate (the stream endpoint accepts remote ids) and validate it without
 	// re-searching.
-	CandidateID string `json:"candidateTrackId,omitempty"`
+	CandidateID string `json:"candidateTrackId,omitempty" validate:"optional"`
 	// CandidateCoverArt is the candidate's cover-art id (a remote cover id usable
 	// directly with getCoverArt), so a doubtful item can show artwork.
-	CandidateCoverArt string `json:"candidateCoverArt,omitempty"`
+	CandidateCoverArt string `json:"candidateCoverArt,omitempty" validate:"optional"`
 	// ResolvedTitle/ResolvedArtist describe the chosen content-provider candidate.
-	ResolvedTitle  string `json:"resolvedTitle,omitempty"`
-	ResolvedArtist string `json:"resolvedArtist,omitempty"`
+	ResolvedTitle  string `json:"resolvedTitle,omitempty" validate:"optional"`
+	ResolvedArtist string `json:"resolvedArtist,omitempty" validate:"optional"`
 	// Confidence is the 0..1 string similarity of the chosen candidate to the
 	// source track (artist + title).
 	Confidence float64   `json:"confidence"`
-	Note       string    `json:"note,omitempty"`
+	Note       string    `json:"note,omitempty" validate:"optional"`
 	CreatedAt  time.Time `json:"createdAt"`
 	UpdatedAt  time.Time `json:"updatedAt"`
 }

@@ -23,7 +23,7 @@ func (h *Handler) setStar(w http.ResponseWriter, r *http.Request, kind string, s
 	case "artist":
 		artists = []string{id}
 	}
-	h.playback.SetStarred(r.Context(), userFrom(r.Context()), tracks, albums, artists, star)
+	h.Services.Playback.SetStarred(r.Context(), userFrom(r.Context()), tracks, albums, artists, star)
 	writeResource(w, http.StatusNoContent, nil)
 }
 
@@ -95,7 +95,7 @@ func (h *Handler) handleUnstarArtist(w http.ResponseWriter, r *http.Request) {
 
 // ratingRequest is the body for setting an item's rating (0–5).
 type ratingRequest struct {
-	Rating int `json:"rating"`
+	Rating int `json:"rating" validate:"optional"`
 }
 
 // handleSetRating rates the item at {id}. The item type (song/album/artist) is
@@ -112,12 +112,14 @@ type ratingRequest struct {
 // @Failure  400  {object}  errorResponse
 // @Failure  401  {object}  errorResponse
 // @Router   /songs/{id}/rating [put]
+// @Router   /albums/{id}/rating [put]
+// @Router   /artists/{id}/rating [put]
 func (h *Handler) handleSetRating(w http.ResponseWriter, r *http.Request) {
 	var req ratingRequest
 	if !decodeJSON(w, r, &req) {
 		return
 	}
-	if err := h.playback.SetRating(r.Context(), userFrom(r.Context()).ID, pathParam(r, "id"), req.Rating); err != nil {
+	if err := h.Services.Playback.SetRating(r.Context(), userFrom(r.Context()).ID, pathParam(r, "id"), req.Rating); err != nil {
 		writeServiceError(w, err)
 		return
 	}
@@ -133,8 +135,10 @@ func (h *Handler) handleSetRating(w http.ResponseWriter, r *http.Request) {
 // @Success  204  "No Content"
 // @Failure  401  {object}  errorResponse
 // @Router   /songs/{id}/rating [delete]
+// @Router   /albums/{id}/rating [delete]
+// @Router   /artists/{id}/rating [delete]
 func (h *Handler) handleClearRating(w http.ResponseWriter, r *http.Request) {
-	if err := h.playback.SetRating(r.Context(), userFrom(r.Context()).ID, pathParam(r, "id"), 0); err != nil {
+	if err := h.Services.Playback.SetRating(r.Context(), userFrom(r.Context()).ID, pathParam(r, "id"), 0); err != nil {
 		writeServiceError(w, err)
 		return
 	}
@@ -144,9 +148,9 @@ func (h *Handler) handleClearRating(w http.ResponseWriter, r *http.Request) {
 // scrobbleRequest is the body for POST /scrobbles. submission defaults to true;
 // playedAt (epoch millis) defaults to now.
 type scrobbleRequest struct {
-	IDs        []string `json:"ids"`
-	Submission *bool    `json:"submission"`
-	PlayedAt   int64    `json:"playedAt"`
+	IDs        []string `json:"ids,omitempty" validate:"optional"`
+	Submission *bool    `json:"submission,omitempty" validate:"optional"`
+	PlayedAt   int64    `json:"playedAt" validate:"optional"`
 }
 
 // handleScrobble registers playback for the given tracks: it sets the now-playing
@@ -180,6 +184,6 @@ func (h *Handler) handleScrobble(w http.ResponseWriter, r *http.Request) {
 	if req.PlayedAt > 0 {
 		at = time.UnixMilli(req.PlayedAt)
 	}
-	h.playback.Scrobble(r.Context(), userFrom(r.Context()), req.IDs, submission, at)
+	h.Services.Playback.Scrobble(r.Context(), userFrom(r.Context()), req.IDs, submission, at)
 	writeResource(w, http.StatusNoContent, nil)
 }

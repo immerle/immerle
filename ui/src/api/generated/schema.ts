@@ -27,7 +27,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.ActivityEventDTO"][];
+                        "application/json": components["schemas"]["immerle.activityEventView"][];
                     };
                 };
                 /** @description Unauthorized */
@@ -86,7 +86,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.ChartsSyncDTO"];
+                        "application/json": components["schemas"]["immerle.syncResultView"];
                     };
                 };
                 /** @description Unauthorized */
@@ -161,7 +161,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.ChartsSyncDTO"];
+                        "application/json": components["schemas"]["immerle.syncResultView"];
                     };
                 };
                 /** @description Unauthorized */
@@ -234,7 +234,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.CleanupStatusDTO"];
+                        "application/json": components["schemas"]["immerle.cleanupStatusView"];
                     };
                 };
                 /** @description Unauthorized */
@@ -290,7 +290,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.CleanupStatusDTO"];
+                        "application/json": components["schemas"]["immerle.cleanupStatusView"];
                     };
                 };
                 /** @description Bad Request */
@@ -375,7 +375,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.CleanupRunDTO"];
+                        "application/json": components["schemas"]["immerle.cleanupRunView"];
                     };
                 };
                 /** @description Unauthorized */
@@ -445,7 +445,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.ConcertsStatusDTO"];
+                        "application/json": components["schemas"]["immerle.concertsStatusView"];
                     };
                 };
             };
@@ -474,7 +474,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.ConcertsStatusDTO"];
+                        "application/json": components["schemas"]["immerle.concertsStatusView"];
                     };
                 };
                 /** @description Bad Request */
@@ -523,7 +523,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.ChartsSyncDTO"];
+                        "application/json": components["schemas"]["immerle.syncResultView"];
                     };
                 };
                 /** @description Unauthorized */
@@ -596,7 +596,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.SettingsDTO"];
+                        "application/json": components["schemas"]["immerle.settingsView"];
                     };
                 };
                 /** @description Unauthorized */
@@ -667,7 +667,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.SettingsDTO"];
+                        "application/json": components["schemas"]["immerle.settingsView"];
                     };
                 };
                 /** @description Unauthorized */
@@ -724,7 +724,7 @@ export interface paths {
             /** @description Instance name and sqid */
             requestBody: {
                 content: {
-                    "application/json": Record<string, never> | components["schemas"]["immerle.FederationUpdateDTO"];
+                    "application/json": Record<string, never> | components["schemas"]["immerle.federationUpdateRequest"];
                 };
             };
             responses: {
@@ -734,7 +734,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.SettingsDTO"];
+                        "application/json": components["schemas"]["immerle.settingsView"];
                     };
                 };
                 /** @description Bad Request */
@@ -824,7 +824,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.FederationInstancesDTO"];
+                        "application/json": components["schemas"]["immerle.instanceListView"];
                     };
                 };
                 /** @description Unauthorized */
@@ -901,7 +901,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.SettingsDTO"];
+                        "application/json": components["schemas"]["immerle.settingsView"];
                     };
                 };
                 /** @description Unauthorized */
@@ -974,7 +974,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.FederationSubscriptionsDTO"];
+                        "application/json": components["schemas"]["immerle.subscriptionListView"];
                     };
                 };
                 /** @description Unauthorized */
@@ -1030,7 +1030,7 @@ export interface paths {
             /** @description Target instance id or sqid */
             requestBody: {
                 content: {
-                    "application/json": Record<string, never> | components["schemas"]["immerle.SubscribeRequestDTO"];
+                    "application/json": Record<string, never> | components["schemas"]["immerle.subscribeRequest"];
                 };
             };
             responses: {
@@ -1040,7 +1040,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.OkResponse"];
+                        "application/json": components["schemas"]["immerle.okView"];
                     };
                 };
                 /** @description Bad Request */
@@ -1137,7 +1137,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.OkResponse"];
+                        "application/json": components["schemas"]["immerle.okView"];
                     };
                 };
                 /** @description Unauthorized */
@@ -1215,9 +1215,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            [key: string]: boolean;
-                        };
+                        "application/json": components["schemas"]["immerle.featureStatusView"];
                     };
                 };
             };
@@ -1243,9 +1241,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            [key: string]: boolean;
-                        };
+                        "application/json": components["schemas"]["immerle.featureStatusView"];
                     };
                 };
                 /** @description Bad Request */
@@ -1289,7 +1285,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.LastFmAdminDTO"];
+                        "application/json": components["schemas"]["immerle.lastFmAdminView"];
                     };
                 };
             };
@@ -1318,7 +1314,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.LastFmAdminDTO"];
+                        "application/json": components["schemas"]["immerle.lastFmAdminView"];
                     };
                 };
                 /** @description Bad Request */
@@ -1333,6 +1329,89 @@ export interface paths {
             };
         };
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/library/scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Library scan state */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.scanStatusView"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Start a library scan */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.scanStatusView"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description no scanner or no library path */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -1419,9 +1498,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            [key: string]: boolean;
-                        };
+                        "application/json": components["schemas"]["immerle.featureStatusView"];
                     };
                 };
             };
@@ -1447,9 +1524,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            [key: string]: boolean;
-                        };
+                        "application/json": components["schemas"]["immerle.featureStatusView"];
                     };
                 };
                 /** @description Bad Request */
@@ -1580,9 +1655,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            [key: string]: unknown;
-                        };
+                        "application/json": components["schemas"]["immerle.podcastProviderListView"];
                     };
                 };
             };
@@ -1706,9 +1779,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            [key: string]: unknown;
-                        };
+                        "application/json": components["schemas"]["immerle.podcastSearchListView"];
                     };
                 };
             };
@@ -1784,7 +1855,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.ProviderDTO"][];
+                        "application/json": components["schemas"]["immerle.providerView"][];
                     };
                 };
                 /** @description Unauthorized */
@@ -1850,7 +1921,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.ProviderDTO"];
+                        "application/json": components["schemas"]["immerle.providerView"];
                     };
                 };
                 /** @description Bad Request */
@@ -1929,7 +2000,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.ProviderDTO"][];
+                        "application/json": components["schemas"]["immerle.providerView"][];
                     };
                 };
                 /** @description Bad Request */
@@ -2071,6 +2142,100 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/providers/{name}/capabilities/{capability}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Enable or disable a provider capability
+         * @description Admin only. Switches one capability (trackSearch, artists, playlists, playlistSearch) of a provider on or off, applied to the live registry immediately. A disabled capability is never called: e.g. with trackSearch off, global search sends no request to that provider.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Provider name */
+                    name: string;
+                    /** @description Capability key */
+                    capability: string;
+                };
+                cookie?: never;
+            };
+            /** @description Enabled flag */
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never> | components["schemas"]["immerle.setEnabledRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.providerView"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description Service Unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/providers/{name}/enabled": {
         parameters: {
             query?: never;
@@ -2106,7 +2271,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.ProviderDTO"];
+                        "application/json": components["schemas"]["immerle.providerView"];
                     };
                 };
                 /** @description Bad Request */
@@ -2192,7 +2357,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.ProviderLogDTO"][];
+                        "application/json": components["schemas"]["models.ProviderLog"][];
                     };
                 };
                 /** @description Unauthorized */
@@ -2255,9 +2420,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            [key: string]: boolean;
-                        };
+                        "application/json": components["schemas"]["immerle.featureStatusView"];
                     };
                 };
             };
@@ -2283,9 +2446,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            [key: string]: boolean;
-                        };
+                        "application/json": components["schemas"]["immerle.featureStatusView"];
                     };
                 };
                 /** @description Bad Request */
@@ -2465,7 +2626,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.SettingsDTO"];
+                        "application/json": components["schemas"]["immerle.settingsView"];
                     };
                 };
                 /** @description Unauthorized */
@@ -2516,7 +2677,7 @@ export interface paths {
             /** @description Settings fields to change (partial) */
             requestBody: {
                 content: {
-                    "application/json": Record<string, never> | components["schemas"]["immerle.RuntimeSettingsDTO"];
+                    "application/json": Record<string, never> | components["schemas"]["immerle.settingsPatchRequest"];
                 };
             };
             responses: {
@@ -2526,7 +2687,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.SettingsDTO"];
+                        "application/json": components["schemas"]["immerle.settingsView"];
                     };
                 };
                 /** @description Bad Request */
@@ -2601,9 +2762,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            [key: string]: boolean;
-                        };
+                        "application/json": components["schemas"]["immerle.featureStatusView"];
                     };
                 };
             };
@@ -2629,9 +2788,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            [key: string]: boolean;
-                        };
+                        "application/json": components["schemas"]["immerle.featureStatusView"];
                     };
                 };
                 /** @description Bad Request */
@@ -2645,6 +2802,156 @@ export interface paths {
                 };
             };
         };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/sonic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Audio analysis status
+         * @description Admin only. Whether local audio analysis can run (ffmpeg found) and is switched on (sonic.enabled setting), plus its progress over the local library.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.sonicStatusView"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description Service Unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/sonic/duplicates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sonic duplicates
+         * @description Admin only. Groups of analyzed tracks that sound identical and last about as long (within 3 s): the same recording under other tags, or in another format. Nothing is deleted; the admin picks which copy to keep. 404 when the sonic duplicates setting is off.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.sonicDuplicatesView"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -2685,7 +2992,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.TrackListDTO"];
+                        "application/json": components["schemas"]["immerle.trackListView"];
                     };
                 };
                 /** @description Unauthorized */
@@ -2825,7 +3132,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.TrackDTO"];
+                        "application/json": components["schemas"]["immerle.songView"];
                     };
                 };
                 /** @description Bad Request */
@@ -2913,7 +3220,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.TrackDTO"];
+                        "application/json": components["schemas"]["immerle.songView"];
                     };
                 };
                 /** @description Bad Request */
@@ -3002,9 +3309,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            [key: string]: components["schemas"]["immerle.adminUserView"][];
-                        };
+                        "application/json": components["schemas"]["immerle.adminUserListView"];
                     };
                 };
                 /** @description Unauthorized */
@@ -3277,9 +3582,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            [key: string]: boolean;
-                        };
+                        "application/json": components["schemas"]["immerle.featureStatusView"];
                     };
                 };
             };
@@ -3305,9 +3608,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            [key: string]: boolean;
-                        };
+                        "application/json": components["schemas"]["immerle.featureStatusView"];
                     };
                 };
                 /** @description Bad Request */
@@ -3367,9 +3668,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            [key: string]: components["schemas"]["immerle.albumView"][];
-                        };
+                        "application/json": components["schemas"]["immerle.albumListView"];
                     };
                 };
                 /** @description Unauthorized */
@@ -3446,6 +3745,99 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/albums/{id}/rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Rate an item
+         * @description Sets the caller's rating (0–5) on the item. The item type is detected from the id.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Item id (song, album or artist) */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            /** @description Rating */
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never> | components["schemas"]["immerle.ratingRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Clear an item's rating */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Item id (song, album or artist) */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -3553,9 +3945,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            [key: string]: components["schemas"]["immerle.artistView"][];
-                        };
+                        "application/json": components["schemas"]["immerle.artistListView"];
                     };
                 };
                 /** @description Unauthorized */
@@ -3635,6 +4025,99 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/artists/{id}/rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Rate an item
+         * @description Sets the caller's rating (0–5) on the item. The item type is detected from the id.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Item id (song, album or artist) */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            /** @description Rating */
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never> | components["schemas"]["immerle.ratingRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Clear an item's rating */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Item id (song, album or artist) */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -3749,7 +4232,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.LoginDTO"];
+                        "application/json": components["schemas"]["immerle.loginView"];
                     };
                 };
                 /** @description Bad Request */
@@ -3813,7 +4296,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.CapabilitiesDTO"];
+                        "application/json": components["schemas"]["immerle.capabilitiesView"];
                     };
                 };
             };
@@ -3929,7 +4412,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.DeviceDTO"][];
+                        "application/json": components["schemas"]["immerle.deviceView"][];
                     };
                 };
                 /** @description Unauthorized */
@@ -4053,9 +4536,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            [key: string]: components["schemas"]["immerle.genreView"][];
-                        };
+                        "application/json": components["schemas"]["immerle.genreListView"];
                     };
                 };
                 /** @description Unauthorized */
@@ -4326,7 +4807,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.ImportDTO"][];
+                        "application/json": components["schemas"]["models.Import"][];
                     };
                 };
                 /** @description Unauthorized */
@@ -4374,7 +4855,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.ImportDTO"];
+                        "application/json": components["schemas"]["models.Import"];
                     };
                 };
                 /** @description Bad Request */
@@ -4438,7 +4919,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.ImportSourceDTO"][];
+                        "application/json": components["schemas"]["immerle.importSourceView"][];
                     };
                 };
                 /** @description Unauthorized */
@@ -4489,7 +4970,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.ImportDTO"];
+                        "application/json": components["schemas"]["models.Import"];
                     };
                 };
                 /** @description Unauthorized */
@@ -4576,7 +5057,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.ImportItemDTO"];
+                        "application/json": components["schemas"]["models.ImportItem"];
                     };
                 };
                 /** @description Bad Request */
@@ -4653,7 +5134,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.JamDTO"];
+                        "application/json": components["schemas"]["immerle.jamView"];
                     };
                 };
                 /** @description Bad Request */
@@ -4714,9 +5195,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            [key: string]: components["schemas"]["immerle.JamInviteDTO"][];
-                        };
+                        "application/json": components["schemas"]["immerle.jamInviteListView"];
                     };
                 };
                 /** @description Unauthorized */
@@ -4825,7 +5304,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.JamDTO"];
+                        "application/json": components["schemas"]["immerle.jamView"];
                     };
                 };
                 /** @description Unauthorized */
@@ -4882,7 +5361,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.JamDTO"];
+                        "application/json": components["schemas"]["immerle.jamView"];
                     };
                 };
                 /** @description Unauthorized */
@@ -4988,7 +5467,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.JamDTO"];
+                        "application/json": components["schemas"]["immerle.jamView"];
                     };
                 };
                 /** @description Bad Request */
@@ -5218,7 +5697,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.JamDTO"];
+                        "application/json": components["schemas"]["immerle.jamView"];
                     };
                 };
                 /** @description Unauthorized */
@@ -5311,6 +5790,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/library/local": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List my uploaded tracks */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.songListView"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/library/stats": {
         parameters: {
             query?: never;
@@ -5337,7 +5861,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.LibraryStatsDTO"];
+                        "application/json": components["schemas"]["models.LibraryStats"];
                     };
                 };
                 /** @description Unauthorized */
@@ -5353,6 +5877,269 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/library/tracks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete one of my uploaded tracks */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Track id */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description not uploaded by the caller */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Rename one of my uploaded tracks */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Track id */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            /** @description New title */
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never> | components["schemas"]["immerle.trackTitleRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.songView"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description not uploaded by the caller */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/library/tracks/{id}/cover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace the cover of one of my uploaded tracks */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Track id */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            /** @description Cover image */
+            requestBody: {
+                content: {
+                    "application/x-www-form-urlencoded": Record<string, never>;
+                    "multipart/form-data": Record<string, never>;
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.songView"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description not uploaded by the caller */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description not an image */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/library/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload an audio file
+         * @description Ingests one audio file (max 200 MiB) into the catalog, owned by the caller.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            /** @description Audio file */
+            requestBody: {
+                content: {
+                    "application/x-www-form-urlencoded": Record<string, never>;
+                    "multipart/form-data": Record<string, never>;
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.songView"];
+                    };
+                };
+                /** @description missing file or unreadable audio */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description unsupported audio format */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description uploads not configured */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -5385,7 +6172,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.AccountDTO"];
+                        "application/json": components["schemas"]["immerle.accountView"];
                     };
                 };
                 /** @description Unauthorized */
@@ -5437,7 +6224,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.AccountDTO"];
+                        "application/json": components["schemas"]["immerle.accountView"];
                     };
                 };
                 /** @description Bad Request */
@@ -5497,7 +6284,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.ConcertsDTO"];
+                        "application/json": components["schemas"]["immerle.concertListView"];
                     };
                 };
                 /** @description Unauthorized */
@@ -5601,7 +6388,7 @@ export interface paths {
         };
         /**
          * Custom auto-generated playlists
-         * @description Returns the caller's personal auto-generated playlists (top of the month, on repeat, forgotten favorites, random, recommended) that currently have at least one track.
+         * @description Returns the caller's personal auto-generated playlists (top of the month, on repeat, forgotten favorites, random, recommended, made for you) that currently have at least one track, followed by the shared mood playlists when the sonic moods setting is on.
          */
         get: {
             parameters: {
@@ -5618,9 +6405,55 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            [key: string]: components["schemas"]["immerle.playlistView"][];
-                        };
+                        "application/json": components["schemas"]["immerle.playlistListView"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/discover-playlists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Curated playlists for the caller
+         * @description Returns the playlists made by people (not charts) that immerle discover matches to the caller's recent listening, refreshed daily. Empty when the admin turned the feature off.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.playlistListView"];
                     };
                 };
                 /** @description Unauthorized */
@@ -5716,7 +6549,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.LastFmStatusDTO"];
+                        "application/json": components["schemas"]["immerle.lastFmStatusView"];
                     };
                 };
                 /** @description Unauthorized */
@@ -5816,7 +6649,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.LastFmStatusDTO"];
+                        "application/json": components["schemas"]["immerle.lastFmStatusView"];
                     };
                 };
                 /** @description Bad Request */
@@ -6003,7 +6836,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.BandcampStatusDTO"];
+                        "application/json": components["schemas"]["immerle.bandcampStatusView"];
                     };
                 };
                 /** @description Unauthorized */
@@ -6078,7 +6911,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.BandcampCollectionDTO"];
+                        "application/json": components["schemas"]["immerle.bandcampCollectionView"];
                     };
                 };
                 /** @description Bad Request */
@@ -6151,7 +6984,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.BandcampStatusDTO"];
+                        "application/json": components["schemas"]["immerle.bandcampStatusView"];
                     };
                 };
                 /** @description Bad Request */
@@ -6224,7 +7057,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.BandcampJobDTO"];
+                        "application/json": components["schemas"]["immerle.bandcampJobView"];
                     };
                 };
                 /** @description Bad Request */
@@ -6285,7 +7118,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.BandcampJobsDTO"];
+                        "application/json": components["schemas"]["immerle.bandcampJobsView"];
                     };
                 };
                 /** @description Unauthorized */
@@ -6333,9 +7166,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            [key: string]: components["schemas"]["immerle.nowPlayingView"][];
-                        };
+                        "application/json": components["schemas"]["immerle.nowPlayingListView"];
                     };
                 };
                 /** @description Unauthorized */
@@ -6706,9 +7537,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            [key: string]: components["schemas"]["immerle.playlistView"][];
-                        };
+                        "application/json": components["schemas"]["immerle.playlistListView"];
                     };
                 };
                 /** @description Unauthorized */
@@ -6799,7 +7628,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.PublicPlaylistDTO"][];
+                        "application/json": components["schemas"]["immerle.publicPlaylistView"][];
                     };
                 };
                 /** @description Unauthorized */
@@ -7036,7 +7865,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.apiError"];
+                        "application/json": components["schemas"]["immerle.collaboratorView"];
                     };
                 };
                 /** @description Bad Request */
@@ -7077,6 +7906,150 @@ export interface paths {
                 };
                 /** @description Internal Server Error */
                 500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/playlists/{id}/cover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Upload a playlist cover */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Playlist id */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            /** @description Cover image (jpeg/png/gif/webp) */
+            requestBody: {
+                content: {
+                    "application/x-www-form-urlencoded": Record<string, never>;
+                    "multipart/form-data": Record<string, never>;
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.playlistView"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/playlists/{id}/cover/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Generate a playlist cover */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Playlist id */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            /** @description Cover spec (JSON, covergen.Spec) | Background image */
+            requestBody?: {
+                content: {
+                    "application/x-www-form-urlencoded": string | Record<string, never>;
+                    "multipart/form-data": Record<string, never>;
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.playlistView"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -7372,9 +8345,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            [key: string]: unknown;
-                        };
+                        "application/json": components["schemas"]["immerle.channelListView"];
                     };
                 };
             };
@@ -7397,7 +8368,10 @@ export interface paths {
         /** Newest podcast episodes */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description Max episodes (default 20) */
+                    count?: number;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -7410,9 +8384,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            [key: string]: unknown;
-                        };
+                        "application/json": components["schemas"]["immerle.episodeListView"];
                     };
                 };
             };
@@ -7495,8 +8467,8 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Accepted */
-                202: {
+                /** @description OK */
+                200: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -7638,9 +8610,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            [key: string]: unknown;
-                        };
+                        "application/json": components["schemas"]["immerle.stationListView"];
                     };
                 };
                 /** @description Not Found */
@@ -7846,7 +8816,7 @@ export interface paths {
         };
         /**
          * Search the catalog
-         * @description Searches artists, albums, songs, public playlists and radio stations (merging remote-provider results when enabled, plus public Spotify playlists when the spotifySearch setting is on), returned as one list ranked by relevance to the query. `type` scopes the search server-side to just that result type.
+         * @description Searches artists, albums, songs, public playlists and radio stations (merging remote-provider results when enabled, plus public Spotify playlists when the built-in spotify-playlist provider is enabled), returned as one list ranked by relevance to the query. `type` scopes the search server-side to just that result type.
          */
         get: {
             parameters: {
@@ -7922,7 +8892,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.SetupStatusDTO"];
+                        "application/json": components["schemas"]["immerle.setupStatusView"];
                     };
                 };
                 /** @description Internal Server Error */
@@ -7951,7 +8921,7 @@ export interface paths {
             /** @description Initial admin credentials */
             requestBody: {
                 content: {
-                    "application/json": Record<string, never> | components["schemas"]["immerle.SetupInitRequest"];
+                    "application/json": Record<string, never> | components["schemas"]["immerle.setupInitRequest"];
                 };
             };
             responses: {
@@ -7961,7 +8931,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.UserDTO"];
+                        "application/json": components["schemas"]["immerle.setupAdminView"];
                     };
                 };
                 /** @description validation */
@@ -8031,9 +9001,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            [key: string]: components["schemas"]["immerle.shareView"][];
-                        };
+                        "application/json": components["schemas"]["immerle.shareListView"];
                     };
                 };
                 /** @description Unauthorized */
@@ -8083,6 +9051,24 @@ export interface paths {
                 };
                 /** @description Unauthorized */
                 401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description playlist not viewable by the caller */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description unknown item */
+                404: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -8211,9 +9197,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            [key: string]: unknown;
-                        };
+                        "application/json": components["schemas"]["immerle.smartPlaylistListView"];
                     };
                 };
             };
@@ -8230,7 +9214,7 @@ export interface paths {
             /** @description Name + rules */
             requestBody: {
                 content: {
-                    "application/json": Record<string, never> | components["schemas"]["immerle.SmartPlaylistRequestDTO"];
+                    "application/json": Record<string, never> | components["schemas"]["immerle.smartRequest"];
                 };
             };
             responses: {
@@ -8240,7 +9224,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.SmartPlaylistDTO"];
+                        "application/json": components["schemas"]["immerle.smartPlaylistView"];
                     };
                 };
                 /** @description Bad Request */
@@ -8280,7 +9264,7 @@ export interface paths {
             /** @description Rules to preview */
             requestBody: {
                 content: {
-                    "application/json": Record<string, never> | components["schemas"]["immerle.SmartPlaylistRequestDTO"];
+                    "application/json": Record<string, never> | components["schemas"]["immerle.smartRequest"];
                 };
             };
             responses: {
@@ -8290,9 +9274,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            [key: string]: unknown;
-                        };
+                        "application/json": components["schemas"]["immerle.songListView"];
                     };
                 };
             };
@@ -8325,7 +9307,7 @@ export interface paths {
             /** @description Name + rules */
             requestBody: {
                 content: {
-                    "application/json": Record<string, never> | components["schemas"]["immerle.SmartPlaylistRequestDTO"];
+                    "application/json": Record<string, never> | components["schemas"]["immerle.smartRequest"];
                 };
             };
             responses: {
@@ -8335,7 +9317,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.SmartPlaylistDTO"];
+                        "application/json": components["schemas"]["immerle.smartPlaylistView"];
                     };
                 };
                 /** @description Not Found */
@@ -8403,9 +9385,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            [key: string]: unknown;
-                        };
+                        "application/json": components["schemas"]["immerle.songListView"];
                     };
                 };
                 /** @description Not Found */
@@ -8460,9 +9440,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            [key: string]: components["schemas"]["immerle.songView"][];
-                        };
+                        "application/json": components["schemas"]["immerle.songListView"];
                     };
                 };
                 /** @description Bad Request */
@@ -8476,6 +9454,168 @@ export interface paths {
                 };
                 /** @description Unauthorized */
                 401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/songs/autodj": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Auto-DJ order
+         * @description Reorders tracks for smooth transitions from the local audio analysis: close tempos (a half or double tempo counts as close), harmonically compatible keys on the Camelot wheel, small energy jumps. Starts from ids[0] when keepFirst, else from the calmest track. Tracks not analyzed yet follow, in their original order. 404 when Auto-DJ is switched off.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            /** @description Tracks to order */
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never> | components["schemas"]["immerle.autoDJRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.autoDJView"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/songs/radio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sonic radio
+         * @description Tracks that sound like the seeds, from the local audio analysis: the closest analyzed tracks, at most two per artist, with a little randomness so two radios differ. A seed is a track, album or artist id; several seeds blend into one radio (e.g. the last tracks played, to extend a queue). 404 when both the sonic radio and autoplay are switched off; an empty list when none of the seeds is analyzed yet.
+         */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Track, album or artist id (repeatable) */
+                    seed: string[];
+                    /** @description Comma-separated track ids to leave out (e.g. the current queue) */
+                    exclude?: string;
+                    /** @description Number of tracks (default 50, max 200) */
+                    count?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.songListView"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -8815,6 +9955,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/songs/{id}/sonic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Track audio analysis
+         * @description The tempo, key and energy the local audio analysis measured for a track (energy and danceability from 0 to 1). 404 when the analysis is switched off or the track isn't analyzed yet.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Track id */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.songSonicView"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/songs/{id}/star": {
         parameters: {
             query?: never;
@@ -9032,7 +10232,7 @@ export interface paths {
         put?: never;
         /**
          * Open a Spotify playlist
-         * @description Returns the local on-demand mirror of a public Spotify playlist (fetched from Spotify when missing or older than a week). Its tracks resolve lazily at play time like any federated playlist; subscribe to it to keep it in the library, refreshed weekly. 404 when the spotifySearch setting is off.
+         * @description Returns the local on-demand mirror of a public Spotify playlist (fetched from Spotify when missing or older than a week). Its tracks resolve lazily at play time like any federated playlist; subscribe to it to keep it in the library, refreshed weekly. 404 when the built-in spotify-playlist provider is disabled.
          */
         post: {
             parameters: {
@@ -9113,7 +10313,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.ThemeDTO"];
+                        "application/json": components["schemas"]["models.ThemeSettings"];
                     };
                 };
                 /** @description Unauthorized */
@@ -9165,7 +10365,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.ThemeDTO"];
+                        "application/json": components["schemas"]["models.ThemeSettings"];
                     };
                 };
                 /** @description Bad Request */
@@ -9225,7 +10425,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.APITokenDTO"][];
+                        "application/json": components["schemas"]["immerle.apiTokenView"][];
                     };
                 };
                 /** @description Unauthorized */
@@ -9273,7 +10473,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.CreateTokenDTO"];
+                        "application/json": components["schemas"]["immerle.createdTokenView"];
                     };
                 };
                 /** @description Bad Request */
@@ -9401,9 +10601,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            [key: string]: components["schemas"]["immerle.UserSummaryDTO"][];
-                        };
+                        "application/json": components["schemas"]["immerle.userListView"];
                     };
                 };
                 /** @description Unauthorized */
@@ -9463,7 +10661,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.ProfileDTO"];
+                        "application/json": components["schemas"]["immerle.profileView"];
                     };
                 };
                 /** @description Unauthorized */
@@ -9589,7 +10787,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.WrappedDTO"];
+                        "application/json": components["schemas"]["models.Wrapped"];
                     };
                 };
                 /** @description Not Found */
@@ -9624,696 +10822,47 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        "immerle.APITokenDTO": {
+        "immerle.accountView": {
+            displayName: string;
+            email: string;
+            id: string;
+            isAdmin: boolean;
+            /** @description Language is the UI language ("en", "fr"), empty to follow the device. */
+            language: string;
             /**
-             * @description Connected is true if the token was used within the last few minutes.
-             *     Only meaningful for device tokens (IsDevice).
+             * @description ListenBrainzToken is the caller's ListenBrainz API token, empty when
+             *     ListenBrainz scrobbling is off.
              */
-            connected?: boolean;
-            /** @example 2026-06-15T09:00:00Z */
-            createdAt?: string;
-            expiresAt?: string;
-            id?: string;
-            /**
-             * @description IsDevice marks an app login session rather than a manually-created
-             *     personal/CLI token.
-             */
-            isDevice?: boolean;
-            lastUsedAt?: string;
-            /** @example my-cli */
-            name?: string;
-            /** @example gsk_AbC12 */
-            prefix?: string;
+            listenBrainzToken: string;
+            username: string;
         };
-        "immerle.AccountDTO": {
-            /** @example Bob Marley */
+        "immerle.activityEventView": {
+            createdAt: string;
+            /**
+             * @description DisplayName is the author's free-text UI name (empty → client falls back to
+             *     Username).
+             */
             displayName?: string;
-            /** @example bob@example.com */
-            email?: string;
-            id?: string;
-            /** @example false */
-            isAdmin?: boolean;
-            /** @example fr */
-            language?: string;
-            /**
-             * @description ListenBrainzToken is the caller's personal ListenBrainz API token, when
-             *     set (empty means ListenBrainz scrobbling is off).
-             * @example 00000000-0000-0000-0000-000000000000
-             */
-            listenBrainzToken?: string;
-            /** @example bob */
-            username?: string;
+            id: string;
+            item?: components["schemas"]["immerle.activityItemView"];
+            itemId: string;
+            itemType: components["schemas"]["models.ItemType"];
+            /** @description Privacy is "public" or "private". */
+            privacy: string;
+            /** @description Type is "listen", "add", "favorite", etc. */
+            type: string;
+            userId: string;
+            username: string;
         };
-        "immerle.ActivityEventDTO": {
-            /** @example 2026-06-15T09:00:00Z */
-            createdAt?: string;
-            /** @example Bob Marley */
-            displayName?: string;
-            id?: string;
-            item?: components["schemas"]["immerle.ActivityItemDTO"];
-            itemId?: string;
-            /** @example track */
-            itemType?: string;
-            /** @example public */
-            privacy?: string;
-            /** @example listen */
-            type?: string;
-            userId?: string;
-            /** @example bob */
-            username?: string;
-        };
-        "immerle.ActivityItemDTO": {
-            /** @example Discovery */
+        "immerle.activityItemView": {
             album?: string;
             albumId?: string;
-            /** @example Daft Punk */
             artist?: string;
             artistId?: string;
             coverArt?: string;
-            /** @example 320 */
             duration?: number;
-            /** @example One More Time */
-            title?: string;
-            /** @example 2001 */
+            title: string;
             year?: number;
-        };
-        "immerle.BandcampCollectionDTO": {
-            items?: components["schemas"]["immerle.BandcampCollectionItemDTO"][];
-        };
-        "immerle.BandcampCollectionItemDTO": {
-            artUrl?: string;
-            artistName?: string;
-            itemTitle?: string;
-            /** @example album */
-            itemType?: string;
-            jobId?: string;
-            /** @example completed */
-            jobStatus?: string;
-            /** @example 2021-01-01T10:00:00Z */
-            purchased?: string;
-            /** @example 123456789 */
-            saleItemId?: string;
-            /** @example p */
-            saleItemType?: string;
-        };
-        "immerle.BandcampJobDTO": {
-            artistName?: string;
-            attempts?: number;
-            /** @example 2026-07-18T21:42:00Z */
-            createdAt?: string;
-            error?: string;
-            /** @example flac */
-            format?: string;
-            id?: string;
-            itemTitle?: string;
-            /** @example album */
-            itemType?: string;
-            saleItemId?: string;
-            saleItemType?: string;
-            /** @example completed */
-            status?: string;
-            trackIds?: string[];
-            /** @example 2026-07-18T21:43:00Z */
-            updatedAt?: string;
-        };
-        "immerle.BandcampJobsDTO": {
-            jobs?: components["schemas"]["immerle.BandcampJobDTO"][];
-        };
-        "immerle.BandcampStatusDTO": {
-            connected?: boolean;
-            fanId?: string;
-            /** @example 2026-07-18T21:42:00Z */
-            lastSyncedAt?: string;
-            needsReconnect?: boolean;
-        };
-        "immerle.CapabilitiesDTO": {
-            capabilities?: {
-                [key: string]: components["schemas"]["immerle.CapabilityDTO"];
-            };
-            /** @example 1.0.0 */
-            protocolVersion?: string;
-            /** @example immerle */
-            server?: string;
-        };
-        "immerle.CapabilityDTO": {
-            /** @example 1 */
-            version?: number;
-        };
-        "immerle.ChartsSyncDTO": {
-            /** @example 6 */
-            synced?: number;
-        };
-        "immerle.CleanupRunDTO": {
-            /** @example 3 */
-            removed?: number;
-        };
-        "immerle.CleanupStatusDTO": {
-            /** @example true */
-            enabled?: boolean;
-            /** @example 21600 */
-            intervalSeconds?: number;
-            /** @example 2592000 */
-            maxAgeSeconds?: number;
-        };
-        "immerle.ConcertDTO": {
-            /** @example Daft Punk */
-            artistName?: string;
-            /** @example Paris */
-            city?: string;
-            /** @example Daft Punk World Tour */
-            eventName?: string;
-            id?: string;
-            /** @example ticketmaster */
-            source?: string;
-            /** @example 2026-09-12T19:00:00Z */
-            startTime?: string;
-            /** @example https://www.ticketmaster.com/event/... */
-            url?: string;
-            /** @example Accor Arena */
-            venue?: string;
-        };
-        "immerle.ConcertsDTO": {
-            concerts?: components["schemas"]["immerle.ConcertDTO"][];
-        };
-        "immerle.ConcertsStatusDTO": {
-            /**
-             * @description Country is an ISO 3166-1 alpha-2 code (e.g. "FR"), picked from a fixed
-             *     dropdown in the admin UI — not a secret, returned as-is.
-             * @example FR
-             */
-            country?: string;
-            /** @example false */
-            enabled?: boolean;
-            /** @example false */
-            skiddleConfigured?: boolean;
-            /** @example false */
-            ticketmasterConfigured?: boolean;
-        };
-        "immerle.CreateTokenDTO": {
-            id?: string;
-            /** @example my-cli */
-            name?: string;
-            /** @example gsk_AbC12 */
-            prefix?: string;
-            /** @example gsk_AbC12...full-secret */
-            token?: string;
-        };
-        "immerle.DeviceDTO": {
-            /** @description Connected is true if the device was seen within the last few minutes. */
-            connected?: boolean;
-            createdAt?: string;
-            expiresAt?: string;
-            id?: string;
-            lastIp?: string;
-            lastSeen?: string;
-            /** @example Pixel 8 */
-            name?: string;
-            userAgent?: string;
-        };
-        "immerle.FederationInstancesDTO": {
-            instances?: components["schemas"]["immerle.InstanceSummaryDTO"][];
-        };
-        "immerle.FederationSubscriptionsDTO": {
-            subscriptions?: components["schemas"]["immerle.InstanceSummaryDTO"][];
-        };
-        "immerle.FederationUpdateDTO": {
-            /** @example My living-room immerle */
-            name?: string;
-            /** @example my-node */
-            sqid?: string;
-        };
-        "immerle.ImportDTO": {
-            /** @example 2 */
-            doubtful?: number;
-            error?: string;
-            /** @example 0 */
-            failed?: number;
-            id?: string;
-            items?: components["schemas"]["immerle.ImportItemDTO"][];
-            /** @example 38 */
-            matched?: number;
-            /** @example 2 */
-            missing?: number;
-            playlistId?: string;
-            /** @example spotify */
-            source?: string;
-            sourcePlaylistName?: string;
-            sourceRef?: string;
-            /** @example completed */
-            status?: string;
-            /** @example 42 */
-            total?: number;
-        };
-        "immerle.ImportItemDTO": {
-            candidateCoverArt?: string;
-            /**
-             * @description CandidateTrackID / CandidateCoverArt let a client preview a doubtful item:
-             *     play the candidate (stream accepts the remote track id) and show its cover.
-             */
-            candidateTrackId?: string;
-            /** @example 0.62 */
-            confidence?: number;
-            id?: string;
-            matchedTrackId?: string;
-            note?: string;
-            position?: number;
-            resolvedArtist?: string;
-            resolvedTitle?: string;
-            sourceAlbum?: string;
-            /** @example Daft Punk */
-            sourceArtist?: string;
-            /** @example Da Funk */
-            sourceTitle?: string;
-            /** @example matched */
-            status?: string;
-        };
-        "immerle.ImportSourceDTO": {
-            /** @example true */
-            configured?: boolean;
-            /** @example spotify */
-            name?: string;
-        };
-        "immerle.InstanceSummaryDTO": {
-            /** @example 3f1c2d4e-5a6b-7c8d-9e0f-1a2b3c4d5e6f */
-            id?: string;
-            lastSeenAt?: string;
-            /** @example A friend's immerle */
-            name?: string;
-            /** @example eu */
-            region?: string;
-            /** @example other-node */
-            sqid?: string;
-        };
-        "immerle.JamDTO": {
-            participants?: components["schemas"]["immerle.JamParticipantDTO"][];
-            session?: components["schemas"]["immerle.JamSessionDTO"];
-        };
-        "immerle.JamInviteDTO": {
-            /** @example 2026-06-15T09:00:00Z */
-            createdAt?: string;
-            id?: string;
-            inviteeId?: string;
-            /** @example Bob Marley */
-            inviterDisplayName?: string;
-            inviterId?: string;
-            /** @example bob */
-            inviterUsername?: string;
-            sessionId?: string;
-            /** @example Friday Night */
-            sessionName?: string;
-        };
-        "immerle.JamParticipantDTO": {
-            /** @example 2026-06-15T09:00:00Z */
-            joinedAt?: string;
-            sessionId?: string;
-            userId?: string;
-            /** @example bob */
-            username?: string;
-        };
-        "immerle.JamSessionDTO": {
-            currentTrackId?: string;
-            hostId?: string;
-            id?: string;
-            /** @example Friday Night */
-            name?: string;
-            /** @example 42000 */
-            position?: number;
-            /** @example playing */
-            state?: string;
-            trackIds?: string[];
-        };
-        "immerle.LastFmAdminDTO": {
-            /** @example false */
-            configured?: boolean;
-            /** @example false */
-            enabled?: boolean;
-        };
-        "immerle.LastFmStatusDTO": {
-            connected?: boolean;
-            /** @example bob */
-            username?: string;
-        };
-        "immerle.LibraryStatsDTO": {
-            /** @example 128 */
-            albums?: number;
-            /** @example 42 */
-            artists?: number;
-            /** @example 432000 */
-            totalDuration?: number;
-            /** @example 9663676416 */
-            totalSize?: number;
-            /** @example 1560 */
-            tracks?: number;
-            /** @example 2026-06-17T09:00:00Z */
-            updatedAt?: string;
-        };
-        "immerle.LoginDTO": {
-            device?: components["schemas"]["immerle.DeviceDTO"];
-            /** @example eyJhbGciOiJIUzI1Ni... */
-            token?: string;
-        };
-        "immerle.OkResponse": {
-            /** @example true */
-            ok?: boolean;
-        };
-        "immerle.ProfileDTO": {
-            activity?: components["schemas"]["immerle.ActivityEventDTO"][];
-            hallOfFame?: components["schemas"]["immerle.ProfileHallOfFameDTO"];
-            /** @example false */
-            isSelf?: boolean;
-            playlists?: components["schemas"]["immerle.ProfilePlaylistDTO"][];
-            stats?: components["schemas"]["immerle.ProfileStatsDTO"];
-            user?: {
-                /** @example Bob Marley */
-                displayName?: string;
-                id?: string;
-                /** @example false */
-                isAdmin?: boolean;
-                /** @example bob */
-                username?: string;
-            };
-        };
-        "immerle.ProfileHallOfFameDTO": {
-            top?: components["schemas"]["immerle.songView"][];
-            /** @example 12 */
-            total?: number;
-        };
-        "immerle.ProfilePlaylistDTO": {
-            comment?: string;
-            coverArt?: string;
-            coverArts?: string[];
-            /** @example 5400 */
-            duration?: number;
-            id?: string;
-            /** @example Summer vibes */
-            name?: string;
-            /** @example 24 */
-            songCount?: number;
-        };
-        "immerle.ProfileStatsDTO": {
-            /** @example 432000 */
-            listenSeconds?: number;
-            /** @example 5 */
-            playlists?: number;
-            /** @example 1234 */
-            plays?: number;
-        };
-        "immerle.ProviderDTO": {
-            /** @example true */
-            active?: boolean;
-            /** @example false */
-            builtin?: boolean;
-            /** @example {"headers":{"Authorization":"Bearer x"}} */
-            config?: string;
-            /** @example true */
-            deletable?: boolean;
-            /** @example true */
-            enabled?: boolean;
-            /** @example https://my-service.internal */
-            endpoint?: string;
-            /** @example http */
-            kind?: string;
-            /** @example manual */
-            name?: string;
-            /** @example 3 */
-            sortOrder?: number;
-            /**
-             * @description Version is the remote's live protocol version (HTTP providers), null when
-             *     unknown or for built-ins.
-             * @example 1
-             */
-            version?: number;
-        };
-        "immerle.ProviderLogDTO": {
-            /** @example download */
-            action?: string;
-            /** @example 2026-06-18T20:00:00Z */
-            createdAt?: string;
-            id?: string;
-            /** @example error */
-            level?: string;
-            /** @example unexpected status 404 */
-            message?: string;
-            /** @example free-music-archive */
-            provider?: string;
-        };
-        "immerle.PublicPlaylistDTO": {
-            /**
-             * @description AutoPlaylistKind identifies a server-generated playlist's stable kind —
-             *     "Tendances de la semaine" (autoplaylists.AutoPlaylistKinds) or a kworb
-             *     chart (charts.SourceInstanceID) — for clients to render a translated
-             *     label instead of the (French-only) stored Name. Empty for every other
-             *     public playlist.
-             */
-            autoPlaylistKind?: string;
-            comment?: string;
-            coverArt?: string;
-            coverArts?: string[];
-            duration?: number;
-            id?: string;
-            /** @example Editorial Picks */
-            name?: string;
-            /** @example alice */
-            owner?: string;
-            songCount?: number;
-            subscribed?: boolean;
-        };
-        "immerle.RuntimeSettingsDTO": {
-            auth?: {
-                /** @example 2592000 */
-                deviceTokenTtlSeconds?: number;
-            };
-            cleanup?: {
-                /** @example true */
-                enabled?: boolean;
-                /** @example 21600 */
-                intervalSeconds?: number;
-                /** @example 2592000 */
-                maxAgeSeconds?: number;
-            };
-            federation?: {
-                exportScrobbles?: boolean;
-                /**
-                 * @description InstanceID is the hub-assigned fixed UUID (read-only). Sqid is the
-                 *     editable handle. PrivateKey is never returned (redacted server-side).
-                 * @example 3f1c2d4e-5a6b-7c8d-9e0f-1a2b3c4d5e6f
-                 */
-                instanceId?: string;
-                /** @example My living-room immerle */
-                instanceName?: string;
-                /** @example my-node */
-                sqid?: string;
-                syncPlaylists?: boolean;
-                /**
-                 * @description Federation is active whenever linked (instanceId set); no enable flag.
-                 * @example 6f1c2b8e-1f0a-4f9b-9c3a-1e2d3c4b5a6f
-                 */
-                userId?: string;
-            };
-            ldap?: {
-                /** @example uid=%s,ou=people,dc=example,dc=com */
-                bindDnTemplate?: string;
-                /** @example false */
-                enabled?: boolean;
-                /** @example ldaps://ldap.example.com:636 */
-                url?: string;
-            };
-            logs?: {
-                /** @example 30 */
-                retentionDays?: number;
-            };
-            providers?: {
-                /** @example true */
-                autoDownloadOnPlay?: boolean;
-                /** @example 3 */
-                searchTimeoutSeconds?: number;
-            };
-            scan?: {
-                /** @example 3600 */
-                intervalSeconds?: number;
-                /** @example true */
-                watch?: boolean;
-            };
-            server?: {
-                /**
-                 * @example [
-                 *       "*"
-                 *     ]
-                 */
-                corsAllowedOrigins?: string[];
-            };
-            spotifySearch?: {
-                /** @example false */
-                enabled?: boolean;
-            };
-            transcode?: {
-                /** @example ffmpeg */
-                ffmpegPath?: string;
-                /** @example ffprobe */
-                ffprobePath?: string;
-                profiles?: {
-                    /** @example 192 */
-                    bitRate?: number;
-                    ffmpegArgs?: string;
-                    /** @example mp3 */
-                    format?: string;
-                    /** @example mp3 */
-                    name?: string;
-                }[];
-            };
-        };
-        "immerle.SettingsDTO": {
-            pendingRestart?: string[];
-            /** @example false */
-            restartRequired?: boolean;
-            settings?: components["schemas"]["immerle.RuntimeSettingsDTO"];
-        };
-        "immerle.SetupInitRequest": {
-            /**
-             * @description DisplayName is an optional free-text name shown in the UI (falls back to
-             *     the username when empty).
-             * @example Kilian Smiti
-             */
-            displayName?: string;
-            /** @example me@example.com */
-            email?: string;
-            /** @example a-strong-password */
-            password?: string;
-            /**
-             * @description SetupToken is required only when the server was started with
-             *     auth.require_setup_token=true.
-             */
-            setupToken?: string;
-            /** @example kilian */
-            username?: string;
-        };
-        "immerle.SetupStatusDTO": {
-            /** @example false */
-            initialized?: boolean;
-            /** @example true */
-            needsSetup?: boolean;
-            /** @example false */
-            setupTokenRequired?: boolean;
-            /** @example 0 */
-            userCount?: number;
-        };
-        "immerle.SmartConditionDTO": {
-            /** @example genre */
-            field?: string;
-            /** @example is */
-            op?: string;
-            /** @example House */
-            value?: string;
-        };
-        "immerle.SmartPlaylistDTO": {
-            id?: string;
-            /** @example Heavy rotation */
-            name?: string;
-            rules?: components["schemas"]["immerle.SmartRulesDTO"];
-        };
-        "immerle.SmartPlaylistRequestDTO": {
-            /** @example Heavy rotation */
-            name?: string;
-            rules?: components["schemas"]["immerle.SmartRulesDTO"];
-        };
-        "immerle.SmartRulesDTO": {
-            conditions?: components["schemas"]["immerle.SmartConditionDTO"][];
-            /** @example 100 */
-            limit?: number;
-            /** @example all */
-            match?: string;
-            /** @example desc */
-            order?: string;
-            /** @example playCount */
-            sort?: string;
-        };
-        "immerle.SubscribeRequestDTO": {
-            /** @example 3f1c2d4e-5a6b-7c8d-9e0f-1a2b3c4d5e6f */
-            instanceId?: string;
-            /** @example other-node */
-            sqid?: string;
-        };
-        "immerle.ThemeDTO": {
-            /** @example #3b82f6 */
-            accentColor?: string;
-        };
-        "immerle.TrackDTO": {
-            /** @example Discovery */
-            album?: string;
-            albumId?: string;
-            /** @example Daft Punk */
-            artist?: string;
-            artistId?: string;
-            /** @example audio/flac */
-            contentType?: string;
-            coverArt?: string;
-            /** @example 320 */
-            duration?: number;
-            /** @example House */
-            genre?: string;
-            id?: string;
-            /** @example 8123456 */
-            size?: number;
-            /** @example flac */
-            suffix?: string;
-            /** @example One More Time */
-            title?: string;
-            /** @example 1 */
-            track?: number;
-            /** @example 2001 */
-            year?: number;
-        };
-        "immerle.TrackListDTO": {
-            /** @example 50 */
-            limit?: number;
-            /** @example 0 */
-            offset?: number;
-            /** @example 1560 */
-            total?: number;
-            tracks?: components["schemas"]["immerle.TrackDTO"][];
-        };
-        "immerle.UserDTO": {
-            /** @example Kilian Smiti */
-            displayName?: string;
-            id?: string;
-            /** @example true */
-            isAdmin?: boolean;
-            /** @example kilian */
-            username?: string;
-        };
-        "immerle.UserSummaryDTO": {
-            /** @example Bob Marley */
-            displayName?: string;
-            id?: string;
-            /** @example bob */
-            username?: string;
-        };
-        "immerle.WrappedCountDTO": {
-            /** @example Daft Punk */
-            name?: string;
-            /** @example 120 */
-            plays?: number;
-        };
-        "immerle.WrappedDTO": {
-            byMonth?: number[];
-            topArtists?: components["schemas"]["immerle.WrappedCountDTO"][];
-            topGenres?: components["schemas"]["immerle.WrappedCountDTO"][];
-            topTracks?: components["schemas"]["immerle.WrappedTrackDTO"][];
-            /** @example 1234 */
-            totalPlays?: number;
-            /** @example 987654 */
-            totalSeconds?: number;
-            /** @example 2025 */
-            year?: number;
-        };
-        "immerle.WrappedTrackDTO": {
-            /** @example Daft Punk */
-            artist?: string;
-            id?: string;
-            /** @example 42 */
-            plays?: number;
-            /** @example One More Time */
-            title?: string;
         };
         "immerle.addCollaboratorBody": {
             username?: string;
@@ -10325,6 +10874,9 @@ export interface components {
             password?: string;
             username?: string;
         };
+        "immerle.adminUserListView": {
+            users: components["schemas"]["immerle.adminUserView"][];
+        };
         "immerle.adminUserUpdateRequest": {
             admin?: boolean;
             displayName?: string;
@@ -10333,42 +10885,100 @@ export interface components {
             scrobblingEnabled?: boolean;
         };
         "immerle.adminUserView": {
-            admin?: boolean;
+            admin: boolean;
             displayName?: string;
             email?: string;
-            id?: string;
-            scrobblingEnabled?: boolean;
-            username?: string;
+            id: string;
+            scrobblingEnabled: boolean;
+            username: string;
+        };
+        "immerle.albumListView": {
+            albums: components["schemas"]["immerle.albumView"][];
         };
         "immerle.albumView": {
-            artist?: string;
-            artistId?: string;
+            artist: string;
+            artistId: string;
             coverArt?: string;
-            duration?: number;
+            duration: number;
             genre?: string;
-            id?: string;
-            name?: string;
-            songCount?: number;
+            id: string;
+            name: string;
+            songCount: number;
             starred?: string;
             tracks?: components["schemas"]["immerle.songView"][];
             year?: number;
         };
         "immerle.apiError": {
-            code?: string;
+            code: string;
             fields?: components["schemas"]["immerle.fieldError"][];
-            message?: string;
+            message: string;
             /** @description i18n interpolation values; always present ({} when none) */
-            params?: {
+            params: {
                 [key: string]: unknown;
             };
         };
+        "immerle.apiTokenView": {
+            /** @description Connected is true if the token was used within the last few minutes. */
+            connected: boolean;
+            createdAt: string;
+            expiresAt?: string;
+            id: string;
+            /** @description IsDevice marks an app login session rather than a personal/CLI token. */
+            isDevice: boolean;
+            lastUsedAt?: string;
+            name: string;
+            prefix: string;
+        };
+        "immerle.artistListView": {
+            artists: components["schemas"]["immerle.artistView"][];
+        };
         "immerle.artistView": {
-            albumCount?: number;
+            albumCount: number;
             albums?: components["schemas"]["immerle.albumView"][];
             coverArt?: string;
-            id?: string;
-            name?: string;
+            id: string;
+            name: string;
             starred?: string;
+        };
+        "immerle.autoDJRequest": {
+            /**
+             * @description IDs are the track ids to order (a playlist, or the queue from the
+             *     current track on). Duplicates are kept.
+             */
+            ids?: string[];
+            /**
+             * @description KeepFirst pins ids[0], e.g. the track playing now.
+             * @example true
+             */
+            keepFirst?: boolean;
+        };
+        "immerle.autoDJView": {
+            ids: string[];
+        };
+        "immerle.bandcampCollectionItemView": {
+            artUrl?: string;
+            artistName: string;
+            itemTitle: string;
+            /**
+             * @example album
+             * @enum {string}
+             */
+            itemType: "album" | "track";
+            jobId?: string;
+            /**
+             * @example completed
+             * @enum {string}
+             */
+            jobStatus?: "queued" | "running" | "completed" | "failed";
+            /** @example 2021-01-01T10:00:00Z */
+            purchased: string;
+            /** @example 123456789 */
+            saleItemId: string;
+            /** @example p */
+            saleItemType: string;
+        };
+        "immerle.bandcampCollectionView": {
+            items?: components["schemas"]["immerle.bandcampCollectionItemView"][];
         };
         "immerle.bandcampConnectRequest": {
             cookie?: string;
@@ -10378,18 +10988,98 @@ export interface components {
             itemTitle?: string;
             itemType?: string;
         };
+        "immerle.bandcampJobView": {
+            artistName: string;
+            attempts: number;
+            /** @example 2026-07-18T21:42:00Z */
+            createdAt: string;
+            error?: string;
+            /** @example flac */
+            format?: string;
+            id: string;
+            itemTitle: string;
+            /**
+             * @example album
+             * @enum {string}
+             */
+            itemType: "album" | "track";
+            saleItemId: string;
+            saleItemType: string;
+            /**
+             * @example completed
+             * @enum {string}
+             */
+            status: "queued" | "running" | "completed" | "failed";
+            trackIds?: string[];
+            /** @example 2026-07-18T21:43:00Z */
+            updatedAt: string;
+        };
+        "immerle.bandcampJobsView": {
+            jobs?: components["schemas"]["immerle.bandcampJobView"][];
+        };
+        "immerle.bandcampStatusView": {
+            connected: boolean;
+            fanId?: string;
+            /** @example 2026-07-18T21:42:00Z */
+            lastSyncedAt?: string;
+            needsReconnect?: boolean;
+        };
+        "immerle.capabilitiesView": {
+            capabilities: {
+                [key: string]: components["schemas"]["immerle.capabilityView"];
+            };
+            protocolVersion: string;
+            server: string;
+        };
+        "immerle.capabilityView": {
+            actions?: string[];
+            /** @description Admin marks a feature with admin-only controls. */
+            admin?: boolean;
+            auth?: string;
+            /**
+             * @description Enabled is the live on/off state of an admin-togglable feature (or of a
+             *     configured integration); absent for the always-on ones.
+             */
+            enabled?: boolean;
+            fields?: string[];
+            groups?: string[];
+            kinds?: string[];
+            /** @description Needed (setup) is true until the first administrator is provisioned. */
+            needed?: boolean;
+            privacy?: string[];
+            properties?: string[];
+            selfEditable?: string[];
+            sources?: string[];
+            subscribe?: boolean;
+            transports?: string[];
+            version: number;
+        };
+        "immerle.channelListView": {
+            channels: components["schemas"]["immerle.channelView"][];
+        };
         "immerle.channelView": {
-            description?: string;
+            description: string;
             episodes?: components["schemas"]["immerle.episodeView"][];
             error?: string;
-            id?: string;
-            imageUrl?: string;
-            status?: string;
-            title?: string;
-            url?: string;
+            id: string;
+            imageUrl: string;
+            status: string;
+            title: string;
+            url: string;
+        };
+        "immerle.cleanupRunView": {
+            removed: number;
+        };
+        "immerle.cleanupStatusView": {
+            enabled: boolean;
+            intervalSeconds: number;
+            maxAgeSeconds: number;
         };
         "immerle.cleanupUpdateRequest": {
             enabled?: boolean;
+        };
+        "immerle.collaboratorView": {
+            collaborator: string;
         };
         /**
          * @description PendingCommand is a spectator's remote-control command for the active
@@ -10405,7 +11095,24 @@ export interface components {
             toIndex?: number;
             trackId?: string;
             trackIds?: string[];
-            type?: string;
+            type: string;
+        };
+        "immerle.concertListView": {
+            concerts: components["schemas"]["models.Concert"][];
+        };
+        "immerle.concertsStatusView": {
+            /**
+             * @description Country is an ISO 3166-1 alpha-2 code (e.g. "FR"), picked from a fixed
+             *     dropdown in the admin UI — not a secret, returned as-is.
+             * @example FR
+             */
+            country: string;
+            /** @example false */
+            enabled: boolean;
+            /** @example false */
+            skiddleConfigured: boolean;
+            /** @example false */
+            ticketmasterConfigured: boolean;
         };
         "immerle.concertsUpdateRequest": {
             /**
@@ -10436,36 +11143,68 @@ export interface components {
             expiresAt?: string;
             name?: string;
         };
+        "immerle.createdTokenView": {
+            id: string;
+            name: string;
+            prefix: string;
+            token: string;
+        };
+        "immerle.deviceView": {
+            /** @description Connected is true if the device was seen within the last few minutes. */
+            connected: boolean;
+            createdAt: string;
+            expiresAt?: string;
+            id: string;
+            lastIp: string;
+            lastSeen?: string;
+            name: string;
+            userAgent: string;
+        };
+        "immerle.episodeListView": {
+            episodes: components["schemas"]["immerle.episodeView"][];
+        };
         "immerle.episodeView": {
-            channelId?: string;
-            contentType?: string;
-            description?: string;
-            duration?: number;
-            id?: string;
-            publishDate?: string;
-            size?: number;
-            status?: string;
+            channelId: string;
+            contentType: string;
+            description: string;
+            duration: number;
+            id: string;
+            publishDate: string;
+            size: number;
+            status: string;
             /** @description Streamable is true once the episode audio has been downloaded. */
-            streamable?: boolean;
-            suffix?: string;
-            title?: string;
+            streamable: boolean;
+            suffix: string;
+            title: string;
         };
         "immerle.errorResponse": {
-            error?: components["schemas"]["immerle.apiError"];
+            error: components["schemas"]["immerle.apiError"];
         };
         "immerle.favoritesView": {
-            albums?: components["schemas"]["immerle.albumView"][];
-            artists?: components["schemas"]["immerle.artistView"][];
-            songs?: components["schemas"]["immerle.songView"][];
+            albums: components["schemas"]["immerle.albumView"][];
+            artists: components["schemas"]["immerle.artistView"][];
+            songs: components["schemas"]["immerle.songView"][];
+        };
+        "immerle.featureStatusView": {
+            enabled: boolean;
+        };
+        "immerle.federationUpdateRequest": {
+            /** @example My living-room immerle */
+            name?: string;
+            /** @example my-node */
+            sqid?: string;
         };
         "immerle.fieldError": {
-            field?: string;
-            message?: string;
+            field: string;
+            message: string;
+        };
+        "immerle.genreListView": {
+            genres: components["schemas"]["immerle.genreView"][];
         };
         "immerle.genreView": {
-            albumCount?: number;
-            name?: string;
-            songCount?: number;
+            albumCount: number;
+            name: string;
+            songCount: number;
         };
         "immerle.hallOfFameAddRequest": {
             id?: string;
@@ -10477,24 +11216,61 @@ export interface components {
             ids?: string[];
         };
         "immerle.hallOfFameView": {
-            changedAt?: string;
-            createdAt?: string;
-            tracks?: components["schemas"]["immerle.songView"][];
+            changedAt: string;
+            createdAt: string;
+            tracks: components["schemas"]["immerle.songView"][];
+        };
+        "immerle.importSourceView": {
+            configured: boolean;
+            name: string;
+        };
+        "immerle.instanceListView": {
+            instances: components["schemas"]["immerle.instanceView"][];
+        };
+        "immerle.instanceView": {
+            id: string;
+            lastSeenAt?: string;
+            name: string;
+            region: string;
+            sqid: string;
+        };
+        "immerle.jamInviteListView": {
+            invites: components["schemas"]["models.JamInvite"][];
         };
         "immerle.jamInviteRequest": {
             username?: string;
+        };
+        "immerle.jamView": {
+            participants: components["schemas"]["models.JamParticipant"][];
+            session: components["schemas"]["models.JamSession"];
+        };
+        "immerle.lastFmAdminView": {
+            /** @example false */
+            configured: boolean;
+            /** @example false */
+            enabled: boolean;
         };
         "immerle.lastFmConnectFinishRequest": {
             token?: string;
         };
         "immerle.lastFmConnectStartResponse": {
-            authUrl?: string;
-            token?: string;
+            authUrl: string;
+            token: string;
+        };
+        "immerle.lastFmStatusView": {
+            connected: boolean;
+            /** @example bob */
+            username?: string;
         };
         "immerle.lastFmUpdateRequest": {
             apiKey?: string;
             apiSecret?: string;
             enabled?: boolean;
+        };
+        "immerle.loginDeviceView": {
+            expiresAt?: string;
+            id: string;
+            name: string;
         };
         "immerle.loginRequest": {
             /** @description Device is an optional human label for the session (defaults to the username). */
@@ -10505,22 +11281,32 @@ export interface components {
             token?: string;
             username?: string;
         };
+        "immerle.loginView": {
+            device: components["schemas"]["immerle.loginDeviceView"];
+            token: string;
+        };
         "immerle.lyricLine": {
             startMs?: number;
-            text?: string;
+            text: string;
         };
         "immerle.lyricsView": {
-            lines?: components["schemas"]["immerle.lyricLine"][];
-            synced?: boolean;
+            lines: components["schemas"]["immerle.lyricLine"][];
+            synced: boolean;
+        };
+        "immerle.nowPlayingListView": {
+            nowPlaying: components["schemas"]["immerle.nowPlayingView"][];
         };
         "immerle.nowPlayingView": {
-            minutesAgo?: number;
-            song?: components["schemas"]["immerle.songView"];
-            username?: string;
+            minutesAgo: number;
+            song: components["schemas"]["immerle.songView"];
+            username: string;
+        };
+        "immerle.okView": {
+            ok: boolean;
         };
         "immerle.participantView": {
-            name?: string;
-            role?: string;
+            name: string;
+            role: string;
         };
         "immerle.passwordRequest": {
             password?: string;
@@ -10587,20 +11373,20 @@ export interface components {
             changedBy?: string;
             commandSeq?: number;
             current?: string;
-            entries?: components["schemas"]["immerle.songView"][];
+            entries: components["schemas"]["immerle.songView"][];
             pendingCommand?: components["schemas"]["immerle.commandView"];
             /**
              * @description Playing reports whether Current was playing (vs paused) as of
              *     ChangedAt — see playQueueRequest.Playing.
              */
-            playing?: boolean;
-            position?: number;
+            playing: boolean;
+            position: number;
             repeat?: string;
             /**
              * @description Shuffle/Repeat mirror the saving device's transport mode, so any device
              *     that mirrors or takes over this queue shows/resumes the same mode.
              */
-            shuffle?: boolean;
+            shuffle: boolean;
             /**
              * @description TargetDeviceID, when set, is the sole device that should be actively
              *     playing this queue — every other device should pause. Empty means
@@ -10612,16 +11398,19 @@ export interface components {
              *     it isn't, nobody is playing: a spectator resumes locally instead of
              *     sending a command that would never be applied.
              */
-            targetOnline?: boolean;
+            targetOnline: boolean;
         };
         "immerle.playbackTargetView": {
-            id?: string;
+            id: string;
             lastUsedAt?: string;
-            name?: string;
+            name: string;
         };
         "immerle.playlistCreateRequest": {
             ids?: string[];
             name?: string;
+        };
+        "immerle.playlistListView": {
+            playlists: components["schemas"]["immerle.playlistView"][];
         };
         "immerle.playlistTracksRequest": {
             ids?: string[];
@@ -10643,34 +11432,43 @@ export interface components {
              *     (user-created, genre/decade, hub-imported).
              */
             autoPlaylistKind?: string;
-            changedAt?: string;
-            collaborative?: boolean;
+            changedAt: string;
+            collaborative: boolean;
             comment?: string;
             coverArt?: string;
             coverArts?: string[];
-            createdAt?: string;
-            duration?: number;
+            createdAt: string;
+            duration: number;
             /**
              * @description Federated marks a read-only playlist synced from the hub: `owner` is
              *     attribution only, not real ownership — clients must offer
              *     subscribe/unsubscribe, not edit/delete/cover.
              */
-            federated?: boolean;
-            id?: string;
-            name?: string;
-            owner?: string;
-            public?: boolean;
-            songCount?: number;
+            federated: boolean;
+            id: string;
+            name: string;
+            owner: string;
+            public: boolean;
+            songCount: number;
             /**
              * @description Subscribed reports whether the caller has favorited this playlist.
              *     Only set on the single-playlist resource (handleGetPlaylist), false
              *     elsewhere.
              */
-            subscribed?: boolean;
+            subscribed: boolean;
             tracks?: components["schemas"]["immerle.songView"][];
+        };
+        "immerle.podcastConfigFieldView": {
+            key: string;
+            label: string;
+            required: boolean;
+            secret: boolean;
         };
         "immerle.podcastCreateRequest": {
             url?: string;
+        };
+        "immerle.podcastProviderListView": {
+            providers: components["schemas"]["immerle.podcastProviderView"][];
         };
         "immerle.podcastProviderRequest": {
             config?: {
@@ -10678,14 +11476,112 @@ export interface components {
             };
             enabled?: boolean;
         };
+        "immerle.podcastProviderView": {
+            config: {
+                [key: string]: string;
+            };
+            configured: boolean;
+            displayName: string;
+            enabled: boolean;
+            fields: components["schemas"]["immerle.podcastConfigFieldView"][];
+            name: string;
+        };
+        "immerle.podcastSearchListView": {
+            results: components["schemas"]["immerle.podcastSearchResultView"][];
+        };
+        "immerle.podcastSearchResultView": {
+            author: string;
+            feedUrl: string;
+            image: string;
+            source: string;
+            title: string;
+        };
+        /** @description HallOfFame is the top 3 of the user's Hall of Fame, absent when empty. */
+        "immerle.profileHallOfFameView": {
+            top: components["schemas"]["immerle.songView"][];
+            total: number;
+        };
+        "immerle.profilePlaylistView": {
+            comment: string;
+            coverArt: string;
+            coverArts?: string[];
+            duration: number;
+            id: string;
+            name: string;
+            songCount: number;
+        };
+        "immerle.profileStatsView": {
+            listenSeconds: number;
+            playlists: number;
+            plays: number;
+        };
+        "immerle.profileUserView": {
+            displayName: string;
+            id: string;
+            isAdmin: boolean;
+            username: string;
+        };
+        "immerle.profileView": {
+            activity: components["schemas"]["immerle.activityEventView"][];
+            hallOfFame?: components["schemas"]["immerle.profileHallOfFameView"];
+            isSelf: boolean;
+            playlists: components["schemas"]["immerle.profilePlaylistView"][];
+            stats: components["schemas"]["immerle.profileStatsView"];
+            user: components["schemas"]["immerle.profileUserView"];
+        };
+        "immerle.providerCapabilityView": {
+            enabled: boolean;
+            /** @description Key is one of trackSearch, artists, playlists, playlistSearch. */
+            key: string;
+        };
+        "immerle.providerView": {
+            active: boolean;
+            builtin: boolean;
+            /**
+             * @description Capabilities lists what the provider declares, each with whether the
+             *     admin left it on. Empty when the provider can't be reached.
+             */
+            capabilities: components["schemas"]["immerle.providerCapabilityView"][];
+            config: string;
+            createdAt: string;
+            deletable: boolean;
+            enabled: boolean;
+            endpoint: string;
+            kind: string;
+            name: string;
+            sortOrder: number;
+            updatedAt: string;
+            /**
+             * @description Version is the remote's live protocol version (HTTP providers), absent
+             *     when unknown and for built-ins.
+             */
+            version?: number;
+        };
+        "immerle.publicPlaylistView": {
+            /**
+             * @description AutoPlaylistKind identifies a server-generated playlist's stable kind
+             *     (see playlistView.AutoPlaylistKind). Empty for every other playlist.
+             */
+            autoPlaylistKind: string;
+            comment: string;
+            coverArt: string;
+            coverArts?: string[];
+            duration: number;
+            id: string;
+            name: string;
+            owner: string;
+            songCount: number;
+            /** @description Subscribed reports whether the caller already subscribes to it. */
+            subscribed: boolean;
+        };
         "immerle.queueEntryRequest": {
-            album?: string;
-            artist?: string;
-            coverArt?: string;
-            duration?: number;
-            id?: string;
-            remote?: boolean;
-            title?: string;
+            album: string;
+            artist: string;
+            coverArt: string;
+            duration: number;
+            id: string;
+            remote: boolean;
+            title: string;
         };
         "immerle.radioRequest": {
             /** @description CoverURL is the station logo source URL (fetched + cached server-side). */
@@ -10706,6 +11602,11 @@ export interface components {
         "immerle.resolveItemRequest": {
             query?: string;
         };
+        "immerle.scanStatusView": {
+            /** @description Count is the number of tracks indexed so far (it grows during a scan). */
+            count: number;
+            scanning: boolean;
+        };
         "immerle.scrobbleRequest": {
             ids?: string[];
             playedAt?: number;
@@ -10719,10 +11620,10 @@ export interface components {
             song?: components["schemas"]["immerle.songView"];
             spotifyPlaylist?: components["schemas"]["immerle.spotifyPlaylistView"];
             /** @description artist|album|song|playlist|radio|spotifyPlaylist */
-            type?: string;
+            type: string;
         };
         "immerle.searchView": {
-            results?: components["schemas"]["immerle.searchHitView"][];
+            results: components["schemas"]["immerle.searchHitView"][];
         };
         "immerle.setEnabledRequest": {
             enabled?: boolean;
@@ -10734,36 +11635,200 @@ export interface components {
              */
             deviceId?: string;
         };
+        "immerle.settingsPatchRequest": {
+            auth?: {
+                /** @example 2592000 */
+                deviceTokenTtlSeconds?: number;
+            };
+            cleanup?: {
+                /** @example true */
+                enabled?: boolean;
+                /** @example 21600 */
+                intervalSeconds?: number;
+                /** @example 2592000 */
+                maxAgeSeconds?: number;
+            };
+            discover?: {
+                /** @example true */
+                curatedPlaylists?: boolean;
+                /** @example true */
+                enabled?: boolean;
+                /** @example true */
+                madeForYou?: boolean;
+                /** @example true */
+                scrobble?: boolean;
+                /** @example true */
+                similarTracks?: boolean;
+            };
+            federation?: {
+                exportScrobbles?: boolean;
+                syncPlaylists?: boolean;
+                /**
+                 * @description Federation is active whenever linked; the instance identity is managed
+                 *     through PATCH /admin/federation.
+                 * @example 6f1c2b8e-1f0a-4f9b-9c3a-1e2d3c4b5a6f
+                 */
+                userId?: string;
+            };
+            ldap?: {
+                /** @example uid=%s,ou=people,dc=example,dc=com */
+                bindDnTemplate?: string;
+                /** @example false */
+                enabled?: boolean;
+                /** @example ldaps://ldap.example.com:636 */
+                url?: string;
+            };
+            logs?: {
+                /** @example 30 */
+                retentionDays?: number;
+            };
+            providers?: {
+                /** @example true */
+                autoDownloadOnPlay?: boolean;
+                /** @example 3 */
+                searchTimeoutSeconds?: number;
+            };
+            scan?: {
+                /** @example 3600 */
+                intervalSeconds?: number;
+                /** @example true */
+                watch?: boolean;
+            };
+            server?: {
+                /**
+                 * @example [
+                 *       "*"
+                 *     ]
+                 */
+                corsAllowedOrigins?: string[];
+            };
+            sonic?: {
+                /** @example false */
+                autoDj?: boolean;
+                /** @example false */
+                autoplay?: boolean;
+                /** @example false */
+                duplicates?: boolean;
+                /** @example false */
+                enabled?: boolean;
+                /** @example false */
+                moods?: boolean;
+                /** @example false */
+                radio?: boolean;
+                /** @example 1 */
+                workers?: number;
+            };
+            transcode?: {
+                /** @example ffmpeg */
+                ffmpegPath?: string;
+                /** @example ffprobe */
+                ffprobePath?: string;
+                profiles?: {
+                    /** @example 192 */
+                    bitRate?: number;
+                    ffmpegArgs?: string;
+                    /** @example mp3 */
+                    format?: string;
+                    /** @example mp3 */
+                    name?: string;
+                }[];
+            };
+        };
+        "immerle.settingsView": {
+            /** @description PendingRestart lists the changed settings that apply after a restart. */
+            pendingRestart: string[];
+            restartRequired: boolean;
+            settings: components["schemas"]["models.RuntimeSettings"];
+        };
+        "immerle.setupAdminView": {
+            displayName: string;
+            id: string;
+            isAdmin: boolean;
+            username: string;
+        };
+        "immerle.setupInitRequest": {
+            displayName?: string;
+            email?: string;
+            password: string;
+            /** @description SetupToken is required only when GET /setup says setupTokenRequired. */
+            setupToken?: string;
+            username: string;
+        };
+        "immerle.setupStatusView": {
+            initialized: boolean;
+            needsSetup: boolean;
+            /**
+             * @description SetupTokenRequired is true when POST /setup needs the token printed in
+             *     the server logs.
+             */
+            setupTokenRequired: boolean;
+            userCount: number;
+        };
         "immerle.shareCreateRequest": {
             description?: string;
             expiresAt?: number;
             itemId?: string;
+        };
+        "immerle.shareListView": {
+            shares: components["schemas"]["immerle.shareView"][];
         };
         "immerle.shareUpdateRequest": {
             description?: string;
             expiresAt?: number;
         };
         "immerle.shareView": {
-            createdAt?: string;
+            createdAt: string;
             description?: string;
-            entries?: components["schemas"]["immerle.songView"][];
+            entries: components["schemas"]["immerle.songView"][];
             expiresAt?: string;
-            id?: string;
-            url?: string;
-            viewCount?: number;
+            id: string;
+            url: string;
+            viewCount: number;
+        };
+        "immerle.smartPlaylistListView": {
+            playlists: components["schemas"]["immerle.smartPlaylistView"][];
+        };
+        "immerle.smartPlaylistView": {
+            createdAt: string;
+            id: string;
+            name: string;
+            rules: components["schemas"]["models.SmartRules"];
+            updatedAt: string;
+        };
+        "immerle.smartRequest": {
+            name?: string;
+            rules?: components["schemas"]["models.SmartRules"];
         };
         "immerle.smartToggleRequest": {
             enabled?: boolean;
         };
+        "immerle.songListView": {
+            songs: components["schemas"]["immerle.songView"][];
+        };
         "immerle.songLocalStatusView": {
-            local?: boolean;
+            local: boolean;
             song?: components["schemas"]["immerle.songView"];
         };
+        "immerle.songSonicView": {
+            /** @example 127.6 */
+            bpm: number;
+            /** @example 8A */
+            camelot: string;
+            /** @example 0.64 */
+            danceability: number;
+            /** @example 0.82 */
+            energy: number;
+            /** @example A */
+            key: string;
+            /** @example minor */
+            mode: string;
+        };
         "immerle.songView": {
-            album?: string;
-            albumId?: string;
-            artist?: string;
-            artistId?: string;
+            album: string;
+            albumId: string;
+            artist: string;
+            artistId: string;
+            bitRate?: number;
             bpm?: number;
             /**
              * @description Comment is a personal nostalgia note on this track (e.g. "listened to
@@ -10772,10 +11837,10 @@ export interface components {
             comment?: string;
             composer?: string;
             contentType?: string;
-            coverArt?: string;
-            duration?: number;
+            coverArt: string;
+            duration: number;
             genre?: string;
-            id?: string;
+            id: string;
             lyrics?: string;
             movementName?: string;
             movementNumber?: number;
@@ -10798,7 +11863,7 @@ export interface components {
              */
             starred?: string;
             suffix?: string;
-            title?: string;
+            title: string;
             titleSort?: string;
             track?: number;
             /**
@@ -10809,6 +11874,28 @@ export interface components {
             unresolved?: boolean;
             work?: string;
             year?: number;
+        };
+        "immerle.sonicDuplicatesView": {
+            groups: components["schemas"]["immerle.songView"][][];
+        };
+        "immerle.sonicStatusView": {
+            /** @example 4210 */
+            analyzed: number;
+            /**
+             * @description Available is false when ffmpeg is missing: analysis can't run at all.
+             * @example true
+             */
+            available: boolean;
+            /** @example true */
+            enabled: boolean;
+            /** @example 3 */
+            failed: number;
+            /**
+             * @description Total counts local tracks; Analyzed and Failed those processed with the
+             *     current algorithm.
+             * @example 12000
+             */
+            total: number;
         };
         /**
          * @description Spotify is a public Spotify playlist (type spotifyPlaylist): selecting it
@@ -10821,9 +11908,9 @@ export interface components {
              */
             coverArt?: string;
             /** @example 37i9dQZF1DZ06evO2CNgSk */
-            id?: string;
+            id: string;
             /** @example This Is Daft Punk */
-            name?: string;
+            name: string;
             /** @example Spotify */
             owner?: string;
         };
@@ -10831,31 +11918,54 @@ export interface components {
             ref?: string;
             source?: string;
         };
+        "immerle.stationListView": {
+            stations: components["schemas"]["immerle.stationView"][];
+        };
         "immerle.stationView": {
-            builtin?: boolean;
-            country?: string;
+            builtin: boolean;
+            /** @description Country is the station group code (e.g. "fr", "gb", "int"). */
+            country: string;
             /**
              * @description CoverURL is the external logo source URL (for prefilling the admin edit
              *     form). Empty for built-ins whose logo is an embedded asset.
              */
-            coverUrl?: string;
+            coverUrl: string;
             /** @description Deletable is false for built-in stations (they can be edited, not removed). */
-            deletable?: boolean;
+            deletable: boolean;
             /** @description HasCover tells clients whether to load the station cover endpoint. */
-            hasCover?: boolean;
-            homepageUrl?: string;
-            id?: string;
+            hasCover: boolean;
+            homepageUrl: string;
+            id: string;
             /** @description Liked is true when the caller has favorited this station. */
-            liked?: boolean;
-            name?: string;
-            streamUrl?: string;
+            liked: boolean;
+            name: string;
+            streamUrl: string;
         };
         "immerle.streamURLs": {
-            download?: string;
-            stream?: string;
+            download: string;
+            stream: string;
+        };
+        "immerle.subscribeRequest": {
+            instanceId?: string;
+            sqid?: string;
+        };
+        "immerle.subscriptionListView": {
+            subscriptions: components["schemas"]["immerle.instanceView"][];
+        };
+        "immerle.syncResultView": {
+            synced: number;
         };
         "immerle.toggleRequest": {
             enabled?: boolean;
+        };
+        "immerle.trackListView": {
+            limit: number;
+            offset: number;
+            total: number;
+            tracks: components["schemas"]["immerle.songView"][];
+        };
+        "immerle.trackTitleRequest": {
+            title?: string;
         };
         "immerle.trackUpdateRequest": {
             discNo?: number;
@@ -10885,6 +11995,379 @@ export interface components {
             endpoint?: string;
             kind?: string;
             name?: string;
+        };
+        "immerle.userListView": {
+            users: components["schemas"]["immerle.userSummaryView"][];
+        };
+        "immerle.userSummaryView": {
+            displayName?: string;
+            id: string;
+            username: string;
+        };
+        "models.AuthRuntime": {
+            /** @description DeviceTokenTTLSeconds is the device-session JWT lifetime (0 = never). */
+            deviceTokenTtlSeconds: number;
+        };
+        "models.CleanupRuntime": {
+            enabled: boolean;
+            intervalSeconds: number;
+            maxAgeSeconds: number;
+        };
+        "models.Concert": {
+            artistName: string;
+            city?: string;
+            eventName: string;
+            id: string;
+            /** @enum {string} */
+            source: "ticketmaster" | "skiddle";
+            startTime: string;
+            url?: string;
+            venue?: string;
+        };
+        "models.ConcertsRuntime": {
+            /**
+             * @description Country is an ISO 3166-1 alpha-2 code (e.g. "FR", "US"), picked from a
+             *     fixed dropdown in the admin UI — see ui/src/utils/countries.ts.
+             */
+            country?: string;
+            enabled: boolean;
+            skiddleApiKey?: string;
+            /**
+             * @description TicketmasterAPIKey and SkiddleAPIKey are write-only: never returned by the
+             *     admin settings API (see redactSettings), only ever set.
+             */
+            ticketmasterApiKey?: string;
+        };
+        "models.DiscoverRuntime": {
+            /**
+             * @description CuratedPlaylists proposes, per user, the editorial playlists that best
+             *     match what they listen to.
+             */
+            curatedPlaylists: boolean;
+            enabled: boolean;
+            /**
+             * @description InstanceID and PrivateKey are returned by discover at registration. Not
+             *     user-editable; PrivateKey is redacted from API responses.
+             */
+            instanceId?: string;
+            /** @description MadeForYou publishes a personal "Mix discover" playlist per user. */
+            madeForYou: boolean;
+            privateKey?: string;
+            /**
+             * @description Scrobble sends completed plays (under an opaque per-user reference, never
+             *     a name or email), which is what the per-listener suggestions learn from.
+             */
+            scrobble: boolean;
+            /** @description SimilarTracks backs getSimilarSongs with discover's similar tracks. */
+            similarTracks: boolean;
+        };
+        "models.FederationRuntime": {
+            exportScrobbles: boolean;
+            /**
+             * @description InstanceID is the hub-assigned fixed UUID (the public key sent as the
+             *     X-Instance-ID header), returned at bootstrap. Immutable; not user-editable.
+             */
+            instanceId: string;
+            /** @description InstanceName is the human-readable instance label shown on the hub (editable). */
+            instanceName: string;
+            /**
+             * @description PrivateKey is the hub-issued secret (Bearer token), returned once at
+             *     bootstrap. Not user-editable and redacted from API responses.
+             */
+            privateKey: string;
+            /** @description Sqid is the editable, unique hub handle (defaults to a sqid at bootstrap). */
+            sqid: string;
+            /**
+             * @description SyncPlaylists opts this instance's public playlists into being pushed to the
+             *     hub (off by default). Hot-reloadable.
+             */
+            syncPlaylists: boolean;
+            /**
+             * @description UserID is the hub owner's UUID. The operator pastes it from the hub to claim
+             *     this instance; the instance then bootstraps itself under that user.
+             */
+            userId: string;
+        };
+        "models.HallOfFameRuntime": {
+            enabled: boolean;
+        };
+        "models.Import": {
+            createdAt: string;
+            doubtful: number;
+            error?: string;
+            failed: number;
+            id: string;
+            /** @description Items is populated only on a detail fetch. */
+            items?: components["schemas"]["models.ImportItem"][];
+            matched: number;
+            missing: number;
+            /** @description PlaylistID is the immerle playlist created for this import. */
+            playlistId?: string;
+            /** @description Source is the import-source name (e.g. "spotify"). */
+            source: string;
+            /** @description SourcePlaylistName is the playlist name as seen at the source. */
+            sourcePlaylistName?: string;
+            /** @description SourceRef is the source playlist identifier/URL supplied by the user. */
+            sourceRef: string;
+            status: components["schemas"]["models.ImportStatus"];
+            total: number;
+            updatedAt: string;
+            userId: string;
+        };
+        "models.ImportItem": {
+            /**
+             * @description CandidateCoverArt is the candidate's cover-art id (a remote cover id usable
+             *     directly with getCoverArt), so a doubtful item can show artwork.
+             */
+            candidateCoverArt?: string;
+            /**
+             * @description CandidateID is the provider (remote) track id of the best candidate found
+             *     while resolving. For a doubtful item it lets the client preview/play the
+             *     candidate (the stream endpoint accepts remote ids) and validate it without
+             *     re-searching.
+             */
+            candidateTrackId?: string;
+            /**
+             * @description Confidence is the 0..1 string similarity of the chosen candidate to the
+             *     source track (artist + title).
+             */
+            confidence: number;
+            createdAt: string;
+            id: string;
+            importId: string;
+            /** @description MatchedTrackID is the local track added to the playlist (matched items). */
+            matchedTrackId?: string;
+            note?: string;
+            position: number;
+            resolvedArtist?: string;
+            /** @description ResolvedTitle/ResolvedArtist describe the chosen content-provider candidate. */
+            resolvedTitle?: string;
+            sourceAlbum?: string;
+            sourceArtist: string;
+            sourceTitle: string;
+            status: components["schemas"]["models.ImportItemStatus"];
+            updatedAt: string;
+        };
+        /** @enum {string} */
+        "models.ImportItemStatus": "pending" | "matched" | "doubtful" | "missing" | "failed";
+        "models.ImportRuntime": {
+            sources?: {
+                [key: string]: {
+                    [key: string]: string;
+                };
+            };
+        };
+        /** @enum {string} */
+        "models.ImportStatus": "queued" | "running" | "completed" | "failed";
+        /** @enum {string} */
+        "models.ItemType": "artist" | "album" | "track" | "playlist";
+        "models.JamInvite": {
+            createdAt: string;
+            id: string;
+            inviteeId: string;
+            inviterDisplayName?: string;
+            inviterId: string;
+            inviterUsername: string;
+            sessionId: string;
+            sessionName: string;
+        };
+        "models.JamParticipant": {
+            joinedAt: string;
+            sessionId: string;
+            userId: string;
+            username: string;
+        };
+        "models.JamSession": {
+            createdAt: string;
+            currentTrackId?: string;
+            hostId: string;
+            id: string;
+            name: string;
+            position: number;
+            /** @description State is "playing" or "paused". */
+            state: string;
+            trackIds?: string[];
+            updatedAt: string;
+        };
+        "models.LDAPRuntime": {
+            /**
+             * @description BindDNTemplate builds the bind DN from the username via a single %s,
+             *     e.g. "uid=%s,ou=people,dc=example,dc=com".
+             */
+            bindDnTemplate: string;
+            enabled: boolean;
+            /** @description URL is the directory endpoint, e.g. "ldaps://ldap.example.com:636". */
+            url: string;
+        };
+        "models.LastFmRuntime": {
+            /**
+             * @description APIKey and APISecret are write-only: never returned by the admin
+             *     settings API (see redactSettings), only ever set.
+             */
+            apiKey?: string;
+            apiSecret?: string;
+            enabled: boolean;
+        };
+        "models.LibraryStats": {
+            albums: number;
+            artists: number;
+            totalDuration: number;
+            totalSize: number;
+            tracks: number;
+            updatedAt: string;
+        };
+        "models.LogsRuntime": {
+            /**
+             * @description RetentionDays is how long persisted logs are kept (default 30). 0 disables
+             *     pruning (keep forever).
+             */
+            retentionDays: number;
+        };
+        "models.OfflineRuntime": {
+            enabled: boolean;
+        };
+        "models.ProviderLog": {
+            /** @description "search" | "resolve" | "download" */
+            action: string;
+            createdAt: string;
+            id: string;
+            /** @description "warn" | "error" */
+            level: string;
+            message: string;
+            provider: string;
+        };
+        "models.ProviderRuntime": {
+            /** @description AutoDownloadOnPlay downloads a remote result when first streamed. */
+            autoDownloadOnPlay: boolean;
+            /** @description SearchTimeoutSeconds bounds a remote search (default 3). */
+            searchTimeoutSeconds: number;
+        };
+        "models.RadioRuntime": {
+            enabled: boolean;
+        };
+        "models.RuntimeSettings": {
+            auth: components["schemas"]["models.AuthRuntime"];
+            cleanup: components["schemas"]["models.CleanupRuntime"];
+            concerts: components["schemas"]["models.ConcertsRuntime"];
+            discover: components["schemas"]["models.DiscoverRuntime"];
+            federation: components["schemas"]["models.FederationRuntime"];
+            hallOfFame: components["schemas"]["models.HallOfFameRuntime"];
+            import: components["schemas"]["models.ImportRuntime"];
+            lastFm: components["schemas"]["models.LastFmRuntime"];
+            ldap: components["schemas"]["models.LDAPRuntime"];
+            logs: components["schemas"]["models.LogsRuntime"];
+            offline: components["schemas"]["models.OfflineRuntime"];
+            providers: components["schemas"]["models.ProviderRuntime"];
+            radio: components["schemas"]["models.RadioRuntime"];
+            scan: components["schemas"]["models.ScanRuntime"];
+            server: components["schemas"]["models.ServerRuntime"];
+            smartPlaylists: components["schemas"]["models.SmartPlaylistsRuntime"];
+            sonic: components["schemas"]["models.SonicRuntime"];
+            transcode: components["schemas"]["models.TranscodeRuntime"];
+            wrapped: components["schemas"]["models.WrappedRuntime"];
+        };
+        "models.ScanRuntime": {
+            /** @description 0 disables periodic rescan */
+            intervalSeconds: number;
+            watch: boolean;
+        };
+        "models.ServerRuntime": {
+            /** @description CORSAllowedOrigins lists browser origins permitted via CORS ("*" = any). */
+            corsAllowedOrigins: string[];
+        };
+        "models.SmartCondition": {
+            field: string;
+            op: string;
+            value: string;
+        };
+        "models.SmartPlaylistsRuntime": {
+            enabled: boolean;
+        };
+        "models.SmartRules": {
+            /** @description Conditions are the filters; an empty list matches the whole library. */
+            conditions?: components["schemas"]["models.SmartCondition"][];
+            /** @description Limit caps the result (clamped 1..500). */
+            limit: number;
+            /**
+             * @description Match is "all" (AND) or "any" (OR) across Conditions. Defaults to "all".
+             * @enum {string}
+             */
+            match: "all" | "any";
+            /**
+             * @description Order is "asc" or "desc" (ignored for "random").
+             * @enum {string}
+             */
+            order: "asc" | "desc";
+            /** @description Sort is a whitelisted sort key (e.g. "random", "playCount", "recentlyAdded"). */
+            sort: string;
+        };
+        "models.SonicRuntime": {
+            /**
+             * @description AutoDJ lets listeners reorder a playlist or their queue for smooth
+             *     transitions (tempo, key, energy).
+             */
+            autoDj: boolean;
+            /**
+             * @description Autoplay lets clients extend a queue about to run out with tracks that
+             *     sound like its last ones.
+             */
+            autoplay: boolean;
+            /**
+             * @description Duplicates lists, in the admin library, tracks that sound identical
+             *     (the same recording under other tags or in another format).
+             */
+            duplicates: boolean;
+            enabled: boolean;
+            /**
+             * @description Moods publishes shared mood playlists (calm, focus, party...) picked
+             *     from the analysis, refreshed with the other auto-playlists.
+             */
+            moods: boolean;
+            /** @description Radio turns on the sonic track radio (and sonic getSimilarSongs). */
+            radio: boolean;
+            /** @description Workers is how many tracks are analyzed in parallel (default 1). */
+            workers: number;
+        };
+        "models.ThemeSettings": {
+            /**
+             * @description AccentColor is a CSS hex colour (e.g. "#3b82f6"). Empty means the client
+             *     should fall back to its own default.
+             */
+            accentColor?: string;
+        };
+        "models.TranscodeProfileRuntime": {
+            bitRate: number;
+            ffmpegArgs?: string;
+            format: string;
+            name: string;
+        };
+        "models.TranscodeRuntime": {
+            ffmpegPath: string;
+            ffprobePath: string;
+            profiles: components["schemas"]["models.TranscodeProfileRuntime"][];
+        };
+        "models.Wrapped": {
+            /** @description ByMonth is plays per calendar month, index 0 = January .. 11 = December. */
+            byMonth: number[];
+            topArtists: components["schemas"]["models.WrappedCount"][];
+            topGenres: components["schemas"]["models.WrappedCount"][];
+            topTracks: components["schemas"]["models.WrappedTrack"][];
+            totalPlays: number;
+            totalSeconds: number;
+            year: number;
+        };
+        "models.WrappedCount": {
+            name: string;
+            plays: number;
+        };
+        "models.WrappedRuntime": {
+            enabled: boolean;
+        };
+        "models.WrappedTrack": {
+            artist: string;
+            id: string;
+            plays: number;
+            title: string;
         };
     };
     responses: never;

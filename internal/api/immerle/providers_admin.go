@@ -3,29 +3,89 @@ package immerle
 import (
 	"errors"
 	"net/http"
+	"slices"
+	"time"
 
 	"github.com/immerle/immerle/internal/models"
 	"github.com/immerle/immerle/internal/persistence"
+	"github.com/immerle/immerle/internal/services/ondemand/providers"
 )
 
 // providerView serializes a provider config plus its live status for the API.
-// version is the live protocol version fetched from the remote's /capabilities
-// (nil when unknown / not an HTTP provider).
-func (h *Handler) providerView(p models.ProviderConfig, version *int) map[string]any {
-	return map[string]any{
-		"name":      p.Name,
-		"kind":      p.Kind,
-		"endpoint":  p.Endpoint,
-		"config":    p.Config,
-		"enabled":   p.Enabled,
-		"active":    h.Providers.Active(p.Name), // currently live in the registry
-		"builtin":   p.Builtin(),
-		"deletable": !p.Builtin(), // built-ins can be disabled but not removed
-		"sortOrder": p.SortOrder,
-		"version":   version,
-		"createdAt": p.CreatedAt,
-		"updatedAt": p.UpdatedAt,
+// caps is what the provider declares (nil when unknown): built-ins answer in
+// code, HTTP providers from their /capabilities, which also gives the live
+// protocol version.
+func (h *Handler) providerView(p models.ProviderConfig, caps *providers.Capabilities) providerView {
+	var version *int
+	capViews := []providerCapabilityView{}
+	if caps != nil {
+		if !p.Builtin() {
+			version = &caps.Version
+		}
+		for _, k := range caps.Keys() {
+			capViews = append(capViews, providerCapabilityView{Key: k, Enabled: !slices.Contains(p.DisabledCapabilities, k)})
+		}
 	}
+	return providerView{
+		Name: p.Name, Kind: p.Kind, Endpoint: p.Endpoint, Config: p.Config, Enabled: p.Enabled,
+		Active:    h.Providers.Active(p.Name), // currently live in the registry
+		Builtin:   p.Builtin(),
+		Deletable: !p.Builtin(), // built-ins can be disabled but not removed
+		SortOrder: p.SortOrder, Version: version, Capabilities: capViews,
+		CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt,
+	}
+}
+
+// providerView is a managed on-demand provider (built-in or dynamic).
+type providerView struct {
+	Name      string `json:"name"`
+	Kind      string `json:"kind"`
+	Endpoint  string `json:"endpoint"`
+	Config    string `json:"config"`
+	Enabled   bool   `json:"enabled"`
+	Active    bool   `json:"active"`
+	Builtin   bool   `json:"builtin"`
+	Deletable bool   `json:"deletable"`
+	SortOrder int    `json:"sortOrder"`
+	// Version is the remote's live protocol version (HTTP providers), absent
+	// when unknown and for built-ins.
+	Version *int `json:"version,omitempty" validate:"optional"`
+	// Capabilities lists what the provider declares, each with whether the
+	// admin left it on. Empty when the provider can't be reached.
+	Capabilities []providerCapabilityView `json:"capabilities" validate:"required"`
+	CreatedAt    time.Time                `json:"createdAt"`
+	UpdatedAt    time.Time                `json:"updatedAt"`
+}
+
+// providerCapabilityView is one capability a provider declares.
+type providerCapabilityView struct {
+	// Key is one of trackSearch, artists, playlists, playlistSearch.
+	Key     string `json:"key"`
+	Enabled bool   `json:"enabled"`
+}
+
+// providerViews lists the providers with their declared capabilities, fetched
+// in parallel.
+func (h *Handler) providerViews(r *http.Request, list []models.ProviderConfig) []providerView {
+	all := h.Providers.Capabilities(r.Context())
+	out := make([]providerView, 0, len(list))
+	for _, p := range list {
+		var caps *providers.Capabilities
+		if c, ok := all[p.Name]; ok {
+			caps = &c
+		}
+		out = append(out, h.providerView(p, caps))
+	}
+	return out
+}
+
+// providerViewLive is providerView for one provider, fetching its capabilities.
+func (h *Handler) providerViewLive(r *http.Request, p models.ProviderConfig) providerView {
+	var caps *providers.Capabilities
+	if c, ok := h.Providers.Capabilities(r.Context(), p.Name)[p.Name]; ok {
+		caps = &c
+	}
+	return h.providerView(p, caps)
 }
 
 // providersAvailable guards endpoints on the provider subsystem being enabled.
@@ -44,14 +104,14 @@ func (h *Handler) providersAvailable(w http.ResponseWriter) bool {
 // @Tags         admin
 // @Security     BearerAuth
 // @Produce      json
-// @Success      200  {array}  ProviderDTO
+// @Success      200  {array}  providerView
 // @Failure      401  {object}  errorResponse
 // @Failure      403  {object}  errorResponse
 // @Failure      500  {object}  errorResponse
 // @Failure      503  {object}  errorResponse
 // @Router       /admin/providers [get]
 func (h *Handler) handleProviders(w http.ResponseWriter, r *http.Request) {
-	if !h.requireAdmin(w, r) || !h.providersAvailable(w) {
+	if !h.providersAvailable(w) {
 		return
 	}
 	list, err := h.Providers.List(r.Context())
@@ -59,26 +119,16 @@ func (h *Handler) handleProviders(w http.ResponseWriter, r *http.Request) {
 		writeInternal(w, err)
 		return
 	}
-	// Live protocol version of each dynamic provider, fetched in parallel.
-	versions := h.Providers.Versions(r.Context())
-	out := make([]map[string]any, 0, len(list))
-	for _, p := range list {
-		var v *int
-		if ver, ok := versions[p.Name]; ok {
-			v = &ver
-		}
-		out = append(out, h.providerView(p, v))
-	}
-	writeResource(w, http.StatusOK, out)
+	writeResource(w, http.StatusOK, h.providerViews(r, list))
 }
 
 // upsertProviderRequest is the body for POST /admin/providers.
 type upsertProviderRequest struct {
-	Name     string `json:"name"`
-	Kind     string `json:"kind"`
-	Endpoint string `json:"endpoint"`
-	Config   string `json:"config"`
-	Enabled  *bool  `json:"enabled"`
+	Name     string `json:"name" validate:"optional"`
+	Kind     string `json:"kind" validate:"optional"`
+	Endpoint string `json:"endpoint" validate:"optional"`
+	Config   string `json:"config" validate:"optional"`
+	Enabled  *bool  `json:"enabled,omitempty" validate:"optional"`
 }
 
 // handleProviderUpsert creates or updates an on-demand provider. No name + an
@@ -92,14 +142,14 @@ type upsertProviderRequest struct {
 // @Accept       json
 // @Produce      json
 // @Param        body  body  upsertProviderRequest  true  "Provider config"
-// @Success      200  {object}  ProviderDTO
+// @Success      200  {object}  providerView
 // @Failure      400  {object}  errorResponse
 // @Failure      401  {object}  errorResponse
 // @Failure      403  {object}  errorResponse
 // @Failure      503  {object}  errorResponse
 // @Router       /admin/providers [post]
 func (h *Handler) handleProviderUpsert(w http.ResponseWriter, r *http.Request) {
-	if !h.requireAdmin(w, r) || !h.providersAvailable(w) {
+	if !h.providersAvailable(w) {
 		return
 	}
 	var req upsertProviderRequest
@@ -115,7 +165,7 @@ func (h *Handler) handleProviderUpsert(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.Logger.Info("provider created from url", "provider", saved.Name, "by", userFrom(r.Context()).Username)
-		writeResource(w, http.StatusOK, h.providerView(saved, nil))
+		writeResource(w, http.StatusOK, h.providerViewLive(r, saved))
 		return
 	}
 	enabled := true
@@ -135,12 +185,12 @@ func (h *Handler) handleProviderUpsert(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.Logger.Info("provider upserted", "provider", saved.Name, "enabled", saved.Enabled, "by", userFrom(r.Context()).Username)
-	writeResource(w, http.StatusOK, h.providerView(saved, nil))
+	writeResource(w, http.StatusOK, h.providerViewLive(r, saved))
 }
 
 // setEnabledRequest is the body for PUT /admin/providers/{name}/enabled.
 type setEnabledRequest struct {
-	Enabled *bool `json:"enabled"`
+	Enabled *bool `json:"enabled,omitempty" validate:"optional"`
 }
 
 // handleProviderEnable enables or disables a provider.
@@ -153,7 +203,7 @@ type setEnabledRequest struct {
 // @Produce      json
 // @Param        name  path  string             true  "Provider name"
 // @Param        body  body  setEnabledRequest  true  "Enabled flag"
-// @Success      200  {object}  ProviderDTO
+// @Success      200  {object}  providerView
 // @Failure      400  {object}  errorResponse
 // @Failure      401  {object}  errorResponse
 // @Failure      403  {object}  errorResponse
@@ -161,7 +211,7 @@ type setEnabledRequest struct {
 // @Failure      503  {object}  errorResponse
 // @Router       /admin/providers/{name}/enabled [put]
 func (h *Handler) handleProviderEnable(w http.ResponseWriter, r *http.Request) {
-	if !h.requireAdmin(w, r) || !h.providersAvailable(w) {
+	if !h.providersAvailable(w) {
 		return
 	}
 	var req setEnabledRequest
@@ -179,7 +229,47 @@ func (h *Handler) handleProviderEnable(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.Logger.Info("provider toggled", "provider", name, "enabled", *req.Enabled, "by", userFrom(r.Context()).Username)
-	writeResource(w, http.StatusOK, h.providerView(saved, nil))
+	writeResource(w, http.StatusOK, h.providerViewLive(r, saved))
+}
+
+// handleProviderCapability switches one capability of a provider on or off.
+//
+// @Summary      Enable or disable a provider capability
+// @Description  Admin only. Switches one capability (trackSearch, artists, playlists, playlistSearch) of a provider on or off, applied to the live registry immediately. A disabled capability is never called: e.g. with trackSearch off, global search sends no request to that provider.
+// @Tags         admin
+// @Security     BearerAuth
+// @Accept       json
+// @Produce      json
+// @Param        name        path  string             true  "Provider name"
+// @Param        capability  path  string             true  "Capability key"
+// @Param        body        body  setEnabledRequest  true  "Enabled flag"
+// @Success      200  {object}  providerView
+// @Failure      400  {object}  errorResponse
+// @Failure      401  {object}  errorResponse
+// @Failure      403  {object}  errorResponse
+// @Failure      404  {object}  errorResponse
+// @Failure      503  {object}  errorResponse
+// @Router       /admin/providers/{name}/capabilities/{capability} [put]
+func (h *Handler) handleProviderCapability(w http.ResponseWriter, r *http.Request) {
+	if !h.providersAvailable(w) {
+		return
+	}
+	var req setEnabledRequest
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	if req.Enabled == nil {
+		writeError(w, http.StatusBadRequest, "validation", "enabled is required")
+		return
+	}
+	name, key := pathParam(r, "name"), pathParam(r, "capability")
+	saved, err := h.Providers.SetCapability(r.Context(), name, key, *req.Enabled)
+	if err != nil {
+		h.writeProviderError(w, err)
+		return
+	}
+	h.Logger.Info("provider capability toggled", "provider", name, "capability", key, "enabled", *req.Enabled, "by", userFrom(r.Context()).Username)
+	writeResource(w, http.StatusOK, h.providerViewLive(r, saved))
 }
 
 // handleProviderDelete removes a provider.
@@ -197,7 +287,7 @@ func (h *Handler) handleProviderEnable(w http.ResponseWriter, r *http.Request) {
 // @Failure      503  {object}  errorResponse
 // @Router       /admin/providers/{name} [delete]
 func (h *Handler) handleProviderDelete(w http.ResponseWriter, r *http.Request) {
-	if !h.requireAdmin(w, r) || !h.providersAvailable(w) {
+	if !h.providersAvailable(w) {
 		return
 	}
 	name := pathParam(r, "name")
@@ -211,7 +301,7 @@ func (h *Handler) handleProviderDelete(w http.ResponseWriter, r *http.Request) {
 
 // reorderRequest is the body for PUT /admin/providers/order.
 type reorderRequest struct {
-	Order []string `json:"order"`
+	Order []string `json:"order,omitempty" validate:"optional"`
 }
 
 // handleProviderReorder sets the provider priority order.
@@ -223,7 +313,7 @@ type reorderRequest struct {
 // @Accept       json
 // @Produce      json
 // @Param        body  body  reorderRequest  true  "Provider names in the desired order"
-// @Success      200  {array}  ProviderDTO
+// @Success      200  {array}  providerView
 // @Failure      400  {object}  errorResponse
 // @Failure      401  {object}  errorResponse
 // @Failure      403  {object}  errorResponse
@@ -231,7 +321,7 @@ type reorderRequest struct {
 // @Failure      503  {object}  errorResponse
 // @Router       /admin/providers/order [put]
 func (h *Handler) handleProviderReorder(w http.ResponseWriter, r *http.Request) {
-	if !h.requireAdmin(w, r) || !h.providersAvailable(w) {
+	if !h.providersAvailable(w) {
 		return
 	}
 	var req reorderRequest
@@ -247,12 +337,8 @@ func (h *Handler) handleProviderReorder(w http.ResponseWriter, r *http.Request) 
 		writeInternal(w, err)
 		return
 	}
-	out := make([]map[string]any, 0, len(list))
-	for _, p := range list {
-		out = append(out, h.providerView(p, nil))
-	}
 	h.Logger.Info("providers reordered", "order", req.Order, "by", userFrom(r.Context()).Username)
-	writeResource(w, http.StatusOK, out)
+	writeResource(w, http.StatusOK, h.providerViews(r, list))
 }
 
 // handleProviderLogs lists recent warn/error events for a provider.
@@ -263,13 +349,13 @@ func (h *Handler) handleProviderReorder(w http.ResponseWriter, r *http.Request) 
 // @Security     BearerAuth
 // @Produce      json
 // @Param        name  path  string  true  "Provider name"
-// @Success      200  {array}  ProviderLogDTO
+// @Success      200  {array}  models.ProviderLog
 // @Failure      401  {object}  errorResponse
 // @Failure      403  {object}  errorResponse
 // @Failure      503  {object}  errorResponse
 // @Router       /admin/providers/{name}/logs [get]
 func (h *Handler) handleProviderLogs(w http.ResponseWriter, r *http.Request) {
-	if !h.requireAdmin(w, r) || !h.providersAvailable(w) {
+	if !h.providersAvailable(w) {
 		return
 	}
 	if h.OnDemand == nil {

@@ -6,8 +6,22 @@ import (
 	"strings"
 	"time"
 
+	chi "github.com/go-chi/chi/v5"
+
 	"github.com/immerle/immerle/internal/models"
 )
+
+// concertsRoutes mounts concert discovery: the caller's matches and the admin
+// settings and sync. Admin routes go on admin, which is already under /admin
+// and admin-only.
+func (h *Handler) concertsRoutes(r, admin chi.Router) {
+	r.Get("/me/concerts", h.handleMyConcerts)
+	r.Put("/me/concerts/{id}/dismiss", h.handleDismissConcert)
+
+	admin.Get("/concerts", h.handleConcertsAdmin)
+	admin.Put("/concerts", h.handleConcertsUpdate)
+	admin.Post("/concerts/sync", h.handleConcertsSync)
+}
 
 // maxActiveConcerts bounds how many upcoming matches GET /me/concerts
 // returns — plenty for a "next up" banner without unbounded growth.
@@ -29,13 +43,13 @@ func (h *Handler) concertsEnabled() bool {
 // @Tags         concerts
 // @Security     BearerAuth
 // @Produce      json
-// @Success      200  {object}  ConcertsDTO
+// @Success      200  {object}  concertListView
 // @Failure      401  {object}  errorResponse
 // @Failure      500  {object}  errorResponse
 // @Router       /me/concerts [get]
 func (h *Handler) handleMyConcerts(w http.ResponseWriter, r *http.Request) {
 	if !h.concertsEnabled() || h.Concerts == nil {
-		writeResource(w, http.StatusOK, map[string]any{"concerts": []models.Concert{}})
+		writeResource(w, http.StatusOK, concertListView{Concerts: []models.Concert{}})
 		return
 	}
 	list, err := h.Concerts.ListActive(r.Context(), userFrom(r.Context()).ID, time.Now(), maxActiveConcerts)
@@ -46,7 +60,12 @@ func (h *Handler) handleMyConcerts(w http.ResponseWriter, r *http.Request) {
 	if list == nil {
 		list = []models.Concert{}
 	}
-	writeResource(w, http.StatusOK, map[string]any{"concerts": list})
+	writeResource(w, http.StatusOK, concertListView{Concerts: list})
+}
+
+// concertListView is the caller's upcoming concert matches.
+type concertListView struct {
+	Concerts []models.Concert `json:"concerts" validate:"required"`
 }
 
 // handleDismissConcert closes a concert match for the caller — it stays
@@ -81,12 +100,12 @@ func (h *Handler) handleDismissConcert(w http.ResponseWriter, r *http.Request) {
 // concertsStatus is the admin view of concert-discovery config. The API keys
 // themselves are write-only (see redactSettings) — this only reports whether
 // one is set, never its value.
-func (h *Handler) concertsStatus() ConcertsStatusDTO {
+func (h *Handler) concertsStatus() concertsStatusView {
 	cfg := models.ConcertsRuntime{}
 	if h.Settings != nil {
 		cfg = h.Settings.ConcertsConfig()
 	}
-	return ConcertsStatusDTO{
+	return concertsStatusView{
 		Enabled:                cfg.Enabled,
 		Country:                cfg.Country,
 		TicketmasterConfigured: cfg.TicketmasterAPIKey != "",
@@ -100,25 +119,22 @@ func (h *Handler) concertsStatus() ConcertsStatusDTO {
 // @Tags     admin
 // @Security BearerAuth
 // @Produce  json
-// @Success  200  {object}  ConcertsStatusDTO
+// @Success  200  {object}  concertsStatusView
 // @Router   /admin/concerts [get]
 func (h *Handler) handleConcertsAdmin(w http.ResponseWriter, r *http.Request) {
-	if !h.requireAdmin(w, r) {
-		return
-	}
 	writeResource(w, http.StatusOK, h.concertsStatus())
 }
 
 // concertsUpdateRequest is a partial update of concert-discovery settings;
 // pointer fields distinguish "omitted" (keep current) from "" (clear).
 type concertsUpdateRequest struct {
-	Enabled *bool `json:"enabled"`
+	Enabled *bool `json:"enabled,omitempty" validate:"optional"`
 	// Country is an ISO 3166-1 alpha-2 code (e.g. "FR") from the admin UI's
 	// fixed dropdown — the single instance-wide location concert discovery
 	// searches near (there is no per-user location).
-	Country            *string `json:"country"`
-	TicketmasterAPIKey *string `json:"ticketmasterApiKey"`
-	SkiddleAPIKey      *string `json:"skiddleApiKey"`
+	Country            *string `json:"country,omitempty" validate:"optional"`
+	TicketmasterAPIKey *string `json:"ticketmasterApiKey,omitempty" validate:"optional"`
+	SkiddleAPIKey      *string `json:"skiddleApiKey,omitempty" validate:"optional"`
 }
 
 // handleConcertsUpdate changes concert-discovery settings: enable/disable and
@@ -131,13 +147,10 @@ type concertsUpdateRequest struct {
 // @Accept   json
 // @Produce  json
 // @Param    body  body  concertsUpdateRequest  true  "Fields to change"
-// @Success  200  {object}  ConcertsStatusDTO
+// @Success  200  {object}  concertsStatusView
 // @Failure  400  {object}  errorResponse
 // @Router   /admin/concerts [put]
 func (h *Handler) handleConcertsUpdate(w http.ResponseWriter, r *http.Request) {
-	if !h.requireAdmin(w, r) {
-		return
-	}
 	if h.Settings == nil {
 		writeError(w, http.StatusServiceUnavailable, "unavailable", "settings not available")
 		return
@@ -188,16 +201,13 @@ func (h *Handler) handleConcertsUpdate(w http.ResponseWriter, r *http.Request) {
 // @Tags         admin
 // @Security     BearerAuth
 // @Produce      json
-// @Success      201  {object}  ChartsSyncDTO
+// @Success      201  {object}  syncResultView
 // @Failure      401  {object}  errorResponse
 // @Failure      403  {object}  errorResponse
 // @Failure      500  {object}  errorResponse
 // @Failure      503  {object}  errorResponse
 // @Router       /admin/concerts/sync [post]
 func (h *Handler) handleConcertsSync(w http.ResponseWriter, r *http.Request) {
-	if !h.requireAdmin(w, r) {
-		return
-	}
 	if h.ConcertsSync == nil {
 		writeError(w, http.StatusServiceUnavailable, "unavailable", "concert sync not available")
 		return
@@ -208,5 +218,16 @@ func (h *Handler) handleConcertsSync(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.Logger.Info("concerts synced on demand", "synced", synced, "by", userFrom(r.Context()).Username)
-	writeResource(w, http.StatusCreated, map[string]any{"synced": synced})
+	writeResource(w, http.StatusCreated, syncResultView{Synced: synced})
+}
+
+// concertsStatusView is the admin view of concert-discovery config. The API
+// keys themselves are write-only — this only reports whether one is set.
+type concertsStatusView struct {
+	Enabled bool `json:"enabled" example:"false"`
+	// Country is an ISO 3166-1 alpha-2 code (e.g. "FR"), picked from a fixed
+	// dropdown in the admin UI — not a secret, returned as-is.
+	Country                string `json:"country" example:"FR"`
+	TicketmasterConfigured bool   `json:"ticketmasterConfigured" example:"false"`
+	SkiddleConfigured      bool   `json:"skiddleConfigured" example:"false"`
 }

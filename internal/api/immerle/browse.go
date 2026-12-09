@@ -9,25 +9,72 @@ import (
 	"strings"
 	"time"
 
+	chi "github.com/go-chi/chi/v5"
+
 	"github.com/immerle/immerle/internal/core"
-	"github.com/immerle/immerle/internal/lrclib"
-	"github.com/immerle/immerle/internal/lyrics"
+	"github.com/immerle/immerle/internal/integrations/spotifyweb"
+	"github.com/immerle/immerle/internal/lib/lyrics"
+	"github.com/immerle/immerle/internal/lib/matching"
 	"github.com/immerle/immerle/internal/models"
 	"github.com/immerle/immerle/internal/persistence"
-	"github.com/immerle/immerle/internal/spotifyweb"
 )
+
+// catalogRoutes mounts catalog browse and search, favorites, ratings,
+// scrobbles, sonic radio and library stats, plus the admin scans and track
+// management. Admin routes go on admin, which is already under /admin and
+// admin-only.
+func (h *Handler) catalogRoutes(r, admin chi.Router) {
+	r.Get("/artists", h.handleListArtists)
+	r.Get("/artists/{id}", h.handleGetArtist)
+	r.Get("/albums", h.handleListAlbums)
+	r.Get("/albums/{id}", h.handleGetAlbum)
+	r.Get("/songs", h.handleSongsByGenre)
+	r.Get("/songs/radio", h.handleSonicRadio)
+	r.Post("/songs/autodj", h.handleAutoDJ)
+	r.Get("/songs/{id}", h.handleGetSong)
+	r.Get("/songs/{id}/sonic", h.handleSongSonic)
+	r.Get("/songs/{id}/local", h.handleGetSongLocalStatus)
+	r.Get("/songs/{id}/lyrics", h.handleGetSongLyrics)
+	r.Get("/songs/{id}/stream-url", h.handleStreamURL)
+	r.Get("/genres", h.handleGetGenres)
+	r.Get("/search", h.handleSearch)
+	r.Get("/me/favorites", h.handleFavorites)
+	r.Put("/songs/{id}/star", h.handleStarSong)
+	r.Delete("/songs/{id}/star", h.handleUnstarSong)
+	r.Put("/albums/{id}/star", h.handleStarAlbum)
+	r.Delete("/albums/{id}/star", h.handleUnstarAlbum)
+	r.Put("/artists/{id}/star", h.handleStarArtist)
+	r.Delete("/artists/{id}/star", h.handleUnstarArtist)
+	r.Put("/songs/{id}/rating", h.handleSetRating)
+	r.Delete("/songs/{id}/rating", h.handleClearRating)
+	r.Put("/albums/{id}/rating", h.handleSetRating)
+	r.Delete("/albums/{id}/rating", h.handleClearRating)
+	r.Put("/artists/{id}/rating", h.handleSetRating)
+	r.Delete("/artists/{id}/rating", h.handleClearRating)
+	r.Post("/scrobbles", h.handleScrobble)
+	r.Get("/library/stats", h.handleLibraryStats)
+
+	admin.Get("/library/scan", h.handleScanStatus)
+	admin.Post("/library/scan", h.handleStartScan)
+	admin.Get("/tracks", h.handleAdminTracks)
+	admin.Patch("/tracks/{id}", h.handleAdminTrackUpdate)
+	admin.Put("/tracks/{id}/cover", h.handleAdminTrackCover)
+	admin.Delete("/tracks/{id}", h.handleAdminTrackDelete)
+	admin.Get("/sonic", h.handleSonicStatus)
+	admin.Get("/sonic/duplicates", h.handleSonicDuplicates)
+}
 
 // lyricsView is a track's lyrics, plain or synced. When synced, every line
 // carries a startMs (playback offset in milliseconds) so a client can highlight
 // the current line (karaoke).
 type lyricsView struct {
 	Synced bool        `json:"synced"`
-	Lines  []lyricLine `json:"lines"`
+	Lines  []lyricLine `json:"lines" validate:"required"`
 }
 
 // lyricLine is one lyrics line; StartMs is omitted for unsynced lyrics.
 type lyricLine struct {
-	StartMs int64  `json:"startMs,omitempty"`
+	StartMs int64  `json:"startMs,omitempty" validate:"optional"`
 	Text    string `json:"text"`
 }
 
@@ -60,9 +107,9 @@ type artistView struct {
 	ID         string      `json:"id"`
 	Name       string      `json:"name"`
 	AlbumCount int         `json:"albumCount"`
-	CoverArt   string      `json:"coverArt,omitempty"`
-	Starred    *time.Time  `json:"starred,omitempty"`
-	Albums     []albumView `json:"albums,omitempty"`
+	CoverArt   string      `json:"coverArt,omitempty" validate:"optional"`
+	Starred    *time.Time  `json:"starred,omitempty" validate:"optional"`
+	Albums     []albumView `json:"albums,omitempty" validate:"optional"`
 }
 
 // albumView is the REST representation of an album. Tracks is populated on the
@@ -72,13 +119,13 @@ type albumView struct {
 	Name      string     `json:"name"`
 	Artist    string     `json:"artist"`
 	ArtistID  string     `json:"artistId"`
-	CoverArt  string     `json:"coverArt,omitempty"`
+	CoverArt  string     `json:"coverArt,omitempty" validate:"optional"`
 	SongCount int        `json:"songCount"`
 	Duration  int        `json:"duration"`
-	Year      int        `json:"year,omitempty"`
-	Genre     string     `json:"genre,omitempty"`
-	Starred   *time.Time `json:"starred,omitempty"`
-	Tracks    []songView `json:"tracks,omitempty"`
+	Year      int        `json:"year,omitempty" validate:"optional"`
+	Genre     string     `json:"genre,omitempty" validate:"optional"`
+	Starred   *time.Time `json:"starred,omitempty" validate:"optional"`
+	Tracks    []songView `json:"tracks,omitempty" validate:"optional"`
 }
 
 func toArtistView(a models.Artist, ann *models.Annotation, albums []albumView) artistView {
@@ -111,6 +158,20 @@ func coverIDForAlbum(a models.Album) string {
 		return a.CoverArt
 	}
 	return a.ID
+}
+
+// List wrappers: each array is built with make (or songList), never null.
+
+type artistListView struct {
+	Artists []artistView `json:"artists" validate:"required"`
+}
+
+type albumListView struct {
+	Albums []albumView `json:"albums" validate:"required"`
+}
+
+type genreListView struct {
+	Genres []genreView `json:"genres" validate:"required"`
 }
 
 func albumEntriesToView(entries []core.AlbumEntry) []albumView {
@@ -174,11 +235,11 @@ func writeServiceError(w http.ResponseWriter, err error) {
 // @Tags         catalog
 // @Security     BearerAuth
 // @Produce      json
-// @Success      200  {object}  map[string][]artistView
+// @Success      200  {object}  artistListView
 // @Failure      401  {object}  errorResponse
 // @Router       /artists [get]
 func (h *Handler) handleListArtists(w http.ResponseWriter, r *http.Request) {
-	artists, starred, err := h.library.Artists(r.Context(), userFrom(r.Context()).ID)
+	artists, starred, err := h.Services.Library.Artists(r.Context(), userFrom(r.Context()).ID)
 	if err != nil {
 		writeServiceError(w, err)
 		return
@@ -187,7 +248,7 @@ func (h *Handler) handleListArtists(w http.ResponseWriter, r *http.Request) {
 	for _, a := range artists {
 		out = append(out, toArtistView(a, annPtr(starred, a.ID), nil))
 	}
-	writeResource(w, http.StatusOK, map[string]any{"artists": out})
+	writeResource(w, http.StatusOK, artistListView{Artists: out})
 }
 
 // handleGetArtist returns one artist with its albums.
@@ -204,7 +265,7 @@ func (h *Handler) handleListArtists(w http.ResponseWriter, r *http.Request) {
 // @Failure      404  {object}  errorResponse
 // @Router       /artists/{id} [get]
 func (h *Handler) handleGetArtist(w http.ResponseWriter, r *http.Request) {
-	res, err := h.library.GetArtist(r.Context(), userFrom(r.Context()).ID, pathParam(r, "id"), r.URL.Query().Get("songs") == "true")
+	res, err := h.Services.Library.GetArtist(r.Context(), userFrom(r.Context()).ID, pathParam(r, "id"), r.URL.Query().Get("songs") == "true")
 	if err != nil {
 		writeServiceError(w, err)
 		return
@@ -225,7 +286,7 @@ func (h *Handler) handleGetArtist(w http.ResponseWriter, r *http.Request) {
 // @Failure      404  {object}  errorResponse
 // @Router       /albums/{id} [get]
 func (h *Handler) handleGetAlbum(w http.ResponseWriter, r *http.Request) {
-	res, err := h.library.GetAlbum(r.Context(), userFrom(r.Context()).ID, pathParam(r, "id"))
+	res, err := h.Services.Library.GetAlbum(r.Context(), userFrom(r.Context()).ID, pathParam(r, "id"))
 	if err != nil {
 		writeServiceError(w, err)
 		return
@@ -246,7 +307,7 @@ func (h *Handler) handleGetAlbum(w http.ResponseWriter, r *http.Request) {
 // @Failure      404  {object}  errorResponse
 // @Router       /songs/{id} [get]
 func (h *Handler) handleGetSong(w http.ResponseWriter, r *http.Request) {
-	te, err := h.library.Song(r.Context(), userFrom(r.Context()).ID, pathParam(r, "id"))
+	te, err := h.Services.Library.Song(r.Context(), userFrom(r.Context()).ID, pathParam(r, "id"))
 	if err != nil {
 		writeServiceError(w, err)
 		return
@@ -258,7 +319,7 @@ func (h *Handler) handleGetSong(w http.ResponseWriter, r *http.Request) {
 // downloading in the background, with the resolved local song when it has.
 type songLocalStatusView struct {
 	Local bool      `json:"local"`
-	Song  *songView `json:"song,omitempty"`
+	Song  *songView `json:"song,omitempty" validate:"optional"`
 }
 
 // handleGetSongLocalStatus reports whether a remote track has finished
@@ -279,7 +340,7 @@ func (h *Handler) handleGetSongLocalStatus(w http.ResponseWriter, r *http.Reques
 	if h.OnDemand != nil {
 		if localID, ok := h.OnDemand.LocalTrackIDForRemote(r.Context(), pathParam(r, "id")); ok {
 			// An evicted track maps to its row but has no file yet: not seekable.
-			if te, err := h.library.Song(r.Context(), userFrom(r.Context()).ID, localID); err == nil && !te.Track.Remote {
+			if te, err := h.Services.Library.Song(r.Context(), userFrom(r.Context()).ID, localID); err == nil && !te.Track.Remote {
 				view := toSongViewAnnotated(te.Track, te.Annotation)
 				writeResource(w, http.StatusOK, songLocalStatusView{Local: true, Song: &view})
 				return
@@ -302,20 +363,12 @@ func (h *Handler) handleGetSongLocalStatus(w http.ResponseWriter, r *http.Reques
 // @Failure      404  {object}  errorResponse
 // @Router       /songs/{id}/lyrics [get]
 func (h *Handler) handleGetSongLyrics(w http.ResponseWriter, r *http.Request) {
-	t, err := h.Catalog.GetTrack(r.Context(), pathParam(r, "id"))
+	text, err := h.Services.Library.Lyrics(r.Context(), pathParam(r, "id"))
 	if err != nil {
 		writeServiceError(w, err)
 		return
 	}
-	if t.Lyrics == "" {
-		if fetched, err := lrclib.NewClient().Get(r.Context(), t.ArtistName, t.Title, t.AlbumName, t.Duration); err == nil && fetched != "" {
-			t.Lyrics = fetched
-			if _, err := h.Catalog.UpsertTrack(r.Context(), t); err != nil {
-				h.Logger.Warn("lrclib: failed to cache fetched lyrics", "track", t.ID, "err", err)
-			}
-		}
-	}
-	doc := lyrics.Parse(t.Lyrics)
+	doc := lyrics.Parse(text)
 	out := lyricsView{Synced: doc.Synced, Lines: make([]lyricLine, 0, len(doc.Lines))}
 	for _, l := range doc.Lines {
 		out.Lines = append(out.Lines, lyricLine{StartMs: l.StartMs, Text: l.Text})
@@ -336,11 +389,11 @@ func (h *Handler) handleGetSongLyrics(w http.ResponseWriter, r *http.Request) {
 // @Param        genre     query  string  false  "Genre (for byGenre)"
 // @Param        fromYear  query  int     false  "From year (for byYear)"
 // @Param        toYear    query  int     false  "To year (for byYear)"
-// @Success      200  {object}  map[string][]albumView
+// @Success      200  {object}  albumListView
 // @Failure      401  {object}  errorResponse
 // @Router       /albums [get]
 func (h *Handler) handleListAlbums(w http.ResponseWriter, r *http.Request) {
-	albums, err := h.library.AlbumList(r.Context(), persistence.AlbumListOptions{
+	albums, err := h.Services.Library.AlbumList(r.Context(), persistence.AlbumListOptions{
 		Type:     r.URL.Query().Get("type"),
 		Size:     intQuery(r, "size", 10),
 		Offset:   intQuery(r, "offset", 0),
@@ -353,7 +406,7 @@ func (h *Handler) handleListAlbums(w http.ResponseWriter, r *http.Request) {
 		writeServiceError(w, err)
 		return
 	}
-	writeResource(w, http.StatusOK, map[string]any{"albums": albumEntriesToView(albums)})
+	writeResource(w, http.StatusOK, albumListView{Albums: albumEntriesToView(albums)})
 }
 
 // genreView is the REST representation of a genre with its catalog counts.
@@ -370,7 +423,7 @@ type genreView struct {
 // @Tags         catalog
 // @Security     BearerAuth
 // @Produce      json
-// @Success      200  {object}  map[string][]genreView
+// @Success      200  {object}  genreListView
 // @Failure      401  {object}  errorResponse
 // @Router       /genres [get]
 func (h *Handler) handleGetGenres(w http.ResponseWriter, r *http.Request) {
@@ -383,38 +436,38 @@ func (h *Handler) handleGetGenres(w http.ResponseWriter, r *http.Request) {
 	for _, g := range genres {
 		out = append(out, genreView{Name: g.Name, SongCount: g.SongCount, AlbumCount: g.AlbumCount})
 	}
-	writeResource(w, http.StatusOK, map[string]any{"genres": out})
+	writeResource(w, http.StatusOK, genreListView{Genres: out})
 }
 
 // searchHitView is one entry in a search result: exactly one of Artist/Album/
 // Song/Playlist/Radio is set, per Type.
 type searchHitView struct {
 	Type     string        `json:"type"` // artist|album|song|playlist|radio|spotifyPlaylist
-	Artist   *artistView   `json:"artist,omitempty"`
-	Album    *albumView    `json:"album,omitempty"`
-	Song     *songView     `json:"song,omitempty"`
-	Playlist *playlistView `json:"playlist,omitempty"`
-	Radio    *stationView  `json:"radio,omitempty"`
+	Artist   *artistView   `json:"artist,omitempty" validate:"optional"`
+	Album    *albumView    `json:"album,omitempty" validate:"optional"`
+	Song     *songView     `json:"song,omitempty" validate:"optional"`
+	Playlist *playlistView `json:"playlist,omitempty" validate:"optional"`
+	Radio    *stationView  `json:"radio,omitempty" validate:"optional"`
 	// Spotify is a public Spotify playlist (type spotifyPlaylist): selecting it
 	// opens it on demand (POST /spotify-playlists/{spotifyId}/open).
-	Spotify *spotifyPlaylistView `json:"spotifyPlaylist,omitempty"`
+	Spotify *spotifyPlaylistView `json:"spotifyPlaylist,omitempty" validate:"optional"`
 }
 
 // spotifyPlaylistView is a public Spotify playlist found by global search.
 type spotifyPlaylistView struct {
 	ID    string `json:"id" example:"37i9dQZF1DZ06evO2CNgSk"`
 	Name  string `json:"name" example:"This Is Daft Punk"`
-	Owner string `json:"owner,omitempty" example:"Spotify"`
+	Owner string `json:"owner,omitempty" example:"Spotify" validate:"optional"`
 	// CoverArt is a cover id served by GET /cover/{id} (fetched and cached
 	// server-side), so clients never call Spotify directly.
-	CoverArt string `json:"coverArt,omitempty"`
+	CoverArt string `json:"coverArt,omitempty" validate:"optional"`
 }
 
 // searchView is the result of a catalog search: every match — artists,
 // albums, songs, public playlists and radio stations alike — in one list,
 // ranked by relevance to the query rather than grouped by type.
 type searchView struct {
-	Results []searchHitView `json:"results"`
+	Results []searchHitView `json:"results" validate:"required"`
 }
 
 // maxSearchRadio caps the radio stations returned by a global search.
@@ -484,7 +537,7 @@ func searchCounts(r *http.Request) (artistCount, albumCount, songCount, playlist
 // remote-provider results), ranked together by relevance to the query.
 //
 // @Summary      Search the catalog
-// @Description  Searches artists, albums, songs, public playlists and radio stations (merging remote-provider results when enabled, plus public Spotify playlists when the spotifySearch setting is on), returned as one list ranked by relevance to the query. `type` scopes the search server-side to just that result type.
+// @Description  Searches artists, albums, songs, public playlists and radio stations (merging remote-provider results when enabled, plus public Spotify playlists when the built-in spotify-playlist provider is enabled), returned as one list ranked by relevance to the query. `type` scopes the search server-side to just that result type.
 // @Tags         catalog
 // @Security     BearerAuth
 // @Produce      json
@@ -501,7 +554,7 @@ func (h *Handler) handleSearch(w http.ResponseWriter, r *http.Request) {
 	searchType := r.URL.Query().Get("type")
 	artistCount, albumCount, songCount, playlistCount := searchCounts(r)
 	spotifyHits := h.searchSpotify(r, q, searchType)
-	res, err := h.library.Search(r.Context(), userFrom(r.Context()).ID, q, artistCount, albumCount, songCount, playlistCount)
+	res, err := h.Services.Library.Search(r.Context(), userFrom(r.Context()).ID, q, artistCount, albumCount, songCount, playlistCount)
 	if err != nil {
 		writeServiceError(w, err)
 		return
@@ -533,11 +586,11 @@ func (h *Handler) handleSearch(w http.ResponseWriter, r *http.Request) {
 	if q != "" && (searchType == "" || searchType == "radio") && h.radioEnabled() && h.Radio != nil {
 		if stations, err := h.Radio.ListForUser(r.Context(), userFrom(r.Context()).ID); err == nil {
 			sort.SliceStable(stations, func(i, j int) bool {
-				return core.Relevance(q, stations[i].Name) < core.Relevance(q, stations[j].Name)
+				return matching.Relevance(q, stations[i].Name) < matching.Relevance(q, stations[j].Name)
 			})
 			matched := 0
 			for _, s := range stations {
-				if matched >= maxSearchRadio || core.Relevance(q, s.Name) >= 3 {
+				if matched >= maxSearchRadio || matching.Relevance(q, s.Name) >= 3 {
 					break
 				}
 				v := toStationView(s)
@@ -553,7 +606,7 @@ func (h *Handler) handleSearch(w http.ResponseWriter, r *http.Request) {
 	}
 
 	sort.SliceStable(hits, func(i, j int) bool {
-		return core.Relevance(q, hits[i].name) < core.Relevance(q, hits[j].name)
+		return matching.Relevance(q, hits[i].name) < matching.Relevance(q, hits[j].name)
 	})
 
 	out := searchView{Results: make([]searchHitView, len(hits))}
@@ -565,9 +618,9 @@ func (h *Handler) handleSearch(w http.ResponseWriter, r *http.Request) {
 
 // favoritesView is the caller's starred catalog.
 type favoritesView struct {
-	Artists []artistView `json:"artists"`
-	Albums  []albumView  `json:"albums"`
-	Songs   []songView   `json:"songs"`
+	Artists []artistView `json:"artists" validate:"required"`
+	Albums  []albumView  `json:"albums" validate:"required"`
+	Songs   []songView   `json:"songs" validate:"required"`
 }
 
 // handleFavorites returns the items the caller has starred.
@@ -581,7 +634,7 @@ type favoritesView struct {
 // @Failure  401  {object}  errorResponse
 // @Router   /me/favorites [get]
 func (h *Handler) handleFavorites(w http.ResponseWriter, r *http.Request) {
-	st := h.library.Starred(r.Context(), userFrom(r.Context()).ID)
+	st := h.Services.Library.Starred(r.Context(), userFrom(r.Context()).ID)
 	out := favoritesView{
 		Artists: make([]artistView, 0, len(st.Artists)),
 		Albums:  make([]albumView, 0, len(st.Albums)),
@@ -609,7 +662,7 @@ func (h *Handler) handleFavorites(w http.ResponseWriter, r *http.Request) {
 // @Param    genre   query  string  true   "Genre name"
 // @Param    count   query  int     false  "Page size"  default(200)
 // @Param    offset  query  int     false  "Offset"
-// @Success  200  {object}  map[string][]songView
+// @Success  200  {object}  songListView
 // @Failure  400  {object}  errorResponse
 // @Failure  401  {object}  errorResponse
 // @Router   /songs [get]
@@ -619,19 +672,19 @@ func (h *Handler) handleSongsByGenre(w http.ResponseWriter, r *http.Request) {
 		writeValidation(w, []fieldError{{Field: "genre", Message: "genre is required"}})
 		return
 	}
-	tracks, err := h.library.SongsByGenre(r.Context(), userFrom(r.Context()).ID, genre, intQuery(r, "count", 200), intQuery(r, "offset", 0))
+	tracks, err := h.Services.Library.SongsByGenre(r.Context(), userFrom(r.Context()).ID, genre, intQuery(r, "count", 200), intQuery(r, "offset", 0))
 	if err != nil {
 		writeServiceError(w, err)
 		return
 	}
-	writeResource(w, http.StatusOK, map[string]any{"songs": trackEntriesToSongViews(tracks)})
+	writeResource(w, http.StatusOK, songList(trackEntriesToSongViews(tracks)))
 }
 
 // handleOpenSpotifyPlaylist opens a public Spotify playlist found by search as
 // an on-demand, read-only playlist (nothing is imported).
 //
 // @Summary      Open a Spotify playlist
-// @Description  Returns the local on-demand mirror of a public Spotify playlist (fetched from Spotify when missing or older than a week). Its tracks resolve lazily at play time like any federated playlist; subscribe to it to keep it in the library, refreshed weekly. 404 when the spotifySearch setting is off.
+// @Description  Returns the local on-demand mirror of a public Spotify playlist (fetched from Spotify when missing or older than a week). Its tracks resolve lazily at play time like any federated playlist; subscribe to it to keep it in the library, refreshed weekly. 404 when the built-in spotify-playlist provider is disabled.
 // @Tags         playlists
 // @Security     BearerAuth
 // @Produce      json

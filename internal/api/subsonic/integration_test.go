@@ -13,10 +13,10 @@ import (
 
 	chi "github.com/go-chi/chi/v5"
 
-	"github.com/immerle/immerle/internal/config"
 	"github.com/immerle/immerle/internal/core"
 	"github.com/immerle/immerle/internal/persistence"
-	"github.com/immerle/immerle/internal/scanner"
+	"github.com/immerle/immerle/internal/platform/config"
+	"github.com/immerle/immerle/internal/services/scanner"
 	"github.com/immerle/immerle/internal/stream"
 	"github.com/immerle/immerle/internal/testutil"
 )
@@ -67,19 +67,17 @@ func newTestEnv(t *testing.T) *testEnv {
 		t.Fatal(err)
 	}
 
+	nowPlaying := core.NewNowPlayingTracker(0)
 	h := NewHandler(Deps{
+		Services:         core.NewServices(store, core.ServiceOptions{Auth: auth, NowPlaying: nowPlaying, Logger: logger}),
 		Auth:             auth,
 		Catalog:          store.Catalog,
 		Genres:           store.Genres,
 		Annotations:      store.Annotations,
 		Playlists:        store.Playlists,
-		PlayQueues:       store.PlayQueues,
-		Scrobbles:        store.Scrobbles,
-		Shares:           store.Shares,
-		Users:            store.Users,
 		Cover:            stream.NewCoverService(store.Catalog, coversDir),
 		Streamer:         stream.NewStreamer(config.TranscodeConfig{FFmpegPath: "ffmpeg", CacheDir: filepath.Join(t.TempDir(), "tc")}, logger),
-		NowPlaying:       core.NewNowPlayingTracker(0),
+		NowPlaying:       nowPlaying,
 		Logger:           logger,
 		MusicFolderPaths: []string{lib},
 	})

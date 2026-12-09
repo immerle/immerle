@@ -9,12 +9,12 @@ import (
 // lastFmStatus is the admin view of Last.fm scrobbling config. The API
 // key/secret themselves are write-only (see redactSettings) — this only
 // reports whether they're set.
-func (h *Handler) lastFmStatus() LastFmAdminDTO {
+func (h *Handler) lastFmStatus() lastFmAdminView {
 	cfg := models.LastFmRuntime{}
 	if h.Settings != nil {
 		cfg = h.Settings.Get().LastFm
 	}
-	return LastFmAdminDTO{Enabled: cfg.Enabled, Configured: cfg.APIKey != "" && cfg.APISecret != ""}
+	return lastFmAdminView{Enabled: cfg.Enabled, Configured: cfg.APIKey != "" && cfg.APISecret != ""}
 }
 
 // handleLastFmAdmin reports the Last.fm scrobbling feature state.
@@ -23,21 +23,18 @@ func (h *Handler) lastFmStatus() LastFmAdminDTO {
 // @Tags     admin
 // @Security BearerAuth
 // @Produce  json
-// @Success  200  {object}  LastFmAdminDTO
+// @Success  200  {object}  lastFmAdminView
 // @Router   /admin/lastfm [get]
 func (h *Handler) handleLastFmAdmin(w http.ResponseWriter, r *http.Request) {
-	if !h.requireAdmin(w, r) {
-		return
-	}
 	writeResource(w, http.StatusOK, h.lastFmStatus())
 }
 
 // lastFmUpdateRequest is a partial update of Last.fm settings; pointer fields
 // distinguish "omitted" (keep current) from "" (clear).
 type lastFmUpdateRequest struct {
-	Enabled   *bool   `json:"enabled"`
-	APIKey    *string `json:"apiKey"`
-	APISecret *string `json:"apiSecret"`
+	Enabled   *bool   `json:"enabled,omitempty" validate:"optional"`
+	APIKey    *string `json:"apiKey,omitempty" validate:"optional"`
+	APISecret *string `json:"apiSecret,omitempty" validate:"optional"`
 }
 
 // handleLastFmAdminUpdate changes Last.fm scrobbling settings: enable/disable
@@ -51,13 +48,10 @@ type lastFmUpdateRequest struct {
 // @Accept   json
 // @Produce  json
 // @Param    body  body  lastFmUpdateRequest  true  "Fields to change"
-// @Success  200  {object}  LastFmAdminDTO
+// @Success  200  {object}  lastFmAdminView
 // @Failure  400  {object}  errorResponse
 // @Router   /admin/lastfm [put]
 func (h *Handler) handleLastFmAdminUpdate(w http.ResponseWriter, r *http.Request) {
-	if !h.requireAdmin(w, r) {
-		return
-	}
 	if h.Settings == nil {
 		writeError(w, http.StatusServiceUnavailable, "unavailable", "settings not available")
 		return
@@ -82,4 +76,11 @@ func (h *Handler) handleLastFmAdminUpdate(w http.ResponseWriter, r *http.Request
 	}
 	h.Logger.Info("lastfm settings updated", "enabled", next.LastFm.Enabled, "by", userFrom(r.Context()).Username)
 	writeResource(w, http.StatusOK, h.lastFmStatus())
+}
+
+// lastFmAdminView is the admin view of Last.fm scrobbling config. The API
+// key/secret are write-only — this only reports whether they're set.
+type lastFmAdminView struct {
+	Enabled    bool `json:"enabled" example:"false"`
+	Configured bool `json:"configured" example:"false"`
 }

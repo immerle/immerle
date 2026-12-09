@@ -6,11 +6,11 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/immerle/immerle/internal/autoplaylists"
-	"github.com/immerle/immerle/internal/charts"
 	"github.com/immerle/immerle/internal/core"
-	"github.com/immerle/immerle/internal/federation"
 	"github.com/immerle/immerle/internal/models"
+	"github.com/immerle/immerle/internal/services/autoplaylists"
+	"github.com/immerle/immerle/internal/services/charts"
+	"github.com/immerle/immerle/internal/services/federation"
 )
 
 // This file exposes the personal playlist CRUD over the shared
@@ -22,7 +22,7 @@ import (
 type playlistView struct {
 	ID            string `json:"id"`
 	Name          string `json:"name"`
-	Comment       string `json:"comment,omitempty"`
+	Comment       string `json:"comment,omitempty" validate:"optional"`
 	Owner         string `json:"owner"`
 	Public        bool   `json:"public"`
 	Collaborative bool   `json:"collaborative"`
@@ -36,8 +36,8 @@ type playlistView struct {
 	Subscribed bool      `json:"subscribed"`
 	SongCount  int       `json:"songCount"`
 	Duration   int       `json:"duration"`
-	CoverArt   string    `json:"coverArt,omitempty"`
-	CoverArts  []string  `json:"coverArts,omitempty"`
+	CoverArt   string    `json:"coverArt,omitempty" validate:"optional"`
+	CoverArts  []string  `json:"coverArts,omitempty" validate:"optional"`
 	CreatedAt  time.Time `json:"createdAt"`
 	ChangedAt  time.Time `json:"changedAt"`
 	// AutoPlaylistKind identifies a server-generated playlist's stable kind —
@@ -46,8 +46,13 @@ type playlistView struct {
 	// "global_weekly"...) — for clients to render a translated label instead
 	// of the (French-only) stored Name. Empty for every other playlist
 	// (user-created, genre/decade, hub-imported).
-	AutoPlaylistKind string     `json:"autoPlaylistKind,omitempty"`
-	Tracks           []songView `json:"tracks,omitempty"`
+	AutoPlaylistKind string     `json:"autoPlaylistKind,omitempty" validate:"optional"`
+	Tracks           []songView `json:"tracks,omitempty" validate:"optional"`
+}
+
+// playlistListView is the body of every playlist-list endpoint.
+type playlistListView struct {
+	Playlists []playlistView `json:"playlists" validate:"required"`
 }
 
 func toPlaylistView(p models.Playlist, tracks []songView) playlistView {
@@ -94,11 +99,11 @@ func detailToView(d core.PlaylistDetail) playlistView {
 // @Tags     playlists
 // @Security BearerAuth
 // @Produce  json
-// @Success  200  {object}  map[string][]playlistView
+// @Success  200  {object}  playlistListView
 // @Failure  401  {object}  errorResponse
 // @Router   /playlists [get]
 func (h *Handler) handleListPlaylists(w http.ResponseWriter, r *http.Request) {
-	lists, err := h.playlistSvc.List(r.Context(), userFrom(r.Context()).ID)
+	lists, err := h.Services.Playlists.List(r.Context(), userFrom(r.Context()).ID)
 	if err != nil {
 		writeServiceError(w, err)
 		return
@@ -107,7 +112,7 @@ func (h *Handler) handleListPlaylists(w http.ResponseWriter, r *http.Request) {
 	for _, p := range lists {
 		out = append(out, toPlaylistView(p, nil))
 	}
-	writeResource(w, http.StatusOK, map[string]any{"playlists": out})
+	writeResource(w, http.StatusOK, playlistListView{Playlists: out})
 }
 
 // handleGetPlaylist returns a playlist with its tracks.
@@ -124,7 +129,7 @@ func (h *Handler) handleListPlaylists(w http.ResponseWriter, r *http.Request) {
 // @Router   /playlists/{id} [get]
 func (h *Handler) handleGetPlaylist(w http.ResponseWriter, r *http.Request) {
 	user := userFrom(r.Context())
-	d, err := h.playlistSvc.Get(r.Context(), user, pathParam(r, "id"))
+	d, err := h.Services.Playlists.Get(r.Context(), user, pathParam(r, "id"))
 	if err != nil {
 		writeServiceError(w, err)
 		return
@@ -136,8 +141,8 @@ func (h *Handler) handleGetPlaylist(w http.ResponseWriter, r *http.Request) {
 
 // playlistCreateRequest is the body for POST /playlists.
 type playlistCreateRequest struct {
-	Name string   `json:"name"`
-	IDs  []string `json:"ids"`
+	Name string   `json:"name" validate:"optional"`
+	IDs  []string `json:"ids,omitempty" validate:"optional"`
 }
 
 // handleCreatePlaylist creates a playlist owned by the caller.
@@ -161,7 +166,7 @@ func (h *Handler) handleCreatePlaylist(w http.ResponseWriter, r *http.Request) {
 		writeValidation(w, []fieldError{{Field: "name", Message: "name is required"}})
 		return
 	}
-	d, err := h.playlistSvc.Create(r.Context(), userFrom(r.Context()), req.Name, req.IDs)
+	d, err := h.Services.Playlists.Create(r.Context(), userFrom(r.Context()), req.Name, req.IDs)
 	if err != nil {
 		writeServiceError(w, err)
 		return
@@ -172,11 +177,11 @@ func (h *Handler) handleCreatePlaylist(w http.ResponseWriter, r *http.Request) {
 // playlistUpdateRequest is the body for PATCH /playlists/{id}. nil fields are
 // left unchanged.
 type playlistUpdateRequest struct {
-	Name          *string  `json:"name"`
-	Comment       *string  `json:"comment"`
-	Public        *bool    `json:"public"`
-	AddIDs        []string `json:"addIds"`
-	RemoveIndexes []int    `json:"removeIndexes"`
+	Name          *string  `json:"name,omitempty" validate:"optional"`
+	Comment       *string  `json:"comment,omitempty" validate:"optional"`
+	Public        *bool    `json:"public,omitempty" validate:"optional"`
+	AddIDs        []string `json:"addIds,omitempty" validate:"optional"`
+	RemoveIndexes []int    `json:"removeIndexes,omitempty" validate:"optional"`
 }
 
 // handleUpdatePlaylist edits a playlist's metadata and tracks.
@@ -206,7 +211,7 @@ func (h *Handler) handleUpdatePlaylist(w http.ResponseWriter, r *http.Request) {
 		s := strconv.FormatBool(*req.Public)
 		meta.PublicRaw = &s
 	}
-	if err := h.playlistSvc.Update(r.Context(), userFrom(r.Context()), pathParam(r, "id"), meta, req.AddIDs, req.RemoveIndexes); err != nil {
+	if err := h.Services.Playlists.Update(r.Context(), userFrom(r.Context()), pathParam(r, "id"), meta, req.AddIDs, req.RemoveIndexes); err != nil {
 		writeServiceError(w, err)
 		return
 	}
@@ -215,7 +220,7 @@ func (h *Handler) handleUpdatePlaylist(w http.ResponseWriter, r *http.Request) {
 
 // playlistTracksRequest is the body for PUT /playlists/{id}/tracks.
 type playlistTracksRequest struct {
-	IDs []string `json:"ids"`
+	IDs []string `json:"ids,omitempty" validate:"optional"`
 }
 
 // handleReplacePlaylistTracks overwrites a playlist's tracklist.
@@ -237,7 +242,7 @@ func (h *Handler) handleReplacePlaylistTracks(w http.ResponseWriter, r *http.Req
 	if !decodeJSON(w, r, &req) {
 		return
 	}
-	d, err := h.playlistSvc.Replace(r.Context(), userFrom(r.Context()), pathParam(r, "id"), req.IDs)
+	d, err := h.Services.Playlists.Replace(r.Context(), userFrom(r.Context()), pathParam(r, "id"), req.IDs)
 	if err != nil {
 		writeServiceError(w, err)
 		return
@@ -263,7 +268,7 @@ func (h *Handler) handleReplacePlaylistTracks(w http.ResponseWriter, r *http.Req
 // @Router       /playlists/{id}/tracks/{position}/resolve [post]
 func (h *Handler) handleResolvePlaylistTrack(w http.ResponseWriter, r *http.Request) {
 	playlistID := pathParam(r, "id")
-	if _, err := h.playlistSvc.Get(r.Context(), userFrom(r.Context()), playlistID); err != nil {
+	if _, err := h.Services.Playlists.Get(r.Context(), userFrom(r.Context()), playlistID); err != nil {
 		writeServiceError(w, err)
 		return
 	}
@@ -301,7 +306,7 @@ func (h *Handler) handleResolvePlaylistTrack(w http.ResponseWriter, r *http.Requ
 // @Failure  404  {object}  errorResponse
 // @Router   /playlists/{id} [delete]
 func (h *Handler) handleDeletePlaylist(w http.ResponseWriter, r *http.Request) {
-	if err := h.playlistSvc.Delete(r.Context(), userFrom(r.Context()), pathParam(r, "id")); err != nil {
+	if err := h.Services.Playlists.Delete(r.Context(), userFrom(r.Context()), pathParam(r, "id")); err != nil {
 		writeServiceError(w, err)
 		return
 	}

@@ -16,7 +16,37 @@ permissions:
 jobs:
   build-test:
     runs-on: ubuntu-latest
-    # Throwaway Postgres so TestMigrate checks the migrations on both dialects.
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: "1.27.3"
+          cache: true
+
+      - name: Verify go.mod is tidy
+        run: |
+          go mod tidy
+          git diff --exit-code go.mod go.sum
+
+      - name: Verify OpenAPI spec is up to date
+        run: make openapi-check
+
+      - name: Vet
+        run: go vet ./...
+
+      # No -race here: the SQLite driver is pure Go, so the race detector would
+      # instrument the whole SQL engine (~10x slower). Race checks run in the
+      # Postgres job, where only our code and pgx are instrumented.
+      - name: Test (SQLite)
+        run: go test ./...
+
+      - name: Build
+        run: CGO_ENABLED=0 go build -o bin/immerle ./cmd/immerle
+
+  test-postgres:
+    runs-on: ubuntu-latest
     services:
       postgres:
         image: postgres:17-alpine@sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24
@@ -30,41 +60,30 @@ jobs:
           --health-timeout 5s
           --health-retries 15
     env:
+      # TestMigrate checks the migrations on Postgres; IMMERLE_TEST_DB_DSN runs
+      # the whole suite against it.
       IMMERLE_TEST_POSTGRES_DSN: postgres://postgres:postgres@localhost:5432/postgres?sslmode=disable
+      IMMERLE_TEST_DB_DSN: postgres://postgres:postgres@localhost:5432/postgres?sslmode=disable
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Set up Go
         uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
-          go-version: "1.27.2"
+          go-version: "1.27.3"
           cache: true
 
-      - name: Verify go.mod is tidy
-        run: |
-          go mod tidy
-          git diff --exit-code go.mod go.sum
+      # Throwaway server: durability only costs fsyncs on every test commit.
+      - name: Tune Postgres for tests
+        run: >-
+          psql "$IMMERLE_TEST_DB_DSN"
+          -c "ALTER SYSTEM SET fsync = off"
+          -c "ALTER SYSTEM SET synchronous_commit = off"
+          -c "ALTER SYSTEM SET full_page_writes = off"
+          -c "SELECT pg_reload_conf()"
 
-      - name: Verify OpenAPI spec is up to date
-        run: |
-          go run github.com/swaggo/swag/v2/cmd/swag@v2.0.0-rc5 init \
-            -g doc.go -d internal/api/immerle -o internal/api/docs \
-            --ot json,yaml --parseInternal --v3.1
-          git diff --exit-code internal/api/docs
-
-      - name: Vet
-        run: go vet ./...
-
-      - name: Test
+      - name: Test (Postgres, race)
         run: go test -race ./...
-
-      - name: Test (Postgres)
-        run: go test ./...
-        env:
-          IMMERLE_TEST_DB_DSN: ${{ env.IMMERLE_TEST_POSTGRES_DSN }}
-
-      - name: Build
-        run: CGO_ENABLED=0 go build -o bin/immerle ./cmd/immerle
 
   build-cli:
     # Cross-compiles the iml terminal client for every release target. oto/v3
@@ -80,7 +99,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
-          go-version: "1.27.2"
+          go-version: "1.27.3"
           cache: true
 
       - name: Build iml (${{ matrix.goos }}/${{ matrix.goarch }})
@@ -99,7 +118,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
-          go-version: "1.27.2"
+          go-version: "1.27.3"
           cache: true
       - name: golangci-lint
         uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9
@@ -134,7 +153,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
-          go-version: "1.27.2"
+          go-version: "1.27.3"
           cache: true
       - name: govulncheck (Go)
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...

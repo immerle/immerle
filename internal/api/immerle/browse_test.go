@@ -13,11 +13,12 @@ import (
 	chi "github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
-	"github.com/immerle/immerle/internal/config"
 	"github.com/immerle/immerle/internal/core"
 	"github.com/immerle/immerle/internal/models"
 	"github.com/immerle/immerle/internal/persistence"
-	"github.com/immerle/immerle/internal/scanner"
+	"github.com/immerle/immerle/internal/platform/config"
+	"github.com/immerle/immerle/internal/services/ondemand"
+	"github.com/immerle/immerle/internal/services/scanner"
 	"github.com/immerle/immerle/internal/stream"
 	"github.com/immerle/immerle/internal/testutil"
 )
@@ -53,27 +54,25 @@ func newBrowseEnv(t *testing.T) (*httptest.Server, string, *persistence.Store) {
 		t.Fatal(err)
 	}
 
-	onDemand := core.NewCatalogService(core.CatalogServiceConfig{
-		Catalog: store.Catalog, Downloads: store.Downloads, Registry: core.NewProviderRegistry(), Logger: testutil.NewLogger(),
+	onDemand := ondemand.NewCatalogService(ondemand.CatalogServiceConfig{
+		Catalog: store.Catalog, Downloads: store.Downloads, Registry: ondemand.NewProviderRegistry(), Logger: testutil.NewLogger(),
 	})
+	nowPlaying := core.NewNowPlayingTracker(0)
 	h := NewHandler(Deps{
-		Auth:        auth,
-		Users:       store.Users,
-		Catalog:     store.Catalog,
-		Annotations: store.Annotations,
-		Genres:      store.Genres,
-		Playlists:   store.Playlists,
-		Scrobbles:   store.Scrobbles,
-		PlayQueues:  store.PlayQueues,
-		NowPlaying:  core.NewNowPlayingTracker(0),
-		OnDemand:    onDemand,
-		Streamer:    stream.NewStreamer(config.TranscodeConfig{FFmpegPath: "ffmpeg", CacheDir: filepath.Join(t.TempDir(), "tc")}, testutil.NewLogger()),
-		Cover:       stream.NewCoverService(store.Catalog, coversDir),
-		Shares:      store.Shares,
-		Radio:       store.Radio,
-		BaseURL:     "https://music.example",
-		SigningKey:  "test-media-secret",
-		Logger:      testutil.NewLogger(),
+		Services:   core.NewServices(store, core.ServiceOptions{Auth: auth, OnDemand: onDemand, NowPlaying: nowPlaying, Logger: testutil.NewLogger()}),
+		Auth:       auth,
+		Users:      store.Users,
+		Catalog:    store.Catalog,
+		Genres:     store.Genres,
+		Playlists:  store.Playlists,
+		NowPlaying: nowPlaying,
+		OnDemand:   onDemand,
+		Streamer:   stream.NewStreamer(config.TranscodeConfig{FFmpegPath: "ffmpeg", CacheDir: filepath.Join(t.TempDir(), "tc")}, testutil.NewLogger()),
+		Cover:      stream.NewCoverService(store.Catalog, coversDir),
+		Radio:      store.Radio,
+		BaseURL:    "https://music.example",
+		SigningKey: "test-media-secret",
+		Logger:     testutil.NewLogger(),
 	})
 	mux := chi.NewRouter()
 	h.Register(mux)
@@ -341,7 +340,7 @@ func TestToAlbumViewFallsBackToAlbumIDForCoverArt(t *testing.T) {
 // a still-progressive track to the seekable local one once ready (see
 // ui/src/audio/store.ts's seekTo, which no-ops on a remote track). No
 // completed download reports local=false; once one completes (see
-// internal/core/ondemand_stream.go's finalizeStreamed) it reports the
+// internal/services/ondemand/ondemand_stream.go's finalizeStreamed) it reports the
 // resolved local song.
 func TestSongLocalStatus(t *testing.T) {
 	srv, token, store := newBrowseEnv(t)

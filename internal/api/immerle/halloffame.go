@@ -4,9 +4,25 @@ import (
 	"net/http"
 	"time"
 
+	chi "github.com/go-chi/chi/v5"
+
 	"github.com/immerle/immerle/internal/core"
 	"github.com/immerle/immerle/internal/models"
 )
+
+// hallOfFameRoutes mounts the personal top-tracks ranking and its admin feature
+// toggle. Admin routes go on admin, which is already under /admin and admin-
+// only.
+func (h *Handler) hallOfFameRoutes(r, admin chi.Router) {
+	r.Get("/hall-of-fame", h.handleGetHallOfFame)
+	r.Put("/hall-of-fame/tracks", h.handleSetHallOfFameOrder)
+	r.Post("/hall-of-fame/tracks", h.handleAddHallOfFameTrack)
+	r.Patch("/hall-of-fame/tracks/{trackId}/note", h.handleSetHallOfFameNote)
+	r.Get("/users/{username}/hall-of-fame", h.handleUserHallOfFame)
+
+	admin.Get("/hall-of-fame", h.handleHallOfFameAdmin)
+	admin.Put("/hall-of-fame", h.handleHallOfFameToggle)
+}
 
 // hallOfFameEnabled reports whether the Hall of Fame feature is on (defaults
 // to on when settings are unavailable, e.g. in tests).
@@ -15,8 +31,8 @@ func (h *Handler) hallOfFameEnabled() bool {
 }
 
 // hallOfFameStatus is the admin view of the feature toggle.
-func (h *Handler) hallOfFameStatus() map[string]any {
-	return map[string]any{"enabled": h.hallOfFameEnabled()}
+func (h *Handler) hallOfFameStatus() featureStatusView {
+	return featureStatusView{Enabled: h.hallOfFameEnabled()}
 }
 
 // handleHallOfFameAdmin reports whether the Hall of Fame feature is enabled.
@@ -25,12 +41,9 @@ func (h *Handler) hallOfFameStatus() map[string]any {
 // @Tags     admin
 // @Security BearerAuth
 // @Produce  json
-// @Success  200  {object}  map[string]bool
+// @Success  200  {object}  featureStatusView
 // @Router   /admin/hall-of-fame [get]
 func (h *Handler) handleHallOfFameAdmin(w http.ResponseWriter, r *http.Request) {
-	if !h.requireAdmin(w, r) {
-		return
-	}
 	writeResource(w, http.StatusOK, h.hallOfFameStatus())
 }
 
@@ -42,13 +55,10 @@ func (h *Handler) handleHallOfFameAdmin(w http.ResponseWriter, r *http.Request) 
 // @Accept   json
 // @Produce  json
 // @Param    body  body  toggleRequest  true  "Enable or disable"
-// @Success  200  {object}  map[string]bool
+// @Success  200  {object}  featureStatusView
 // @Failure  400  {object}  errorResponse
 // @Router   /admin/hall-of-fame [put]
 func (h *Handler) handleHallOfFameToggle(w http.ResponseWriter, r *http.Request) {
-	if !h.requireAdmin(w, r) {
-		return
-	}
 	if h.Settings == nil {
 		writeError(w, http.StatusServiceUnavailable, "unavailable", "settings not available")
 		return
@@ -73,7 +83,7 @@ func (h *Handler) handleHallOfFameToggle(w http.ResponseWriter, r *http.Request)
 
 // hallOfFameView is the REST representation of a Hall of Fame.
 type hallOfFameView struct {
-	Tracks    []songView `json:"tracks"`
+	Tracks    []songView `json:"tracks" validate:"required"`
 	CreatedAt time.Time  `json:"createdAt"`
 	ChangedAt time.Time  `json:"changedAt"`
 }
@@ -112,7 +122,7 @@ func (h *Handler) handleGetHallOfFame(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "disabled", "hall of fame is disabled")
 		return
 	}
-	d, err := h.hallOfFameSvc.Get(r.Context(), userFrom(r.Context()).ID)
+	d, err := h.Services.HallOfFame.Get(r.Context(), userFrom(r.Context()).ID)
 	if err != nil {
 		writeServiceError(w, err)
 		return
@@ -141,10 +151,14 @@ func (h *Handler) handleUserHallOfFame(w http.ResponseWriter, r *http.Request) {
 	}
 	target, err := h.resolveProfileUser(r)
 	if err != nil {
+		if !isNotFound(err) {
+			writeInternal(w, err)
+			return
+		}
 		writeErrorParams(w, http.StatusNotFound, "not_found", "user not found", map[string]any{"username": pathParam(r, "username")})
 		return
 	}
-	d, err := h.hallOfFameSvc.Get(r.Context(), target.ID)
+	d, err := h.Services.HallOfFame.Get(r.Context(), target.ID)
 	if err != nil {
 		writeServiceError(w, err)
 		return
@@ -154,7 +168,7 @@ func (h *Handler) handleUserHallOfFame(w http.ResponseWriter, r *http.Request) {
 
 // hallOfFameOrderRequest is the body for PUT /hall-of-fame/tracks.
 type hallOfFameOrderRequest struct {
-	IDs []string `json:"ids"`
+	IDs []string `json:"ids,omitempty" validate:"optional"`
 }
 
 // handleSetHallOfFameOrder replaces the caller's full ranked track list
@@ -180,11 +194,11 @@ func (h *Handler) handleSetHallOfFameOrder(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	userID := userFrom(r.Context()).ID
-	if err := h.hallOfFameSvc.SetOrder(r.Context(), userID, req.IDs); err != nil {
+	if err := h.Services.HallOfFame.SetOrder(r.Context(), userID, req.IDs); err != nil {
 		writeServiceError(w, err)
 		return
 	}
-	d, err := h.hallOfFameSvc.Get(r.Context(), userID)
+	d, err := h.Services.HallOfFame.Get(r.Context(), userID)
 	if err != nil {
 		writeServiceError(w, err)
 		return
@@ -194,7 +208,7 @@ func (h *Handler) handleSetHallOfFameOrder(w http.ResponseWriter, r *http.Reques
 
 // hallOfFameAddRequest is the body for POST /hall-of-fame/tracks.
 type hallOfFameAddRequest struct {
-	ID string `json:"id"`
+	ID string `json:"id" validate:"optional"`
 }
 
 // handleAddHallOfFameTrack appends one track to the caller's Hall of Fame (a
@@ -223,7 +237,7 @@ func (h *Handler) handleAddHallOfFameTrack(w http.ResponseWriter, r *http.Reques
 		writeValidation(w, []fieldError{{Field: "id", Message: "id is required"}})
 		return
 	}
-	if err := h.hallOfFameSvc.Add(r.Context(), userFrom(r.Context()).ID, req.ID); err != nil {
+	if err := h.Services.HallOfFame.Add(r.Context(), userFrom(r.Context()).ID, req.ID); err != nil {
 		writeServiceError(w, err)
 		return
 	}
@@ -232,7 +246,7 @@ func (h *Handler) handleAddHallOfFameTrack(w http.ResponseWriter, r *http.Reques
 
 // hallOfFameNoteRequest is the body for PATCH /hall-of-fame/tracks/{trackId}/note.
 type hallOfFameNoteRequest struct {
-	Comment string `json:"comment"`
+	Comment string `json:"comment" validate:"optional"`
 }
 
 // handleSetHallOfFameNote sets (or, given an empty comment, clears) a
@@ -258,7 +272,7 @@ func (h *Handler) handleSetHallOfFameNote(w http.ResponseWriter, r *http.Request
 	if !decodeJSON(w, r, &req) {
 		return
 	}
-	if err := h.hallOfFameSvc.SetNote(r.Context(), userFrom(r.Context()).ID, pathParam(r, "trackId"), req.Comment); err != nil {
+	if err := h.Services.HallOfFame.SetNote(r.Context(), userFrom(r.Context()).ID, pathParam(r, "trackId"), req.Comment); err != nil {
 		writeServiceError(w, err)
 		return
 	}

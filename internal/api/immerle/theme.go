@@ -29,7 +29,7 @@ func (h *Handler) loadTheme(r *http.Request, userID string) (models.ThemeSetting
 // @Tags         theme
 // @Security     BearerAuth
 // @Produce      json
-// @Success      200  {object}  ThemeDTO
+// @Success      200  {object}  models.ThemeSettings
 // @Failure      401  {object}  errorResponse
 // @Failure      500  {object}  errorResponse
 // @Router       /theme [get]
@@ -46,7 +46,7 @@ func (h *Handler) handleTheme(w http.ResponseWriter, r *http.Request) {
 // updateThemeRequest is a partial theme update; pointer fields distinguish
 // "omitted" (keep) from "" (clear).
 type updateThemeRequest struct {
-	AccentColor *string `json:"accentColor"`
+	AccentColor *string `json:"accentColor,omitempty" validate:"optional"`
 }
 
 // handleThemeUpdate partially updates the caller's UI theme (accent colour only).
@@ -58,7 +58,7 @@ type updateThemeRequest struct {
 // @Accept       json
 // @Produce      json
 // @Param        body  body  updateThemeRequest  true  "Theme fields to change"
-// @Success      200  {object}  ThemeDTO
+// @Success      200  {object}  models.ThemeSettings
 // @Failure      400  {object}  errorResponse
 // @Failure      401  {object}  errorResponse
 // @Failure      500  {object}  errorResponse

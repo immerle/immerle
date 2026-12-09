@@ -13,29 +13,86 @@ import (
 
 // jamMember reports whether userID is the host or a current participant of the
 // session. Used to gate read access to session state and the SSE event stream.
-func (h *Handler) jamMember(ctx context.Context, session models.JamSession, userID string) bool {
+func (h *Handler) jamMember(ctx context.Context, session models.JamSession, userID string) (bool, error) {
 	if session.HostID == userID {
-		return true
+		return true, nil
 	}
-	participants, _ := h.Jam.Participants(ctx, session.ID)
+	participants, err := h.Jam.Participants(ctx, session.ID)
+	if err != nil {
+		return false, err
+	}
 	for _, p := range participants {
 		if p.UserID == userID {
-			return true
+			return true, nil
 		}
 	}
-	return false
+	return false, nil
 }
 
-// jamView is the wire representation of a session plus its participants.
-func (h *Handler) jamView(ctx context.Context, session models.JamSession) map[string]any {
-	participants, _ := h.Jam.Participants(ctx, session.ID)
-	return map[string]any{"session": session, "participants": participants}
+// requireJamMember answers 404 (not 403, to not reveal the session) when the
+// user is not a member, and 500 when membership cannot be checked.
+func (h *Handler) requireJamMember(w http.ResponseWriter, r *http.Request, session models.JamSession, userID string) bool {
+	member, err := h.jamMember(r.Context(), session, userID)
+	if err != nil {
+		writeInternal(w, err)
+		return false
+	}
+	if !member {
+		writeError(w, http.StatusNotFound, "not_found", "session not found")
+		return false
+	}
+	return true
+}
+
+// jamView is the wire representation of a session plus its participants. The
+// models types are what the SSE events carry too, so REST and SSE never drift.
+type jamView struct {
+	Session      models.JamSession       `json:"session"`
+	Participants []models.JamParticipant `json:"participants" validate:"required"`
+}
+
+// writeJam answers with the session and its participants.
+func (h *Handler) writeJam(w http.ResponseWriter, r *http.Request, status int, session models.JamSession) {
+	participants, err := h.Jam.Participants(r.Context(), session.ID)
+	if err != nil {
+		writeInternal(w, err)
+		return
+	}
+	if participants == nil {
+		participants = []models.JamParticipant{}
+	}
+	writeResource(w, status, jamView{Session: session, Participants: participants})
+}
+
+// writeJamAfterChange re-reads the session after a successful write and
+// answers with it: 404 if it ended meanwhile (e.g. closed by the host from
+// another tab), 500 if it cannot be read.
+func (h *Handler) writeJamAfterChange(w http.ResponseWriter, r *http.Request, status int, id string) {
+	session, err := h.Jam.Get(r.Context(), id)
+	if err != nil {
+		writeLookupError(w, err, "session ended")
+		return
+	}
+	h.writeJam(w, r, status, session)
+}
+
+// jamInviteListView is the caller's pending invites (REST and the SSE
+// "invites" event).
+type jamInviteListView struct {
+	Invites []models.JamInvite `json:"invites" validate:"required"`
+}
+
+func jamInviteList(invites []models.JamInvite) jamInviteListView {
+	if invites == nil {
+		invites = []models.JamInvite{}
+	}
+	return jamInviteListView{Invites: invites}
 }
 
 // createJamRequest is the body for POST /jam.
 type createJamRequest struct {
-	Name     string   `json:"name"`
-	TrackIDs []string `json:"trackIds"`
+	Name     string   `json:"name" validate:"optional"`
+	TrackIDs []string `json:"trackIds,omitempty" validate:"optional"`
 }
 
 // handleJamCreate starts a synchronized listening session hosted by the caller.
@@ -46,7 +103,7 @@ type createJamRequest struct {
 // @Accept       json
 // @Produce      json
 // @Param        body  body  createJamRequest  true  "Session name and initial track ids"
-// @Success      201  {object}  JamDTO
+// @Success      201  {object}  jamView
 // @Failure      400  {object}  errorResponse
 // @Failure      401  {object}  errorResponse
 // @Failure      500  {object}  errorResponse
@@ -62,7 +119,7 @@ func (h *Handler) handleJamCreate(w http.ResponseWriter, r *http.Request) {
 		writeInternal(w, err)
 		return
 	}
-	writeResource(w, http.StatusCreated, h.jamView(r.Context(), session))
+	h.writeJam(w, r, http.StatusCreated, session)
 }
 
 // handleJamMine returns the session the caller is currently hosting, if any —
@@ -74,17 +131,17 @@ func (h *Handler) handleJamCreate(w http.ResponseWriter, r *http.Request) {
 // @Tags         jam
 // @Security     BearerAuth
 // @Produce      json
-// @Success      200  {object}  JamDTO
+// @Success      200  {object}  jamView
 // @Failure      401  {object}  errorResponse
 // @Failure      404  {object}  errorResponse
 // @Router       /jam/mine [get]
 func (h *Handler) handleJamMine(w http.ResponseWriter, r *http.Request) {
 	session, err := h.Jam.GetByHost(r.Context(), userFrom(r.Context()).ID)
 	if err != nil {
-		writeError(w, http.StatusNotFound, "not_found", "not hosting a session")
+		writeLookupError(w, err, "not hosting a session")
 		return
 	}
-	writeResource(w, http.StatusOK, h.jamView(r.Context(), session))
+	h.writeJam(w, r, http.StatusOK, session)
 }
 
 // handleJamJoin adds the caller as a participant of a session.
@@ -94,7 +151,7 @@ func (h *Handler) handleJamMine(w http.ResponseWriter, r *http.Request) {
 // @Security     BearerAuth
 // @Produce      json
 // @Param        id  path  string  true  "Jam session id"
-// @Success      201  {object}  JamDTO
+// @Success      201  {object}  jamView
 // @Failure      401  {object}  errorResponse
 // @Failure      404  {object}  errorResponse
 // @Failure      500  {object}  errorResponse
@@ -103,20 +160,19 @@ func (h *Handler) handleJamJoin(w http.ResponseWriter, r *http.Request) {
 	user := userFrom(r.Context())
 	id := pathParam(r, "id")
 	if _, err := h.Jam.Get(r.Context(), id); err != nil {
-		writeError(w, http.StatusNotFound, "not_found", "session not found")
+		writeLookupError(w, err, "session not found")
 		return
 	}
 	if err := h.Jam.Join(r.Context(), id, user.ID); err != nil {
 		writeInternal(w, err)
 		return
 	}
-	session, _ := h.Jam.Get(r.Context(), id)
-	writeResource(w, http.StatusCreated, h.jamView(r.Context(), session))
+	h.writeJamAfterChange(w, r, http.StatusCreated, id)
 }
 
 // jamInviteRequest is the body for POST /jam/{id}/invites.
 type jamInviteRequest struct {
-	Username string `json:"username"`
+	Username string `json:"username" validate:"optional"`
 }
 
 // handleJamInvite invites a user to the caller's session. Host only.
@@ -139,7 +195,7 @@ func (h *Handler) handleJamInvite(w http.ResponseWriter, r *http.Request) {
 	id := pathParam(r, "id")
 	session, err := h.Jam.Get(r.Context(), id)
 	if err != nil {
-		writeError(w, http.StatusNotFound, "not_found", "session not found")
+		writeLookupError(w, err, "session not found")
 		return
 	}
 	if session.HostID != user.ID {
@@ -152,7 +208,7 @@ func (h *Handler) handleJamInvite(w http.ResponseWriter, r *http.Request) {
 	}
 	invitee, err := h.Users.GetByUsername(r.Context(), req.Username)
 	if err != nil {
-		writeError(w, http.StatusNotFound, "not_found", "user not found")
+		writeLookupError(w, err, "user not found")
 		return
 	}
 	if err := h.Jam.Invite(r.Context(), id, user.ID, invitee.ID); err != nil {
@@ -168,7 +224,7 @@ func (h *Handler) handleJamInvite(w http.ResponseWriter, r *http.Request) {
 // @Tags         jam
 // @Security     BearerAuth
 // @Produce      json
-// @Success      200  {object}  map[string][]JamInviteDTO
+// @Success      200  {object}  jamInviteListView
 // @Failure      401  {object}  errorResponse
 // @Failure      500  {object}  errorResponse
 // @Router       /jam/invites/mine [get]
@@ -178,7 +234,7 @@ func (h *Handler) handleJamInvitesMine(w http.ResponseWriter, r *http.Request) {
 		writeInternal(w, err)
 		return
 	}
-	writeResource(w, http.StatusOK, map[string]any{"invites": invites})
+	writeResource(w, http.StatusOK, jamInviteList(invites))
 }
 
 // handleJamInviteDismiss removes one pending invite — the invitee declining
@@ -205,7 +261,7 @@ func (h *Handler) handleJamInviteDismiss(w http.ResponseWriter, r *http.Request)
 // play-queue events on the caller's one always-open connection rather than a
 // dedicated stream — see its doc comment for why.
 func writeInvitesEvent(w http.ResponseWriter, flusher http.Flusher, invites []models.JamInvite) {
-	payload, _ := json.Marshal(map[string]any{"invites": invites})
+	payload, _ := json.Marshal(jamInviteList(invites))
 	fmt.Fprintf(w, "event: invites\ndata: %s\n\n", payload)
 	flusher.Flush()
 }
@@ -246,7 +302,7 @@ func (h *Handler) handleJamDelete(w http.ResponseWriter, r *http.Request) {
 	id := pathParam(r, "id")
 	session, err := h.Jam.Get(r.Context(), id)
 	if err != nil {
-		writeError(w, http.StatusNotFound, "not_found", "session not found")
+		writeLookupError(w, err, "session not found")
 		return
 	}
 	if session.HostID != userFrom(r.Context()).ID {
@@ -267,7 +323,7 @@ func (h *Handler) handleJamDelete(w http.ResponseWriter, r *http.Request) {
 // @Security     BearerAuth
 // @Produce      json
 // @Param        id  path  string  true  "Jam session id"
-// @Success      200  {object}  JamDTO
+// @Success      200  {object}  jamView
 // @Failure      401  {object}  errorResponse
 // @Failure      404  {object}  errorResponse
 // @Router       /jam/{id} [get]
@@ -276,23 +332,22 @@ func (h *Handler) handleJamState(w http.ResponseWriter, r *http.Request) {
 	id := pathParam(r, "id")
 	session, err := h.Jam.Get(r.Context(), id)
 	if err != nil {
-		writeError(w, http.StatusNotFound, "not_found", "session not found")
+		writeLookupError(w, err, "session not found")
 		return
 	}
-	if !h.jamMember(r.Context(), session, user.ID) {
-		writeError(w, http.StatusNotFound, "not_found", "session not found")
+	if !h.requireJamMember(w, r, session, user.ID) {
 		return
 	}
-	writeResource(w, http.StatusOK, h.jamView(r.Context(), session))
+	h.writeJam(w, r, http.StatusOK, session)
 }
 
 // updateJamRequest is a partial playback update (host only). Pointer fields
 // distinguish "omitted" from a zero value.
 type updateJamRequest struct {
-	CurrentTrackID *string   `json:"currentTrackId"`
-	Position       *int64    `json:"position"`
-	State          *string   `json:"state"`
-	TrackIDs       *[]string `json:"trackIds"`
+	CurrentTrackID *string   `json:"currentTrackId,omitempty" validate:"optional"`
+	Position       *int64    `json:"position,omitempty" validate:"optional"`
+	State          *string   `json:"state,omitempty" validate:"optional"`
+	TrackIDs       *[]string `json:"trackIds,omitempty" validate:"optional"`
 }
 
 // handleJamUpdate updates shared playback. Only the host may drive playback.
@@ -305,7 +360,7 @@ type updateJamRequest struct {
 // @Produce      json
 // @Param        id    path  string            true  "Jam session id"
 // @Param        body  body  updateJamRequest  true  "Playback fields to change"
-// @Success      200  {object}  JamDTO
+// @Success      200  {object}  jamView
 // @Failure      400  {object}  errorResponse
 // @Failure      401  {object}  errorResponse
 // @Failure      403  {object}  errorResponse
@@ -317,7 +372,7 @@ func (h *Handler) handleJamUpdate(w http.ResponseWriter, r *http.Request) {
 	id := pathParam(r, "id")
 	session, err := h.Jam.Get(r.Context(), id)
 	if err != nil {
-		writeError(w, http.StatusNotFound, "not_found", "session not found")
+		writeLookupError(w, err, "session not found")
 		return
 	}
 	if session.HostID != user.ID {
@@ -350,8 +405,7 @@ func (h *Handler) handleJamUpdate(w http.ResponseWriter, r *http.Request) {
 		writeInternal(w, err)
 		return
 	}
-	updated, _ := h.Jam.Get(r.Context(), id)
-	writeResource(w, http.StatusOK, h.jamView(r.Context(), updated))
+	h.writeJamAfterChange(w, r, http.StatusOK, id)
 }
 
 // handleJamEvents streams jam state changes to a participant over Server-Sent
@@ -373,11 +427,10 @@ func (h *Handler) handleJamEvents(w http.ResponseWriter, r *http.Request) {
 	id := pathParam(r, "id")
 	session, err := h.Jam.Get(r.Context(), id)
 	if err != nil {
-		writeError(w, http.StatusNotFound, "not_found", "session not found")
+		writeLookupError(w, err, "session not found")
 		return
 	}
-	if !h.jamMember(r.Context(), session, user.ID) {
-		writeError(w, http.StatusNotFound, "not_found", "session not found")
+	if !h.requireJamMember(w, r, session, user.ID) {
 		return
 	}
 
@@ -400,7 +453,11 @@ func (h *Handler) handleJamEvents(w http.ResponseWriter, r *http.Request) {
 	setDeadline := func() { _ = rc.SetWriteDeadline(time.Now().Add(10 * time.Second)) }
 
 	// Send the current snapshot immediately so a late joiner is in sync.
-	participants, _ := h.Jam.Participants(r.Context(), id)
+	participants, err := h.Jam.Participants(r.Context(), id)
+	if err != nil {
+		h.Logger.Warn("jam snapshot failed", "session", id, "error", err)
+		return
+	}
 	setDeadline()
 	writeEvent(w, flusher, session, participants)
 

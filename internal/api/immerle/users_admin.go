@@ -16,8 +16,8 @@ import (
 type adminUserView struct {
 	ID                string `json:"id"`
 	Username          string `json:"username"`
-	Email             string `json:"email,omitempty"`
-	DisplayName       string `json:"displayName,omitempty"`
+	Email             string `json:"email,omitempty" validate:"optional"`
+	DisplayName       string `json:"displayName,omitempty" validate:"optional"`
 	Admin             bool   `json:"admin"`
 	ScrobblingEnabled bool   `json:"scrobblingEnabled"`
 }
@@ -39,12 +39,12 @@ func toAdminUserView(u models.User) adminUserView {
 // @Tags     admin
 // @Security BearerAuth
 // @Produce  json
-// @Success  200  {object}  map[string][]adminUserView
+// @Success  200  {object}  adminUserListView
 // @Failure  401  {object}  errorResponse
 // @Failure  403  {object}  errorResponse
 // @Router   /admin/users [get]
 func (h *Handler) handleListUsers(w http.ResponseWriter, r *http.Request) {
-	users, err := h.userSvc.ListUsers(r.Context(), userFrom(r.Context()))
+	users, err := h.Services.Users.ListUsers(r.Context(), userFrom(r.Context()))
 	if err != nil {
 		writeServiceError(w, err)
 		return
@@ -53,7 +53,11 @@ func (h *Handler) handleListUsers(w http.ResponseWriter, r *http.Request) {
 	for _, u := range users {
 		out = append(out, toAdminUserView(u))
 	}
-	writeResource(w, http.StatusOK, map[string]any{"users": out})
+	writeResource(w, http.StatusOK, adminUserListView{Users: out})
+}
+
+type adminUserListView struct {
+	Users []adminUserView `json:"users" validate:"required"`
 }
 
 // handleGetUser returns a user by name (self or admin).
@@ -69,7 +73,7 @@ func (h *Handler) handleListUsers(w http.ResponseWriter, r *http.Request) {
 // @Failure  404  {object}  errorResponse
 // @Router   /admin/users/{username} [get]
 func (h *Handler) handleGetUser(w http.ResponseWriter, r *http.Request) {
-	u, err := h.userSvc.GetUser(r.Context(), userFrom(r.Context()), pathParam(r, "username"))
+	u, err := h.Services.Users.GetUser(r.Context(), userFrom(r.Context()), pathParam(r, "username"))
 	if err != nil {
 		writeServiceError(w, err)
 		return
@@ -79,11 +83,11 @@ func (h *Handler) handleGetUser(w http.ResponseWriter, r *http.Request) {
 
 // adminUserCreateRequest is the body for POST /admin/users.
 type adminUserCreateRequest struct {
-	Username    string `json:"username"`
-	Password    string `json:"password"`
-	Email       string `json:"email"`
-	DisplayName string `json:"displayName"`
-	Admin       bool   `json:"admin"`
+	Username    string `json:"username" validate:"optional"`
+	Password    string `json:"password" validate:"optional"`
+	Email       string `json:"email" validate:"optional"`
+	DisplayName string `json:"displayName" validate:"optional"`
+	Admin       bool   `json:"admin" validate:"optional"`
 }
 
 // handleCreateUser creates a user (admin only).
@@ -109,11 +113,11 @@ func (h *Handler) handleCreateUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	caller := userFrom(r.Context())
-	if err := h.userSvc.CreateUser(r.Context(), caller, req.Username, req.Password, req.Email, req.DisplayName, req.Admin); err != nil {
+	if err := h.Services.Users.CreateUser(r.Context(), caller, req.Username, req.Password, req.Email, req.DisplayName, req.Admin); err != nil {
 		writeServiceError(w, err)
 		return
 	}
-	u, err := h.userSvc.GetUser(r.Context(), caller, req.Username)
+	u, err := h.Services.Users.GetUser(r.Context(), caller, req.Username)
 	if err != nil {
 		writeServiceError(w, err)
 		return
@@ -125,11 +129,11 @@ func (h *Handler) handleCreateUser(w http.ResponseWriter, r *http.Request) {
 // adminUserUpdateRequest is the body for PATCH /admin/users/{username}. nil
 // fields are left unchanged; a non-empty password is applied.
 type adminUserUpdateRequest struct {
-	Email             *string `json:"email"`
-	DisplayName       *string `json:"displayName"`
-	Admin             *bool   `json:"admin"`
-	ScrobblingEnabled *bool   `json:"scrobblingEnabled"`
-	Password          string  `json:"password"`
+	Email             *string `json:"email,omitempty" validate:"optional"`
+	DisplayName       *string `json:"displayName,omitempty" validate:"optional"`
+	Admin             *bool   `json:"admin,omitempty" validate:"optional"`
+	ScrobblingEnabled *bool   `json:"scrobblingEnabled,omitempty" validate:"optional"`
+	Password          string  `json:"password" validate:"optional"`
 }
 
 // handleUpdateUser edits a user (admin only).
@@ -159,7 +163,7 @@ func (h *Handler) handleUpdateUser(w http.ResponseWriter, r *http.Request) {
 		s := strconv.FormatBool(*req.ScrobblingEnabled)
 		upd.ScrobbleRaw = &s
 	}
-	if err := h.userSvc.UpdateUser(r.Context(), userFrom(r.Context()), pathParam(r, "username"), upd); err != nil {
+	if err := h.Services.Users.UpdateUser(r.Context(), userFrom(r.Context()), pathParam(r, "username"), upd); err != nil {
 		writeServiceError(w, err)
 		return
 	}
@@ -180,7 +184,7 @@ func (h *Handler) handleUpdateUser(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) handleDeleteUser(w http.ResponseWriter, r *http.Request) {
 	caller := userFrom(r.Context())
 	username := pathParam(r, "username")
-	if err := h.userSvc.DeleteUser(r.Context(), caller, username); err != nil {
+	if err := h.Services.Users.DeleteUser(r.Context(), caller, username); err != nil {
 		writeServiceError(w, err)
 		return
 	}
@@ -190,7 +194,7 @@ func (h *Handler) handleDeleteUser(w http.ResponseWriter, r *http.Request) {
 
 // passwordRequest is the body for PUT /me/password.
 type passwordRequest struct {
-	Password string `json:"password"`
+	Password string `json:"password" validate:"optional"`
 }
 
 // handleChangePassword changes the caller's own password.
@@ -214,7 +218,7 @@ func (h *Handler) handleChangePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	caller := userFrom(r.Context())
-	if err := h.userSvc.ChangePassword(r.Context(), caller, caller.Username, req.Password); err != nil {
+	if err := h.Services.Users.ChangePassword(r.Context(), caller, caller.Username, req.Password); err != nil {
 		writeServiceError(w, err)
 		return
 	}

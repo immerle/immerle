@@ -1,6 +1,6 @@
-/** Maps a playlist's `autoPlaylistKind` — an internal/autoplaylists.
+/** Maps a playlist's `autoPlaylistKind` — an internal/services/autoplaylists.
  * AutoPlaylistKinds value, or a kworb chart's own sourceExternalID
- * (internal/charts.SourceInstanceID, e.g. "fr_weekly") — to its i18n key
+ * (internal/services/charts.SourceInstanceID, e.g. "fr_weekly") — to its i18n key
  * under media.playlist.autoKind. Kept as a lookup table, not a fixed union,
  * so an unrecognized/future kind falls back to the raw (French-only) stored
  * name instead of throwing. */
@@ -15,6 +15,13 @@ const AUTO_PLAYLIST_KIND_KEYS: Record<string, string> = {
   'listenbrainz-weekly-jams': 'media.playlist.autoKind.listenBrainzWeeklyJams',
   'listenbrainz-weekly-exploration': 'media.playlist.autoKind.listenBrainzWeeklyExploration',
   'lastfm-similar-mix': 'media.playlist.autoKind.lastfmSimilarMix',
+  'discover-mix': 'media.playlist.autoKind.discoverMix',
+  'mood-calm-mix': 'media.playlist.autoKind.moodCalm',
+  'mood-focus-mix': 'media.playlist.autoKind.moodFocus',
+  'mood-melancholy-mix': 'media.playlist.autoKind.moodMelancholy',
+  'mood-energetic-mix': 'media.playlist.autoKind.moodEnergetic',
+  'mood-party-mix': 'media.playlist.autoKind.moodParty',
+  'mood-workout-mix': 'media.playlist.autoKind.moodWorkout',
   'global_weekly': 'media.playlist.autoKind.chartGlobal',
   'fr_weekly': 'media.playlist.autoKind.chartFr',
   'us_weekly': 'media.playlist.autoKind.chartUs',
@@ -47,6 +54,7 @@ const AUTO_PLAYLIST_SOURCE_KEYS: Record<string, string> = {
   'listenbrainz-weekly-jams': 'media.playlist.source.listenbrainz',
   'listenbrainz-weekly-exploration': 'media.playlist.source.listenbrainz',
   'lastfm-similar-mix': 'media.playlist.source.lastfm',
+  'discover-mix': 'media.playlist.source.discover',
 };
 
 export function autoPlaylistSource(t: (scope: string) => string, kind: string | undefined | null): string | undefined {

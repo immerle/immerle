@@ -12,6 +12,7 @@ export const qk = {
   starred: ['starred'] as const,
   local: ['local'] as const,
   customPlaylists: ['customPlaylists'] as const,
+  discoverPlaylists: ['discoverPlaylists'] as const,
 
   smartPlaylists: ['smartPlaylists'] as const,
   smartPlaylist: (id: string) => ['smartPlaylists', id] as const,
@@ -42,12 +43,12 @@ export const qk = {
   scanProgress: ['admin', 'scanProgress'] as const,
   providers: ['admin', 'providers'] as const,
   providerLogs: (name: string) => ['admin', 'providers', name, 'logs'] as const,
-  jobs: ['admin', 'jobs'] as const,
   federation: ['admin', 'federation'] as const,
   federationSubscriptions: ['admin', 'federation', 'subscriptions'] as const,
   federationSearch: (q: string) => ['admin', 'federation', 'search', q] as const,
   settings: ['admin', 'settings'] as const,
   cleanup: ['admin', 'cleanup'] as const,
+  sonic: ['admin', 'sonic'] as const,
 } as const;
 
 /**

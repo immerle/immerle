@@ -24,14 +24,29 @@ type fieldError struct {
 type apiError struct {
 	Code    string         `json:"code"`
 	Message string         `json:"message"`
-	Params  map[string]any `json:"params"` // i18n interpolation values; always present ({} when none)
-	Fields  []fieldError   `json:"fields,omitempty"`
+	Params  map[string]any `json:"params" validate:"required"` // i18n interpolation values; always present ({} when none)
+	Fields  []fieldError   `json:"fields,omitempty" validate:"optional"`
 }
 
 // errorResponse is the wire envelope for every non-2xx response: the apiError is
 // nested under an "error" key, e.g. {"error":{"code":"not_found",...}}.
 type errorResponse struct {
 	Error apiError `json:"error"`
+}
+
+// writeLookupError answers a failed lookup: 404 with msg when the item does not
+// exist, 500 for anything else, so a database failure never reads as "not found".
+func writeLookupError(w http.ResponseWriter, err error, msg string) {
+	if isNotFound(err) {
+		writeError(w, http.StatusNotFound, "not_found", msg)
+		return
+	}
+	writeInternal(w, err)
+}
+
+// featureStatusView is the {"enabled": bool} body of the admin feature toggles.
+type featureStatusView struct {
+	Enabled bool `json:"enabled"`
 }
 
 // writeResource writes v as JSON with the given status. A nil v (e.g. 204) sends

@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -204,6 +205,7 @@ func sanitizeSettings(rs models.RuntimeSettings) models.RuntimeSettings {
 	if rs.Transcode.FFprobePath == "" {
 		rs.Transcode.FFprobePath = "ffprobe"
 	}
+	rs.Sonic.Workers = max(1, min(rs.Sonic.Workers, runtime.NumCPU()))
 	if rs.Cleanup.MaxAgeSeconds <= 0 {
 		rs.Cleanup.MaxAgeSeconds = 720 * 3600
 	}
@@ -263,10 +265,6 @@ func (s *SettingsService) LogRetention() time.Duration {
 	return time.Duration(s.Get().Logs.RetentionDays) * 24 * time.Hour
 }
 
-// SpotifySearchEnabled reports whether global search also queries Spotify
-// playlists (read live).
-func (s *SettingsService) SpotifySearchEnabled() bool { return s.Get().SpotifySearch.Enabled }
-
 // SmartPlaylistsEnabled reports whether rule-based playlists are on (read live).
 func (s *SettingsService) SmartPlaylistsEnabled() bool { return s.Get().SmartPlaylists.Enabled }
 
@@ -286,13 +284,16 @@ func (s *SettingsService) HallOfFameEnabled() bool { return s.Get().HallOfFame.E
 func (s *SettingsService) ConcertsEnabled() bool { return s.Get().Concerts.Enabled }
 
 // ConcertsConfig returns the live concert-discovery settings (API keys
-// included) — read fresh on every sync by internal/concerts.Service.
+// included) — read fresh on every sync by internal/services/concerts.Service.
 func (s *SettingsService) ConcertsConfig() models.ConcertsRuntime { return s.Get().Concerts }
 
 // LastFmConfig returns the live Last.fm settings (API key/secret included) —
-// read fresh on every call by internal/lastfm.Client/Scrobbler, so a key
+// read fresh on every call by internal/integrations/lastfm.Client/Scrobbler, so a key
 // rotated from the admin UI applies without a restart.
 func (s *SettingsService) LastFmConfig() models.LastFmRuntime { return s.Get().LastFm }
 
 // LDAPConfig returns the live LDAP settings (read on each password login).
 func (s *SettingsService) LDAPConfig() models.LDAPRuntime { return s.Get().LDAP }
+
+// SonicConfig returns the live audio-analysis settings.
+func (s *SettingsService) SonicConfig() models.SonicRuntime { return s.Get().Sonic }

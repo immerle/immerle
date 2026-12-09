@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -19,29 +20,32 @@ import (
 	"github.com/immerle/immerle/internal/api/docs"
 	"github.com/immerle/immerle/internal/api/immerle"
 	"github.com/immerle/immerle/internal/api/subsonic"
-	"github.com/immerle/immerle/internal/autoplaylists"
-	"github.com/immerle/immerle/internal/bandcamp"
-	"github.com/immerle/immerle/internal/charts"
-	"github.com/immerle/immerle/internal/concerts"
-	"github.com/immerle/immerle/internal/config"
 	"github.com/immerle/immerle/internal/core"
-	"github.com/immerle/immerle/internal/db"
-	"github.com/immerle/immerle/internal/federation"
-	"github.com/immerle/immerle/internal/importer"
-	"github.com/immerle/immerle/internal/lastfm"
-	"github.com/immerle/immerle/internal/listenbrainz"
-	"github.com/immerle/immerle/internal/logging"
+	"github.com/immerle/immerle/internal/integrations/bandcamp"
+	"github.com/immerle/immerle/internal/integrations/discover"
+	"github.com/immerle/immerle/internal/integrations/lastfm"
+	"github.com/immerle/immerle/internal/integrations/listenbrainz"
+	"github.com/immerle/immerle/internal/integrations/musicbrainz"
+	"github.com/immerle/immerle/internal/integrations/reccobeats"
+	"github.com/immerle/immerle/internal/integrations/spotifyweb"
 	"github.com/immerle/immerle/internal/models"
-	"github.com/immerle/immerle/internal/musicbrainz"
-	"github.com/immerle/immerle/internal/outbox"
 	"github.com/immerle/immerle/internal/persistence"
-	"github.com/immerle/immerle/internal/providers"
-	"github.com/immerle/immerle/internal/providers/httpprovider"
-	"github.com/immerle/immerle/internal/reccobeats"
-	"github.com/immerle/immerle/internal/scanner"
-	"github.com/immerle/immerle/internal/server"
-	"github.com/immerle/immerle/internal/spotifyplaylists"
-	"github.com/immerle/immerle/internal/spotifyweb"
+	"github.com/immerle/immerle/internal/platform/config"
+	"github.com/immerle/immerle/internal/platform/db"
+	"github.com/immerle/immerle/internal/platform/logging"
+	"github.com/immerle/immerle/internal/platform/server"
+	"github.com/immerle/immerle/internal/services/autoplaylists"
+	"github.com/immerle/immerle/internal/services/charts"
+	"github.com/immerle/immerle/internal/services/concerts"
+	"github.com/immerle/immerle/internal/services/federation"
+	"github.com/immerle/immerle/internal/services/importer"
+	"github.com/immerle/immerle/internal/services/ondemand"
+	"github.com/immerle/immerle/internal/services/ondemand/providers"
+	"github.com/immerle/immerle/internal/services/ondemand/providers/httpprovider"
+	"github.com/immerle/immerle/internal/services/outbox"
+	"github.com/immerle/immerle/internal/services/scanner"
+	"github.com/immerle/immerle/internal/services/sonic"
+	"github.com/immerle/immerle/internal/services/spotifyplaylists"
 	"github.com/immerle/immerle/internal/stream"
 	webui "github.com/immerle/immerle/ui"
 )
@@ -54,12 +58,13 @@ type App struct {
 	store            *persistence.Store
 	scanner          *scanner.Scanner
 	watcher          *scanner.Watcher
-	onDemand         *core.CatalogService
+	onDemand         *ondemand.CatalogService
 	federation       *federation.Service
 	outbox           *outbox.Worker
 	enricher         *core.ArtistImageEnricher
 	mbEnricher       *core.MusicBrainzEnricher
-	evictor          *core.Evictor
+	sonic            *sonic.Service
+	evictor          *ondemand.Evictor
 	charts           *charts.Service
 	spotifyPlaylists *spotifyplaylists.Service
 	autoplaylists    *autoplaylists.Service
@@ -81,8 +86,8 @@ type App struct {
 // builtinProviderDefs declares the compiled-in providers managed via the admin
 // API. Their credentials live in the config JSON (no env vars). Only those with
 // a registered factory are surfaced.
-func builtinProviderDefs() []core.BuiltinDef {
-	all := []core.BuiltinDef{
+func builtinProviderDefs() []ondemand.BuiltinDef {
+	all := []ondemand.BuiltinDef{
 		// CC-licensed; no credentials. First in order (highest search priority) and
 		// enabled by default.
 		{Name: "free-music-archive", DefaultConfig: `{}`, DefaultEnabled: true},
@@ -91,8 +96,11 @@ func builtinProviderDefs() []core.BuiltinDef {
 		// Needs a free API key → seeded disabled with a token placeholder to fill
 		// in via the admin UI before enabling.
 		{Name: "jamendo", DefaultConfig: `{"params":{"client_id":"<JAMENDO_TOKEN>","audioformat":"mp32"}}`, DefaultEnabled: false},
+		// Public Spotify playlists in search (no tracks of its own). Off by
+		// default: it calls Spotify on every search.
+		{Name: "spotify-playlist", DefaultConfig: `{}`, DefaultEnabled: false},
 	}
-	out := make([]core.BuiltinDef, 0, len(all))
+	out := make([]ondemand.BuiltinDef, 0, len(all))
 	for _, d := range all {
 		if providers.HasFactory(d.Name) {
 			out = append(out, d)
@@ -103,7 +111,7 @@ func builtinProviderDefs() []core.BuiltinDef {
 
 // catalogResolver adapts the on-demand CatalogService to importer.ContentResolver:
 // search the content providers, then turn a chosen remote track into a local one.
-type catalogResolver struct{ svc *core.CatalogService }
+type catalogResolver struct{ svc *ondemand.CatalogService }
 
 func (c catalogResolver) SearchTracks(ctx context.Context, query string, limit int) ([]models.Track, error) {
 	return c.svc.RemoteSearch(ctx, query, limit)
@@ -277,7 +285,7 @@ func New(cfg config.Config) (*App, error) {
 	// On-demand catalog (S5): always running, idles with no provider enabled.
 	// Provider config changes are applied to this live registry and the DB
 	// together by the manager — hot, no restart.
-	registry := core.NewProviderRegistry()
+	registry := ondemand.NewProviderRegistry()
 	// Both kinds are configured via the admin API (JSON config). A built-in is a
 	// compiled-in factory whose credentials come from its config JSON; a dynamic
 	// provider is a content-neutral HTTP service.
@@ -291,12 +299,12 @@ func New(cfg config.Config) (*App, error) {
 		}
 		return httpprovider.New(c.Name, c.Endpoint, c.Config)
 	}
-	providerMgr := core.NewProviderManager(store.ProviderConfigs, registry, build, builtinProviderDefs(), logger)
+	providerMgr := ondemand.NewProviderManager(store.ProviderConfigs, registry, build, builtinProviderDefs(), logger)
 	if err := providerMgr.Load(ctx); err != nil {
 		logger.Warn("loading providers failed", "error", err)
 	}
 
-	onDemand := core.NewCatalogService(core.CatalogServiceConfig{
+	onDemand := ondemand.NewCatalogService(ondemand.CatalogServiceConfig{
 		Catalog:      store.Catalog,
 		Downloads:    store.Downloads,
 		Registry:     registry,
@@ -312,12 +320,16 @@ func New(cfg config.Config) (*App, error) {
 
 	// Artist avatars come from the on-demand provider; always on, idles if no
 	// provider exposes the artist-image capability.
-	enricher := core.NewArtistImageEnricher(store.Catalog, core.NewProviderImageLookup(onDemand), coversDir, time.Second, logger)
+	enricher := core.NewArtistImageEnricher(store.Catalog, ondemand.NewProviderImageLookup(onDemand), coversDir, time.Second, logger)
 
 	// Tracks whose tags (or on-demand provider) carried an ISRC but no
 	// MusicBrainz id get one looked up in the background, so ListenBrainz
 	// scrobbles link precisely instead of relying on its own fuzzy matching.
 	mbEnricher := core.NewMusicBrainzEnricher(store.Catalog, musicbrainz.NewClient(), logger)
+
+	// Local audio analysis (tempo, key, energy, timbre). Always built; it idles
+	// while the sonic setting is off or ffmpeg is missing, and yields to scans.
+	sonicSvc := sonic.NewService(store.Sonic, transcodeCfg.FFmpegPath, settingsSvc.SonicConfig, scan.Scanning, logger)
 
 	// Library analytics (counts + total size/duration), cached and recomputed at
 	// each scan so the analytics endpoint never SUMs over every track on request.
@@ -329,6 +341,7 @@ func New(cfg config.Config) (*App, error) {
 		}
 		enricher.Wake()
 		mbEnricher.Wake()
+		sonicSvc.Wake()
 	})
 
 	// Federation client (S7): always built, config is read live (hot-reloadable,
@@ -394,9 +407,25 @@ func New(cfg config.Config) (*App, error) {
 	lfClient := lastfm.NewClient(nil)
 	lfScrobbler := lastfm.NewScrobbler(lfClient, settingsSvc.LastFmConfig, outboxWorker, logger)
 
+	// immerle discover: on by default, registers this instance on first use and
+	// keeps the issued credentials in the runtime settings. Every feature
+	// (scrobbles, made-for-you, curated playlists, similar tracks) has its own
+	// admin toggle, read live.
+	discoverClient := discover.New(cfg.DiscoverURL, nil,
+		func() models.DiscoverRuntime { return settingsSvc.Get().Discover },
+		func(creds discover.Credentials) error {
+			next := settingsSvc.Get()
+			next.Discover.InstanceID = creds.InstanceID
+			next.Discover.PrivateKey = creds.PrivateKey
+			_, _, err := settingsSvc.Update(next)
+			return err
+		},
+		settingsSvc.Secret)
+	discoverScrobbler := discover.NewScrobbler(discoverClient, outboxWorker, logger)
+
 	// A user can connect either or both scrobbling services; every submitted
-	// play fans out to whichever ones they've set up.
-	scrobbleSync := core.ScrobbleFanout{lbScrobbler, lfScrobbler}
+	// play fans out to whichever ones they've set up, plus discover.
+	scrobbleSync := core.ScrobbleFanout{lbScrobbler, lfScrobbler, discoverScrobbler}
 
 	// Playlist import (e.g. Spotify): the source playlist is fetched through the
 	// hub (which holds the third-party credentials), then each track is resolved
@@ -406,7 +435,7 @@ func New(cfg config.Config) (*App, error) {
 
 	// Cleanup of unused provider downloads. Enabled state + retention window are
 	// read live from the runtime settings (hot); the cadence is read at boot.
-	evictor := core.NewEvictor(store.Catalog, store.Downloads,
+	evictor := ondemand.NewEvictor(store.Catalog, store.Downloads,
 		settingsSvc.CleanupEnabled, settingsSvc.CleanupMaxAge, settingsSvc.CleanupInterval(), logger)
 
 	// Curated chart playlists (global + a handful of major markets), synced
@@ -416,8 +445,14 @@ func New(cfg config.Config) (*App, error) {
 	chartsSvc.SetOwnerResolver(func(ctx context.Context) (string, error) { return firstAdmin(ctx, store.Users) })
 
 	// Public Spotify playlists surfaced in search, opened on demand as
-	// federated playlists (same owner resolution as chartsSvc above).
-	spotifyPlaylistsSvc := spotifyplaylists.New(spotifyweb.NewClient(), store.Playlists, store.Catalog, coverSvc, settingsSvc.SpotifySearchEnabled,
+	// federated playlists (same owner resolution as chartsSvc above). On while
+	// the built-in "spotify-playlist" provider is enabled with its
+	// playlistSearch capability on.
+	spotifyEnabled := func() bool {
+		_, ok := registry.Get("spotify-playlist")
+		return ok && !slices.Contains(registry.DisabledCapabilities("spotify-playlist"), providers.CapPlaylistSearch)
+	}
+	spotifyPlaylistsSvc := spotifyplaylists.New(spotifyweb.NewClient(), store.Playlists, store.Catalog, coverSvc, spotifyEnabled,
 		func(ctx context.Context) (string, error) { return firstAdmin(ctx, store.Users) }, logger)
 
 	// Genre/decade playlists ("Rock", "Rap", "1990s"...) and personal listening
@@ -426,6 +461,9 @@ func New(cfg config.Config) (*App, error) {
 	// resolution (for the shared genre/decade ones) as chartsSvc above.
 	autoplaylistsSvc := autoplaylists.New(store.Catalog, store.Genres, store.Wrapped, store.Annotations, store.Users, store.Playlists, logger)
 	autoplaylistsSvc.SetOwnerResolver(func(ctx context.Context) (string, error) { return firstAdmin(ctx, store.Users) })
+	// Mood playlists (calm, focus, party...) from the local audio analysis,
+	// published only while the sonic moods setting is on.
+	autoplaylistsSvc.SetSonic(sonicSvc)
 	// "Découvertes": a per-user recommendation mix from the keyless ReccoBeats
 	// API (https://reccobeats.com), seeded from each user's top tracks and
 	// synced daily along with the other personal lists above.
@@ -441,6 +479,8 @@ func New(cfg config.Config) (*App, error) {
 	// live inside lfRecommender), so it applies to every user once wired up.
 	lfRecommender := lastfm.NewRecommender(lfClient, settingsSvc.LastFmConfig)
 	autoplaylistsSvc.SetLastFmSimilar(lfRecommender)
+	// "Mix discover" and the curated playlists proposed by immerle discover.
+	autoplaylistsSvc.SetDiscover(discoverClient)
 
 	// Concert discovery: matches each user-with-a-city's top-listened artists
 	// against Ticketmaster/Skiddle, once daily. Disabled by default (needs at
@@ -460,18 +500,27 @@ func New(cfg config.Config) (*App, error) {
 	// live from the runtime settings; register any future log table here.
 	logPruner := core.NewLogPruner(settingsSvc.LogRetention, 24*time.Hour, logger, store.ProviderLogs)
 
+	// One set of application services backs both the Subsonic and native APIs.
+	services := core.NewServices(store, core.ServiceOptions{
+		Auth:          authSvc,
+		OnDemand:      onDemand,
+		Activity:      activitySvc,
+		NowPlaying:    nowPlaying,
+		ScrobbleSync:  scrobbleSync,
+		PlaylistSync:  playlistSyncer,
+		Sonic:         sonicSvc,
+		Discover:      discoverClient,
+		UserForgetter: discoverScrobbler,
+		Logger:        logger,
+	})
+
 	subHandler := subsonic.NewHandler(subsonic.Deps{
+		Services:         services,
 		Auth:             authSvc,
 		Catalog:          store.Catalog,
 		Genres:           store.Genres,
 		Annotations:      store.Annotations,
 		Playlists:        store.Playlists,
-		PlaylistSync:     playlistSyncer,
-		ScrobbleSync:     scrobbleSync,
-		PlayQueues:       store.PlayQueues,
-		Scrobbles:        store.Scrobbles,
-		Shares:           store.Shares,
-		Users:            store.Users,
 		Radio:            store.Radio,
 		Podcasts:         podcastSvc,
 		Settings:         settingsSvc,
@@ -480,19 +529,18 @@ func New(cfg config.Config) (*App, error) {
 		NowPlaying:       nowPlaying,
 		Scanner:          scan,
 		OnDemand:         onDemand,
-		Activity:         activitySvc,
 		MusicFolderPaths: scanPaths, // includes the downloads dir, so it is never empty
 		BaseURL:          baseURL(cfg),
 		Logger:           logger,
 	})
 
 	gosHandler := immerle.NewHandler(immerle.Deps{
+		Services:         services,
 		Auth:             authSvc,
 		Users:            store.Users,
 		Activity:         activitySvc,
 		Playlists:        store.Playlists,
 		PlaylistSync:     playlistSyncer,
-		ScrobbleSync:     scrobbleSync,
 		ListenBrainz:     lbClient,
 		LastFm:           lfClient,
 		Jam:              jamSvc,
@@ -503,6 +551,7 @@ func New(cfg config.Config) (*App, error) {
 		AutoPlaylists:    autoplaylistsSvc,
 		Concerts:         store.Concerts,
 		ConcertsSync:     concertsSvc,
+		Sonic:            sonicSvc,
 		Purchases:        purchasesSvc,
 		Providers:        providerMgr,
 		Settings:         settingsSvc,
@@ -512,21 +561,18 @@ func New(cfg config.Config) (*App, error) {
 		Wrapped:          store.Wrapped,
 		HallOfFame:       store.HallOfFame,
 		Catalog:          store.Catalog,
-		Annotations:      store.Annotations,
 		Genres:           store.Genres,
-		Scrobbles:        store.Scrobbles,
-		PlayQueues:       store.PlayQueues,
 		NowPlaying:       nowPlaying,
 		OnDemand:         onDemand,
 		Streamer:         streamer,
 		Cover:            coverSvc,
-		Shares:           store.Shares,
 		BaseURL:          baseURL(cfg),
 		SigningKey:       settingsSvc.Secret(),
 		LibraryStats:     libraryStats,
 		Imports:          importSvc,
 		SpotifyPlaylists: spotifyPlaylistsSvc,
 		Scanner:          scan,
+		LibraryPaths:     scanPaths,
 		UploadsDir:       filepath.Join(downloadDir, "uploads"),
 		CoversDir:        coversDir,
 		Logger:           logger,
@@ -571,6 +617,7 @@ func New(cfg config.Config) (*App, error) {
 		outbox:           outboxWorker,
 		enricher:         enricher,
 		mbEnricher:       mbEnricher,
+		sonic:            sonicSvc,
 		evictor:          evictor,
 		charts:           chartsSvc,
 		spotifyPlaylists: spotifyPlaylistsSvc,
@@ -635,6 +682,9 @@ func (a *App) Run(ctx context.Context) error {
 	}
 	if a.mbEnricher != nil {
 		a.spawn(func() { a.mbEnricher.Run(ctx, 2*time.Minute) })
+	}
+	if a.sonic != nil {
+		a.spawn(func() { a.sonic.Run(ctx) })
 	}
 	if a.evictor != nil {
 		// Always started; it self-gates on the runtime enabled flag.

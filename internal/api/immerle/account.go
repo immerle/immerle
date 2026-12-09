@@ -8,10 +8,36 @@ import (
 	"strings"
 	"time"
 
+	chi "github.com/go-chi/chi/v5"
+
 	"github.com/immerle/immerle/internal/core"
-	"github.com/immerle/immerle/internal/listenbrainz"
+	"github.com/immerle/immerle/internal/integrations/listenbrainz"
 	"github.com/immerle/immerle/internal/models"
 )
+
+// accountRoutes mounts the caller's account, other users' profiles, API tokens,
+// device sessions and UI theme. Admin routes go on admin, which is already
+// under /admin and admin-only.
+func (h *Handler) accountRoutes(r, admin chi.Router) {
+	r.Get("/me", h.handleAccount)
+	r.Patch("/me", h.handleAccountUpdate)
+	r.Put("/me/password", h.handleChangePassword)
+	r.Get("/users", h.handleListPublicUsers)
+	r.Get("/users/{username}", h.handleProfile)
+	r.Get("/tokens", h.handleTokens)
+	r.Post("/tokens", h.handleCreateToken)
+	r.Delete("/tokens/{id}", h.handleRevokeToken)
+	r.Get("/devices", h.handleDevices)
+	r.Delete("/devices/{id}", h.handleRevokeDevice)
+	r.Get("/theme", h.handleTheme)
+	r.Patch("/theme", h.handleThemeUpdate)
+
+	admin.Get("/users", h.handleListUsers)
+	admin.Post("/users", h.handleCreateUser)
+	admin.Get("/users/{username}", h.handleGetUser)
+	admin.Patch("/users/{username}", h.handleUpdateUser)
+	admin.Delete("/users/{username}", h.handleDeleteUser)
+}
 
 // validEmail is a light sanity check (not full RFC 5322): a bare address with no
 // display-name part.
@@ -25,15 +51,23 @@ func validEmail(s string) bool {
 var supportedLanguages = map[string]bool{"en": true, "fr": true}
 
 // accountView is the caller's own account (includes the private email).
-func accountView(u models.User) map[string]any {
-	return map[string]any{
-		"id":                u.ID,
-		"username":          u.Username,
-		"displayName":       u.DisplayName,
-		"email":             u.Email,
-		"isAdmin":           u.IsAdmin,
-		"language":          u.Language,
-		"listenBrainzToken": u.ListenBrainzToken,
+type accountView struct {
+	ID          string `json:"id"`
+	Username    string `json:"username"`
+	DisplayName string `json:"displayName"`
+	Email       string `json:"email"`
+	IsAdmin     bool   `json:"isAdmin"`
+	// Language is the UI language ("en", "fr"), empty to follow the device.
+	Language string `json:"language"`
+	// ListenBrainzToken is the caller's ListenBrainz API token, empty when
+	// ListenBrainz scrobbling is off.
+	ListenBrainzToken string `json:"listenBrainzToken"`
+}
+
+func toAccountView(u models.User) accountView {
+	return accountView{
+		ID: u.ID, Username: u.Username, DisplayName: u.DisplayName, Email: u.Email,
+		IsAdmin: u.IsAdmin, Language: u.Language, ListenBrainzToken: u.ListenBrainzToken,
 	}
 }
 
@@ -45,7 +79,7 @@ func accountView(u models.User) map[string]any {
 // @Tags         users
 // @Security     BearerAuth
 // @Produce      json
-// @Success      200  {object}  AccountDTO
+// @Success      200  {object}  accountView
 // @Failure      401  {object}  errorResponse
 // @Failure      500  {object}  errorResponse
 // @Router       /me [get]
@@ -56,16 +90,16 @@ func (h *Handler) handleAccount(w http.ResponseWriter, r *http.Request) {
 		writeInternal(w, err)
 		return
 	}
-	writeResource(w, http.StatusOK, accountView(user))
+	writeResource(w, http.StatusOK, toAccountView(user))
 }
 
 // updateAccountRequest is a partial account update; pointer fields distinguish
 // "omitted" (keep) from "" (clear).
 type updateAccountRequest struct {
-	DisplayName       *string `json:"displayName"`
-	Email             *string `json:"email"`
-	Language          *string `json:"language"`
-	ListenBrainzToken *string `json:"listenBrainzToken"`
+	DisplayName       *string `json:"displayName,omitempty" validate:"optional"`
+	Email             *string `json:"email,omitempty" validate:"optional"`
+	Language          *string `json:"language,omitempty" validate:"optional"`
+	ListenBrainzToken *string `json:"listenBrainzToken,omitempty" validate:"optional"`
 }
 
 // validateTokenTimeout bounds the live ListenBrainz check so a slow/unreachable
@@ -81,7 +115,7 @@ const validateTokenTimeout = 5 * time.Second
 // @Accept       json
 // @Produce      json
 // @Param        body  body  updateAccountRequest  true  "Account fields to change"
-// @Success      200  {object}  AccountDTO
+// @Success      200  {object}  accountView
 // @Failure      400  {object}  errorResponse
 // @Failure      401  {object}  errorResponse
 // @Failure      500  {object}  errorResponse
@@ -139,5 +173,5 @@ func (h *Handler) handleAccountUpdate(w http.ResponseWriter, r *http.Request) {
 		writeInternal(w, err)
 		return
 	}
-	writeResource(w, http.StatusOK, accountView(user))
+	writeResource(w, http.StatusOK, toAccountView(user))
 }

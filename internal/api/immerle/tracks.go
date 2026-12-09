@@ -24,15 +24,12 @@ import (
 // @Param        query   query  string  false  "Case-insensitive search over title/artist/album"
 // @Param        limit   query  int     false  "Page size (default 50, max 200)"
 // @Param        offset  query  int     false  "Offset for pagination"
-// @Success      200  {object}  TrackListDTO
+// @Success      200  {object}  trackListView
 // @Failure      401  {object}  errorResponse
 // @Failure      403  {object}  errorResponse
 // @Failure      500  {object}  errorResponse
 // @Router       /admin/tracks [get]
 func (h *Handler) handleAdminTracks(w http.ResponseWriter, r *http.Request) {
-	if !h.requireAdmin(w, r) {
-		return
-	}
 	query := strings.TrimSpace(r.URL.Query().Get("query"))
 	limit := atoiDefault(r.URL.Query().Get("limit"), 50)
 	if limit > 200 {
@@ -54,22 +51,25 @@ func (h *Handler) handleAdminTracks(w http.ResponseWriter, r *http.Request) {
 	for _, t := range tracks {
 		songs = append(songs, toSongView(t))
 	}
-	writeResource(w, http.StatusOK, map[string]any{
-		"tracks": songs,
-		"total":  total,
-		"limit":  limit,
-		"offset": offset,
-	})
+	writeResource(w, http.StatusOK, trackListView{Tracks: songs, Total: total, Limit: limit, Offset: offset})
+}
+
+// trackListView is a page of the admin track listing.
+type trackListView struct {
+	Tracks []songView `json:"tracks" validate:"required"`
+	Total  int        `json:"total"`
+	Limit  int        `json:"limit"`
+	Offset int        `json:"offset"`
 }
 
 // trackUpdateRequest is the body for PATCH /admin/tracks/{id}. All fields are
 // optional; omitted fields keep their current value.
 type trackUpdateRequest struct {
-	Title   *string `json:"title"`
-	Genre   *string `json:"genre"`
-	Year    *int    `json:"year"`
-	TrackNo *int    `json:"trackNo"`
-	DiscNo  *int    `json:"discNo"`
+	Title   *string `json:"title,omitempty" validate:"optional"`
+	Genre   *string `json:"genre,omitempty" validate:"optional"`
+	Year    *int    `json:"year,omitempty" validate:"optional"`
+	TrackNo *int    `json:"trackNo,omitempty" validate:"optional"`
+	DiscNo  *int    `json:"discNo,omitempty" validate:"optional"`
 }
 
 // handleAdminTrackUpdate edits a track's simple metadata.
@@ -82,7 +82,7 @@ type trackUpdateRequest struct {
 // @Produce      json
 // @Param        id    path  string              true  "Track id"
 // @Param        body  body  trackUpdateRequest  true  "Fields to update (all optional)"
-// @Success      200  {object}  TrackDTO
+// @Success      200  {object}  songView
 // @Failure      400  {object}  errorResponse
 // @Failure      401  {object}  errorResponse
 // @Failure      403  {object}  errorResponse
@@ -90,9 +90,6 @@ type trackUpdateRequest struct {
 // @Failure      500  {object}  errorResponse
 // @Router       /admin/tracks/{id} [patch]
 func (h *Handler) handleAdminTrackUpdate(w http.ResponseWriter, r *http.Request) {
-	if !h.requireAdmin(w, r) {
-		return
-	}
 	id := pathParam(r, "id")
 	var req trackUpdateRequest
 	if !decodeJSON(w, r, &req) {
@@ -151,7 +148,7 @@ func (h *Handler) handleAdminTrackUpdate(w http.ResponseWriter, r *http.Request)
 // @Produce      json
 // @Param        id    path  string  true  "Track id"
 // @Param        file  formData  file  true  "Cover image (jpeg/png/gif/webp)"
-// @Success      200  {object}  TrackDTO
+// @Success      200  {object}  songView
 // @Failure      400  {object}  errorResponse
 // @Failure      401  {object}  errorResponse
 // @Failure      403  {object}  errorResponse
@@ -160,12 +157,9 @@ func (h *Handler) handleAdminTrackUpdate(w http.ResponseWriter, r *http.Request)
 // @Failure      500  {object}  errorResponse
 // @Router       /admin/tracks/{id}/cover [put]
 func (h *Handler) handleAdminTrackCover(w http.ResponseWriter, r *http.Request) {
-	if !h.requireAdmin(w, r) {
-		return
-	}
 	t, err := h.Catalog.GetTrack(r.Context(), pathParam(r, "id"))
 	if err != nil {
-		writeError(w, http.StatusNotFound, "not_found", "track not found")
+		writeLookupError(w, err, "track not found")
 		return
 	}
 	data, ok := readCoverUpload(w, r)
@@ -196,9 +190,6 @@ func (h *Handler) handleAdminTrackCover(w http.ResponseWriter, r *http.Request) 
 // @Failure      500  {object}  errorResponse
 // @Router       /admin/tracks/{id} [delete]
 func (h *Handler) handleAdminTrackDelete(w http.ResponseWriter, r *http.Request) {
-	if !h.requireAdmin(w, r) {
-		return
-	}
 	id := pathParam(r, "id")
 	t, err := h.Catalog.GetTrack(r.Context(), id)
 	if errors.Is(err, persistence.ErrNotFound) {
