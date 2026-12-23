@@ -33,3 +33,8 @@ CVE-2025-71330
 # Reviewed 2026-10-24. zod 3.x (via @expo/cli): the fix is zod 4, which the
 # expo CLI pins against (^3). CLI tooling only, never in a shipped artifact.
 CVE-2023-54404
+# Reviewed 2026-12-10. decode-uri-component 0.2.x (via expo-router -> query-string 7):
+# the fix (0.5.1) is ESM-only while query-string 7 require()s it, so overriding
+# breaks routing. Impact is a client-side DoS on URLs the user's own app decodes.
+# Revisit when expo-router moves to query-string >= 8.
+CVE-2026-118664
