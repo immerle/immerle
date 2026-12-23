@@ -115,6 +115,8 @@ type Song struct {
 	Title  string `json:"title"`
 	Artist string `json:"artist"`
 	Album  string `json:"album"`
+	// Starred is set when the caller has liked the song.
+	Starred *string `json:"starred"`
 	// Unresolved marks a federated-playlist entry not yet matched to a
 	// playable track (id is empty): resolve it via ResolvePlaylistTrack
 	// before streaming.
@@ -124,6 +126,12 @@ type Song struct {
 	// entries by playlist position, which must stay stable even if the
 	// local queue gets shuffled.
 	Position int `json:"-"`
+}
+
+type Artist struct {
+	ID         string `json:"id"`
+	Name       string `json:"name"`
+	AlbumCount int    `json:"albumCount"`
 }
 
 type Album struct {
@@ -140,35 +148,63 @@ type Playlist struct {
 
 type searchHit struct {
 	Type     string    `json:"type"`
+	Artist   *Artist   `json:"artist"`
 	Song     *Song     `json:"song"`
 	Album    *Album    `json:"album"`
 	Playlist *Playlist `json:"playlist"`
 }
 
-// Search scopes server-side to one result type ("song", "album" or
+// Search scopes server-side to one result type ("song", "album", "artist" or
 // "playlist"): GET /search?type=... already zeroes the other types' counts.
-func (c *Client) Search(ctx context.Context, query, scope string) ([]Song, []Album, []Playlist, error) {
+// Only the hit matching that type is set on each returned searchHit.
+func (c *Client) Search(ctx context.Context, query, scope string) ([]searchHit, error) {
 	var out struct {
 		Results []searchHit `json:"results"`
 	}
 	path := "/search?" + url.Values{"q": {query}, "type": {scope}}.Encode()
 	if err := c.do(ctx, http.MethodGet, path, nil, &out); err != nil {
-		return nil, nil, nil, err
+		return nil, err
 	}
-	var songs []Song
-	var albums []Album
-	var playlists []Playlist
-	for _, h := range out.Results {
-		switch {
-		case h.Song != nil:
-			songs = append(songs, *h.Song)
-		case h.Album != nil:
-			albums = append(albums, *h.Album)
-		case h.Playlist != nil:
-			playlists = append(playlists, *h.Playlist)
-		}
+	return out.Results, nil
+}
+
+// ArtistTracks returns every track of every album of an artist, album by
+// album.
+func (c *Client) ArtistTracks(ctx context.Context, id string) ([]Song, error) {
+	var out struct {
+		Albums []struct {
+			Tracks []Song `json:"tracks"`
+		} `json:"albums"`
 	}
-	return songs, albums, playlists, nil
+	if err := c.do(ctx, http.MethodGet, "/artists/"+url.PathEscape(id)+"?songs=true", nil, &out); err != nil {
+		return nil, err
+	}
+	var tracks []Song
+	for _, a := range out.Albums {
+		tracks = append(tracks, a.Tracks...)
+	}
+	return tracks, nil
+}
+
+// MyPlaylists lists the playlists the caller owns, subscribes to or
+// collaborates on -- search only returns public ones.
+func (c *Client) MyPlaylists(ctx context.Context) ([]Playlist, error) {
+	var out struct {
+		Playlists []Playlist `json:"playlists"`
+	}
+	if err := c.do(ctx, http.MethodGet, "/playlists", nil, &out); err != nil {
+		return nil, err
+	}
+	return out.Playlists, nil
+}
+
+// SetLiked stars (or unstars) a song, adding it to the Liked Songs.
+func (c *Client) SetLiked(ctx context.Context, id string, liked bool) error {
+	method := http.MethodPut
+	if !liked {
+		method = http.MethodDelete
+	}
+	return c.do(ctx, method, "/songs/"+url.PathEscape(id)+"/star", nil, nil)
 }
 
 func (c *Client) AlbumTracks(ctx context.Context, id string) ([]Song, error) {

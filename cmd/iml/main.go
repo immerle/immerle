@@ -1,5 +1,6 @@
 // Command iml is a minimal, UI-less terminal client for an immerle
-// server: search songs/albums/playlists over the Subsonic API and play them.
+// server: search songs/albums/artists/playlists over the native API and play
+// them.
 // No queue editing, no casting -- search, pick, play, next.
 package main
 
@@ -25,14 +26,16 @@ type scope int
 const (
 	scopeSong scope = iota
 	scopeAlbum
+	scopeArtist
 	scopePlaylist
+	scopeCount // number of scopes, for tab cycling
 )
 
 func (s scope) String() string {
-	return [...]string{"song", "album", "playlist"}[s]
+	return [...]string{"song", "album", "artist", "playlist"}[s]
 }
 
-var scopePrefixes = map[string]scope{"song": scopeSong, "album": scopeAlbum, "playlist": scopePlaylist}
+var scopePrefixes = map[string]scope{"song": scopeSong, "album": scopeAlbum, "artist": scopeArtist, "playlist": scopePlaylist}
 
 var (
 	headerStyle   = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#FAFAFA")).Background(lipgloss.Color("#7D56F4")).Padding(0, 1)
@@ -59,7 +62,7 @@ func truncate(s string, max int) string {
 	return string(r[:max-1]) + "…"
 }
 
-// parseQueryPrefix splits a leading "/song", "/album" or "/playlist" off the
+// parseQueryPrefix splits a leading "/song", "/album", "/artist" or "/playlist" off the
 // query text and returns the scope it selects. Typing "/playlist" switches
 // scope immediately (term is whatever follows, often still empty).
 func parseQueryPrefix(raw string) (sc scope, term string, ok bool) {
@@ -87,8 +90,8 @@ func (r repeatMode) String() string {
 	return [...]string{"off", "all", "one"}[r]
 }
 
-// result is a unified, playable search hit: a song plays itself; an album or
-// playlist expands to its track list (fetched lazily on selection).
+// result is a unified, playable search hit: a song plays itself; an album,
+// artist or playlist expands to its track list (fetched lazily on selection).
 type result struct {
 	kind     scope
 	id       string
@@ -114,6 +117,7 @@ type model struct {
 	queuePlaylistID string // set only when queue came from a playlist -- needed to resolve unresolved (federated) entries
 	queuePos        int
 	playing         bool
+	failures        int // consecutive tracks that failed to play, to stop once the whole queue is unplayable
 	repeat          repeatMode
 	shuffle         bool
 
@@ -127,6 +131,8 @@ func initialModel(c *Client, p *Player) model {
 func (m model) Init() tea.Cmd { return nil }
 
 type searchDoneMsg struct {
+	query   string
+	scope   scope
 	results []result
 	err     error
 }
@@ -138,39 +144,76 @@ type tracksLoadedMsg struct {
 }
 
 func (m model) searchCmd() tea.Cmd {
-	query, sc := m.query, m.scope
+	query, sc, client := m.query, m.scope, m.client
 	return func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 
+		if sc == scopePlaylist {
+			out, err := playlistResults(ctx, client, query)
+			return searchDoneMsg{query: query, scope: sc, results: out, err: err}
+		}
 		if query == "" {
-			return searchDoneMsg{}
+			return searchDoneMsg{query: query, scope: sc}
 		}
 
-		var out []result
-		songs, albums, playlists, err := m.client.Search(ctx, query, sc.String())
+		hits, err := client.Search(ctx, query, sc.String())
 		if err != nil {
-			return searchDoneMsg{err: err}
+			return searchDoneMsg{query: query, scope: sc, err: err}
 		}
-		switch sc {
-		case scopeSong:
-			for _, s := range songs {
-				out = append(out, result{kind: scopeSong, id: s.ID, title: s.Title, subtitle: s.Artist, tracks: []Song{s}})
-			}
-		case scopeAlbum:
-			for _, a := range albums {
-				out = append(out, result{kind: scopeAlbum, id: a.ID, title: a.Name, subtitle: a.Artist})
-			}
-		case scopePlaylist:
-			if matchesLiked(query) {
-				out = append(out, result{kind: scopePlaylist, id: likedPlaylistID, title: "Liked Songs", subtitle: "your favorites"})
-			}
-			for _, p := range playlists {
-				out = append(out, result{kind: scopePlaylist, id: p.ID, title: p.Name, subtitle: fmt.Sprintf("%d songs", p.SongCount)})
+		var out []result
+		for _, h := range hits {
+			switch {
+			case h.Song != nil:
+				out = append(out, result{kind: scopeSong, id: h.Song.ID, title: h.Song.Title, subtitle: h.Song.Artist, tracks: []Song{*h.Song}})
+			case h.Album != nil:
+				out = append(out, result{kind: scopeAlbum, id: h.Album.ID, title: h.Album.Name, subtitle: h.Album.Artist})
+			case h.Artist != nil:
+				out = append(out, result{kind: scopeArtist, id: h.Artist.ID, title: h.Artist.Name, subtitle: fmt.Sprintf("%d albums", h.Artist.AlbumCount)})
 			}
 		}
-		return searchDoneMsg{results: out}
+		return searchDoneMsg{query: query, scope: sc, results: out}
 	}
+}
+
+// playlistResults merges Liked Songs, the caller's own playlists (filtered
+// locally by name) and the public playlists the server search finds. An empty
+// query lists Liked Songs and every playlist of the caller.
+func playlistResults(ctx context.Context, client *Client, query string) ([]result, error) {
+	mine, err := client.MyPlaylists(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var out []result
+	if matchesLiked(query) {
+		out = append(out, result{kind: scopePlaylist, id: likedPlaylistID, title: "Liked Songs", subtitle: "your favorites"})
+	}
+	seen := map[string]bool{}
+	add := func(p Playlist) {
+		if !seen[p.ID] {
+			seen[p.ID] = true
+			out = append(out, result{kind: scopePlaylist, id: p.ID, title: p.Name, subtitle: fmt.Sprintf("%d songs", p.SongCount)})
+		}
+	}
+	q := strings.ToLower(strings.TrimSpace(query))
+	for _, p := range mine {
+		if strings.Contains(strings.ToLower(p.Name), q) {
+			add(p)
+		}
+	}
+	if q == "" {
+		return out, nil
+	}
+	hits, err := client.Search(ctx, query, scopePlaylist.String())
+	if err != nil {
+		return nil, err
+	}
+	for _, h := range hits {
+		if h.Playlist != nil {
+			add(*h.Playlist)
+		}
+	}
+	return out, nil
 }
 
 func (m model) loadTracksCmd(r result) tea.Cmd {
@@ -187,6 +230,8 @@ func (m model) loadTracksCmd(r result) tea.Cmd {
 		switch r.kind {
 		case scopeAlbum:
 			tracks, err = m.client.AlbumTracks(ctx, r.id)
+		case scopeArtist:
+			tracks, err = m.client.ArtistTracks(ctx, r.id)
 		case scopePlaylist:
 			if r.id == likedPlaylistID {
 				tracks, err = m.client.LikedSongs(ctx)
@@ -204,7 +249,7 @@ func (m model) loadTracksCmd(r result) tea.Cmd {
 const likedPlaylistID = "liked"
 
 // matchesLiked reports whether a playlist query names the liked songs, in
-// English or French ("liked", "j'aime", "favoris"...).
+// English or French ("liked", "j'aime", "favoris"...). An empty query matches.
 func matchesLiked(query string) bool {
 	q := strings.ToLower(strings.TrimSpace(query))
 	for _, name := range []string{"liked songs", "j'aime", "favorites", "favoris", "titres likés"} {
@@ -219,6 +264,7 @@ func matchesLiked(query string) bool {
 // queuePos when it was requested (see playCurrentCmd) -- fetching it is a
 // network call, so it can't happen synchronously inside Update.
 type streamReadyMsg struct {
+	pos   int // queuePos it was requested for: a later skip makes it stale
 	track Song
 	url   string
 	err   error
@@ -233,7 +279,7 @@ func (m model) playCurrentCmd() tea.Cmd {
 	if m.queuePos >= len(m.queue) {
 		return nil
 	}
-	t := m.queue[m.queuePos]
+	pos, t := m.queuePos, m.queue[m.queuePos]
 	client := m.client
 	playlistID := m.queuePlaylistID
 	return func() tea.Msg {
@@ -242,12 +288,12 @@ func (m model) playCurrentCmd() tea.Cmd {
 		if t.Unresolved {
 			resolved, err := client.ResolvePlaylistTrack(ctx, playlistID, t.Position)
 			if err != nil {
-				return streamReadyMsg{track: t, err: fmt.Errorf("resolve: %w", err)}
+				return streamReadyMsg{pos: pos, track: t, err: fmt.Errorf("resolve: %w", err)}
 			}
 			t = resolved
 		}
 		url, err := client.StreamURL(ctx, t.ID)
-		return streamReadyMsg{track: t, url: url, err: err}
+		return streamReadyMsg{pos: pos, track: t, url: url, err: err}
 	}
 }
 
@@ -296,6 +342,47 @@ func (m *model) trackFinished() tea.Cmd {
 	return m.advance()
 }
 
+// skipFailed moves past a track that couldn't be resolved, streamed or
+// decoded instead of stopping the whole queue -- unless every track in a row
+// has failed, so an unplayable queue doesn't loop forever under repeat-all.
+func (m *model) skipFailed(err error) tea.Cmd {
+	t := m.queue[m.queuePos]
+	m.failures++
+	if m.failures >= len(m.queue) {
+		m.playing = false
+		m.status = "nothing playable in this queue: " + err.Error()
+		return nil
+	}
+	m.status = fmt.Sprintf("skipped %s - %s: %v", t.Artist, t.Title, err)
+	m.queuePos++
+	return m.advance()
+}
+
+type likeDoneMsg struct{ err error }
+
+// toggleLike stars or unstars the current track, updating it optimistically.
+func (m *model) toggleLike() tea.Cmd {
+	if !m.playing || m.queuePos >= len(m.queue) || m.queue[m.queuePos].ID == "" {
+		return nil
+	}
+	t := &m.queue[m.queuePos]
+	liked := t.Starred == nil
+	if liked {
+		now := time.Now().Format(time.RFC3339)
+		t.Starred = &now
+		m.status = "liked " + t.Title
+	} else {
+		t.Starred = nil
+		m.status = "unliked " + t.Title
+	}
+	client, id := m.client, t.ID
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		return likeDoneMsg{err: client.SetLiked(ctx, id, liked)}
+	}
+}
+
 // shuffleFrom shuffles m.queue[from:] in place.
 func shuffleFrom(queue []Song, from int) {
 	rest := queue[from:]
@@ -313,7 +400,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case tea.KeyCtrlC:
 			return m, tea.Quit
 		case tea.KeyTab:
-			m.scope = (m.scope + 1) % 3
+			m.scope = (m.scope + 1) % scopeCount
 			m.cursor = 0
 			return m, m.searchCmd()
 		case tea.KeyEnter:
@@ -356,6 +443,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			case "n":
 				if len(m.queue) > 0 {
 					m.player.Stop()
+					m.failures = 0
 					m.queuePos++
 					return m, m.advance()
 				}
@@ -365,6 +453,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			case "-":
 				vol := m.player.AdjustVolume(-volumeStep)
 				m.status = fmt.Sprintf("volume %d%%", int(vol*100+0.5))
+			case "l":
+				return m, m.toggleLike()
 			case "r":
 				m.repeat = (m.repeat + 1) % 3
 				m.status = "repeat: " + m.repeat.String()
@@ -378,6 +468,9 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 
 	case searchDoneMsg:
+		if msg.query != m.query || msg.scope != m.scope {
+			return m, nil // an older keystroke's search answering late
+		}
 		if msg.err != nil {
 			m.status = "search error: " + msg.err.Error()
 			return m, nil
@@ -396,27 +489,37 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			shuffleFrom(m.queue, 0)
 		}
 		m.queuePos = 0
+		m.failures = 0
 		m.typing = false // letters are playback controls again once something plays
 		return m, m.advance()
 
 	case streamReadyMsg:
+		if msg.pos != m.queuePos || m.queuePos >= len(m.queue) {
+			return m, nil // skipped past while it was resolving
+		}
 		if msg.err != nil {
-			m.status = "stream error: " + msg.err.Error()
-			return m, nil
+			return m, m.skipFailed(msg.err)
 		}
-		if m.queuePos < len(m.queue) {
-			m.queue[m.queuePos] = msg.track // cache the resolved track so repeat/replay skips re-resolving
-		}
+		m.queue[m.queuePos] = msg.track // cache the resolved track so repeat/replay skips re-resolving
 		m.player.Play(msg.url)
 		m.playing = true
-		m.status = fmt.Sprintf("playing %s - %s (%d/%d)", msg.track.Artist, msg.track.Title, m.queuePos+1, len(m.queue))
+		heart := ""
+		if msg.track.Starred != nil {
+			heart = " ♥"
+		}
+		m.status = fmt.Sprintf("playing %s - %s%s (%d/%d)", msg.track.Artist, msg.track.Title, heart, m.queuePos+1, len(m.queue))
+
+	case likeDoneMsg:
+		if msg.err != nil {
+			m.status = "like failed: " + msg.err.Error()
+		}
 
 	case playerMsg:
-		if msg.err != nil {
-			m.status = "playback error: " + msg.err.Error()
-			return m, nil
+		if msg.err != nil && m.queuePos < len(m.queue) {
+			return m, m.skipFailed(msg.err)
 		}
 		if msg.finished && len(m.queue) > 0 {
+			m.failures = 0
 			return m, m.trackFinished()
 		}
 	}
@@ -438,9 +541,9 @@ func (m model) View() string {
 	}
 	header := headerStyle.Width(width - 2).Render(fmt.Sprintf("iml  [%s]  %s   repeat:%s shuffle:%v", m.scope, query, m.repeat, m.shuffle))
 	status := statusStyle.Width(width - 2).Render(truncate(m.status, width-2))
-	help := dimStyle.Render("tab or /song /album /playlist: scope  enter: play  esc: controls  /: search")
+	help := dimStyle.Render("tab or /song /album /artist /playlist: scope  enter: play  esc: controls  /: search")
 	if !m.typing {
-		help = dimStyle.Render("/: search  enter: play  space: pause  n: next  +/-: volume  r: repeat  s: shuffle  q: quit")
+		help = dimStyle.Render("/: search  enter: play  space: pause  n: next  l: like  +/-: volume  r: repeat  s: shuffle  q: quit")
 	}
 
 	// Results get whatever rows are left once the header, status and help
