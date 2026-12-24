@@ -1,5 +1,5 @@
 import { useColorScheme } from 'nativewind';
-import { contrastForeground } from './accent';
+import { contrastForeground, readableAccent } from './accent';
 import { useTheme } from './store';
 
 /**
@@ -15,11 +15,11 @@ export const palette = {
     foreground: '#000000',
     muted: '#6b6b6b',
     border: '#e5e5e5',
-    primary: '#1db954',
-    primaryForeground: '#000000',
-    accent: '#1db954',
-    danger: '#d72020',
-    success: '#1db954',
+    primary: '#0f6b30',
+    primaryForeground: '#ffffff',
+    accent: '#0f6b30',
+    danger: '#c81e1e',
+    success: '#0f6b30',
   },
   dark: {
     background: '#121212',
@@ -41,9 +41,10 @@ export type ColorTokens = { [K in keyof typeof palette.light]: string };
 /** Current resolved color tokens, reactive to the color scheme and custom accent. */
 export function useColors(): ColorTokens {
   const { colorScheme } = useColorScheme();
-  const accent = useTheme((s) => s.accent);
+  const chosen = useTheme((s) => s.accent);
   const base = colorScheme === 'dark' ? palette.dark : palette.light;
-  if (!accent) return base;
+  if (!chosen) return base;
+  const accent = colorScheme === 'dark' ? chosen : readableAccent(chosen, base.surfaceAlt);
   // Only the accent follows the user's choice; neutrals/semantics stay fixed.
   return { ...base, primary: accent, accent, primaryForeground: contrastForeground(accent) };
 }

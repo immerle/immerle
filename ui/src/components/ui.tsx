@@ -64,6 +64,7 @@ export function Button({
   disabled,
   ...rest
 }: ButtonProps) {
+  const colors = useColors();
   const v = variantClasses[variant];
   const s = sizeClasses[size];
   return (
@@ -76,7 +77,7 @@ export function Button({
       {...rest}
     >
       {loading ? (
-        <ActivityIndicator color={variant === 'primary' ? '#000' : '#fff'} size="small" />
+        <ActivityIndicator color={variant === 'primary' ? colors.primaryForeground : variant === 'danger' ? '#fff' : colors.foreground} size="small" />
       ) : (
         <>
           {icon ? <IconColor name={icon} variant={variant} size={s.icon} /> : null}
