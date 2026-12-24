@@ -31,6 +31,7 @@ export function MobileTabBar({ state, descriptors, navigation }: BottomTabBarPro
 
   return (
     <View
+      role="tablist"
       className="flex-row border-t border-border/60 bg-background px-1 pt-1.5"
       style={{ paddingBottom: Math.max(insets.bottom, 10) }}
     >

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { heading } from '../../src/utils/heading';
 import { useArtist } from '../../src/query/library';
 import { useAuth } from '../../src/auth/store';
 import { HeroBackdrop } from '../../src/components/HeroBackdrop';
@@ -95,7 +96,7 @@ export default function ArtistDetail() {
           ) : null}
           <View className="px-4 pb-3">
             <Text className="text-[11px] font-semibold uppercase tracking-wide text-white/80">{t('media.artist.label')}</Text>
-            <Text
+            <Text {...heading(1)}
               numberOfLines={1}
               className={`font-extrabold tracking-tight text-white ${wide ? 'text-4xl' : 'text-3xl'}`}
             >
@@ -115,7 +116,7 @@ export default function ArtistDetail() {
           ) : null}
         </View>
 
-        <Text className="px-4 pb-2 text-xl font-bold tracking-tight text-foreground">{t('media.artist.discography')}</Text>
+        <Text {...heading(2)} className="px-4 pb-2 text-xl font-bold tracking-tight text-foreground">{t('media.artist.discography')}</Text>
         <View className="flex-row flex-wrap" style={{ paddingHorizontal: gap / 2 }}>
           {albums.map((a) => (
             <View key={a.id} style={{ paddingHorizontal: gap / 2 }}>

@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FlashList } from '@shopify/flash-list';
+import { heading } from '../../src/utils/heading';
 import { LinkPressable } from '../../src/components/LinkPressable';
 import { usePlaylists, useCreatePlaylist } from '../../src/query/playlists';
 import { useStarred } from '../../src/query/library';
@@ -148,7 +149,7 @@ export default function Playlists() {
   return (
     <SafeAreaView edges={['top']} className="flex-1 bg-background">
       <View className="flex-row items-center justify-between px-4 pb-1 pt-3">
-        <Text className="text-3xl font-bold text-foreground">{t('components.sidebar.library')}</Text>
+        <Text {...heading(1)} className="text-3xl font-bold text-foreground">{t('components.sidebar.library')}</Text>
         <View className="flex-row items-center gap-3">
           {canDiscover ? (
             <IconButton

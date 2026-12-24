@@ -605,7 +605,7 @@ function ToggleRow({ label, hint, value, onChange }: { label: string; hint?: str
         <Text className="text-sm text-foreground">{label}</Text>
         {hint ? <Badge label={hint} tone="default" /> : null}
       </View>
-      <Switch value={value} onValueChange={onChange} trackColor={{ true: colors.primary, false: colors.border }} />
+      <Switch accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ true: colors.primary, false: colors.border }} />
     </View>
   );
 }

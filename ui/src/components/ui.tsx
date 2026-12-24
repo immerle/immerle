@@ -12,6 +12,7 @@ import {
   ViewStyle,
 } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { heading } from '../utils/heading';
 import { Ionicon } from './Ionicon';
 import { useColors } from '../theme/colors';
 import { useT } from '../i18n/store';
@@ -129,6 +130,7 @@ export function IconButton({
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled }}
       accessibilityLabel={accessibilityLabel}
+      style={{ minWidth: 24, minHeight: 24, alignItems: 'center', justifyContent: 'center' }}
       className={disabled ? 'opacity-40' : 'web:hover:opacity-80 active:opacity-60'}
     >
       <Ionicon name={name} size={size} color={color ?? colors.foreground} />
@@ -162,6 +164,7 @@ export function Field({ label, icon, error, help, trailing, onFocus, onBlur, ...
           placeholderTextColor={colors.muted}
           className="flex-1 py-3 text-base text-foreground"
           aria-invalid={!!error}
+          accessibilityLabel={label ?? rest.placeholder}
           onFocus={(e) => {
             setFocused(true);
             onFocus?.(e);
@@ -288,7 +291,7 @@ export function Badge({ label, tone = 'default' }: { label: string; tone?: 'defa
 export function SectionHeader({ title, action }: { title: string; action?: ReactNode }) {
   return (
     <View className="flex-row items-center justify-between px-4 pb-2 pt-6">
-      <Text className="text-xl font-bold tracking-tight text-foreground">{title}</Text>
+      <Text {...heading(2)} className="text-xl font-bold tracking-tight text-foreground">{title}</Text>
       {action}
     </View>
   );

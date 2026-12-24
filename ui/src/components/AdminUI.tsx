@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } fr
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
+import { heading } from '../utils/heading';
 import { Ionicon } from './Ionicon';
 import { useUI } from '../stores/ui';
 import { useColors } from '../theme/colors';
@@ -79,14 +80,14 @@ export function AdminHeader({
           <>
             {/* Mobile: a hamburger opens the admin sidebar drawer (the desktop
                 page-nav), mirroring the persistent sidebar on wide screens. */}
-            <Pressable
+            <Pressable accessibilityRole="button"
               onPress={openDrawer}
               accessibilityLabel={t('home.admin.title')}
               className="h-9 w-9 items-center justify-center rounded-full bg-surface-alt web:hover:opacity-80 active:opacity-70"
             >
               <Ionicon name="menu" size={20} color={colors.foreground} />
             </Pressable>
-            <Pressable
+            <Pressable accessibilityRole="button"
               onPress={() => router.back()}
               accessibilityLabel={t('components.admin.back')}
               className="h-9 w-9 items-center justify-center rounded-full bg-surface-alt web:hover:opacity-80 active:opacity-70"
@@ -96,7 +97,7 @@ export function AdminHeader({
           </>
         ) : null}
         <View className="flex-1">
-          <Text className="text-2xl font-bold tracking-tight text-foreground">{title}</Text>
+          <Text {...heading(1)} className="text-2xl font-bold tracking-tight text-foreground">{title}</Text>
           {subtitle ? (
             <Text className="text-sm text-muted" numberOfLines={1}>
               {subtitle}

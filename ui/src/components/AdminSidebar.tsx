@@ -25,7 +25,7 @@ export function AdminSidebar() {
   const visible = ADMIN_LINKS.filter((l) => !l.requires || (client?.has(l.requires) ?? false));
 
   return (
-    <View style={{ width: WIDTH }} className="border-r border-border bg-surface">
+    <View role="navigation" aria-label={t('home.admin.title')} style={{ width: WIDTH }} className="border-r border-border bg-surface">
       <View className="flex-row items-center gap-2 px-4 py-3">
         <Ionicon name="shield-checkmark" size={20} color={colors.primary} />
         <Text className="text-base font-bold text-foreground">{t('home.admin.title')}</Text>
@@ -63,7 +63,6 @@ function Row({
   return (
     <LinkPressable
       href={href}
-      accessibilityLabel={title}
       className={`flex-row items-center gap-3 rounded-lg px-2.5 py-2 ${active ? 'bg-surface-alt' : ''} web:hover:bg-surface-alt active:bg-surface-alt`}
     >
       <View className="h-9 w-9 items-center justify-center rounded-xl" style={{ backgroundColor: color + '22' }}>

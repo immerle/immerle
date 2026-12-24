@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Platform, Pressable, Switch, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
+import { heading } from '../../src/utils/heading';
 import {
   useLibraryStats,
   useScanProgress,
@@ -128,7 +129,7 @@ function ScanConfigCard() {
           <Text className="text-sm text-foreground">{t('admin.scan.watchFiles')}</Text>
           <Badge label={t('admin.scan.restart')} tone="default" />
         </View>
-        <Switch value={watch} onValueChange={setWatch} trackColor={{ true: colors.primary, false: colors.border }} />
+        <Switch accessibilityLabel={t('admin.scan.watchFiles')} value={watch} onValueChange={setWatch} trackColor={{ true: colors.primary, false: colors.border }} />
       </View>
       {pendingWatch ? (
         <Text className="text-xs text-danger">{t('admin.scan.restartNotice')}</Text>
@@ -405,7 +406,7 @@ function StatTile({ icon, color, label, value }: { icon: string; color: string; 
         <Ionicon name={icon} size={20} color={color} />
       </View>
       <View className="flex-1">
-        <Text className="text-xl font-bold text-foreground" numberOfLines={1}>
+        <Text {...heading(1)} className="text-xl font-bold text-foreground" numberOfLines={1}>
           {value}
         </Text>
         <Text className="text-xs text-muted">{label}</Text>

@@ -1,4 +1,10 @@
 {
+  "a11y": {
+    "close": "Fermer",
+    "clear": "Effacer",
+    "removeTrack": "Retirer {{title}}",
+    "addUser": "Ajouter un utilisateur"
+  },
   "uiKit": {
     "title": "Système de design", "subtitle": "Direction Spotify · minimaliste · vert #1ED760",
     "colors": "Couleurs", "typography": "Typographie", "display": "Display", "heading": "Titre",
@@ -1133,6 +1139,7 @@
       "hallOfFame": "Hall of Fame"
     },
     "player": {
+      "region": "Lecteur",
       "seek": "Position de lecture",
       "seekValue": "{{position}} sur {{duration}}",
       "nothingPlaying": "Aucune lecture en cours",

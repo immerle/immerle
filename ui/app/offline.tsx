@@ -63,7 +63,7 @@ export default function Offline() {
 
         <Card className="flex-row items-center justify-between">
           <Text className="flex-1 pr-2 text-base text-foreground">{t('offline.wifiOnly')}</Text>
-          <Switch value={wifiOnly} onValueChange={setWifiOnly} trackColor={{ true: colors.primary, false: colors.border }} />
+          <Switch accessibilityLabel={t('offline.wifiOnly')} value={wifiOnly} onValueChange={setWifiOnly} trackColor={{ true: colors.primary, false: colors.border }} />
         </Card>
 
         {!list.length ? (
@@ -84,7 +84,7 @@ export default function Offline() {
                     </Text>
                   </View>
                 </Pressable>
-                <Pressable
+                <Pressable accessibilityRole="button"
                   accessibilityLabel={t('offline.remove')}
                   className="h-9 w-9 items-center justify-center rounded-lg web:hover:bg-surface-alt active:bg-surface-alt"
                   onPress={() => void remove(e.id)}

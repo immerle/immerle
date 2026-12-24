@@ -50,6 +50,8 @@ export function CoverArt({ coverArt, url, size, rounded = 'rounded-lg', fallback
       style={{ width: size, height: size }}
       className={rounded}
       contentFit="cover"
+      // Decorative: the name is always written next to it.
+      accessibilityLabel=""
       onError={() => setFailed(source)}
       transition={200}
       placeholder={{ blurhash: blurhashPlaceholder }}

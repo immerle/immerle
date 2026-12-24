@@ -3,6 +3,7 @@ import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
+import { heading } from '../../src/utils/heading';
 import { LinkPressable } from '../../src/components/LinkPressable';
 import { useAuth } from '../../src/auth/store';
 import { useActivity, useJamMutations, useMyJam, useUsers } from '../../src/query/social';
@@ -116,7 +117,7 @@ export default function Social() {
   return (
     <SafeAreaView edges={['top']} className="flex-1 bg-background">
       <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
-        <Text className="px-4 pb-2 pt-3 text-3xl font-bold tracking-tight text-foreground">Social</Text>
+        <Text {...heading(1)} className="px-4 pb-2 pt-3 text-3xl font-bold tracking-tight text-foreground">Social</Text>
 
         {client.has('jam') ? (
           <View className="px-4 pt-1">
@@ -136,7 +137,7 @@ export default function Social() {
                 </View>
                 {activeSession ? (
                   <>
-                    <Text className="pt-3 text-2xl font-bold tracking-tight text-white">
+                    <Text {...heading(2)} className="pt-3 text-2xl font-bold tracking-tight text-white">
                       {activeSession.name || t('social.jam.heroTitle')}
                     </Text>
                     <Text className="max-w-[80%] pt-1 text-sm text-white/80">{t('social.jam.activeHint')}</Text>
@@ -152,7 +153,7 @@ export default function Social() {
                   </>
                 ) : (
                   <>
-                    <Text className="pt-3 text-2xl font-bold tracking-tight text-white">{t('social.jam.heroTitle')}</Text>
+                    <Text {...heading(2)} className="pt-3 text-2xl font-bold tracking-tight text-white">{t('social.jam.heroTitle')}</Text>
                     <Text className="max-w-[80%] pt-1 text-sm text-white/80">
                       {t('social.jam.heroSubtitle')}
                     </Text>
@@ -228,7 +229,7 @@ export default function Social() {
           >
             <View className="flex-row items-center justify-between">
               <Text className="text-lg font-bold tracking-tight text-foreground">{t('social.joinModal.title')}</Text>
-              <Pressable onPress={() => setJoinOpen(false)} accessibilityLabel={t('social.common.close')}>
+              <Pressable accessibilityRole="button" onPress={() => setJoinOpen(false)} accessibilityLabel={t('social.common.close')}>
                 <Ionicon name="close" size={22} color={colors.muted} />
               </Pressable>
             </View>

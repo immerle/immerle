@@ -254,7 +254,7 @@ export default function Settings() {
           {ACCENT_PRESETS.map((p) => {
             const active = currentAccent.toLowerCase() === p.hex.toLowerCase();
             return (
-              <Pressable
+              <Pressable accessibilityRole="button"
                 key={p.id}
                 onPress={() => setAccent(p.id === 'green' ? null : p.hex)}
                 accessibilityLabel={p.label}
@@ -306,7 +306,7 @@ export default function Settings() {
             <Text className="text-base text-foreground">{t('settings.adaptiveQuality')}</Text>
             <Text className="text-sm text-muted">{t('settings.adaptiveQualityHint')}</Text>
           </View>
-          <Switch value={adaptiveQuality} onValueChange={setAdaptiveQuality} trackColor={{ true: colors.primary, false: colors.border }} />
+          <Switch accessibilityLabel={t('settings.adaptiveQuality')} value={adaptiveQuality} onValueChange={setAdaptiveQuality} trackColor={{ true: colors.primary, false: colors.border }} />
         </View>
         <View className="gap-1.5">
           <Text className="text-base text-foreground">{t('settings.crossfade')}</Text>
@@ -319,7 +319,7 @@ export default function Settings() {
               <Text className="text-base text-foreground">{t('settings.autoplay')}</Text>
               <Text className="text-sm text-muted">{t('settings.autoplayHint')}</Text>
             </View>
-            <Switch value={autoplay} onValueChange={setAutoplay} trackColor={{ true: colors.primary, false: colors.border }} />
+            <Switch accessibilityLabel={t('settings.autoplay')} value={autoplay} onValueChange={setAutoplay} trackColor={{ true: colors.primary, false: colors.border }} />
           </View>
         ) : null}
       </Card>

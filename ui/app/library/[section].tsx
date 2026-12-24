@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { Redirect, Stack, useLocalSearchParams } from 'expo-router';
 import { FlashList } from '@shopify/flash-list';
+import { heading } from '../../src/utils/heading';
 import { LinkPressable } from '../../src/components/LinkPressable';
 import { useAllAlbums, useArtists, useGenres } from '../../src/query/library';
 import { Album, Artist, Genre } from '../../src/api/subsonic/types';
@@ -31,7 +32,7 @@ export default function Library() {
       <Stack.Screen options={{ title: wide ? title : t('components.sidebar.library') }} />
       <View className="flex-1 bg-background">
         {/* On desktop these live in the sidebar. */}
-        {wide ? <Text className="px-4 pb-2 pt-5 text-3xl font-bold tracking-tight text-foreground">{title}</Text> : <LibraryNav withPlaylists />}
+        {wide ? <Text {...heading(1)} className="px-4 pb-2 pt-5 text-3xl font-bold tracking-tight text-foreground">{title}</Text> : <LibraryNav withPlaylists />}
         {section === 'albums' ? <Albums /> : section === 'artists' ? <Artists /> : <Genres />}
       </View>
     </>

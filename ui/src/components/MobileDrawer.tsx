@@ -60,7 +60,7 @@ export function MobileDrawer() {
     <Modal transparent visible animationType="none" onRequestClose={close}>
       <View className="flex-1">
         <Animated.View style={[StyleSheet.absoluteFill, dimStyle]} className="bg-black/50">
-          <Pressable className="flex-1" onPress={close} accessibilityLabel="" />
+          <Pressable accessibilityRole="button" className="flex-1" onPress={close} accessibilityLabel="" />
         </Animated.View>
         <Animated.View style={[panelStyle, { paddingTop: insets.top }]} className="absolute bottom-0 left-0 top-0 bg-surface">
           {inAdmin ? <AdminSidebar /> : <LibrarySidebar />}

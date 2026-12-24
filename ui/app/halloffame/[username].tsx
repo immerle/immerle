@@ -1,6 +1,7 @@
 import { Text, useWindowDimensions, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { heading } from '../../src/utils/heading';
 import { useUserHallOfFame } from '../../src/query/hallOfFame';
 import { HeroBackdrop } from '../../src/components/HeroBackdrop';
 import { HallOfFamePodium } from '../../src/components/HallOfFamePodium';
@@ -58,7 +59,7 @@ export default function UserHallOfFameScreen() {
         ) : null}
         <View className={`pb-5 ${wide ? 'flex-row items-end justify-between gap-6 pl-4 pr-10' : 'items-center gap-4 px-4'}`}>
           <View className={wide ? 'min-w-0' : 'items-center'}>
-            <Text
+            <Text {...heading(1)}
               numberOfLines={2}
               className={`font-extrabold tracking-tight text-white ${wide ? 'text-5xl' : 'text-center text-3xl'}`}
             >

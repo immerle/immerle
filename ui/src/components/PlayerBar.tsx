@@ -448,7 +448,7 @@ function AddToPlaylistButton({ song, disabled }: { song: Song; disabled?: boolea
 
   return (
     <>
-      <Pressable
+      <Pressable accessibilityRole="button"
         ref={anchorRef}
         onPress={open}
         disabled={disabled}
@@ -604,7 +604,7 @@ export function CastButton({ active, disabled }: { active?: boolean; disabled?: 
 
   return (
     <>
-      <Pressable
+      <Pressable accessibilityRole="button"
         ref={anchorRef}
         collapsable={false}
         hitSlop={12}

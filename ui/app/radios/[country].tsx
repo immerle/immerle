@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { heading } from '../../src/utils/heading';
 import { useRadioStations, useRadioLike } from '../../src/query/radio';
 import { useAuth } from '../../src/auth/store';
 import { usePlayer } from '../../src/audio/store';
@@ -67,7 +68,7 @@ export default function CountryRadios() {
               </View>
             ) : null}
             <View className="px-4 pb-3">
-              <Text
+              <Text {...heading(1)}
                 numberOfLines={1}
                 className={`font-extrabold tracking-tight text-white ${wide ? 'text-4xl' : 'text-3xl'}`}
               >

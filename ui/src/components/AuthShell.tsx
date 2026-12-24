@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } fr
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image } from 'expo-image';
+import { heading } from '../utils/heading';
 import { useColors } from '../theme/colors';
 
 /**
@@ -67,7 +68,7 @@ function Brand({ subtitle }: { subtitle?: string }) {
         contentFit="contain"
         accessibilityLabel="Immerle"
       />
-      <Text className="text-3xl font-bold tracking-tight text-foreground">Immerle</Text>
+      <Text {...heading(1)} className="text-3xl font-bold tracking-tight text-foreground">Immerle</Text>
       {subtitle ? <Text className="max-w-[300px] text-center text-base text-muted">{subtitle}</Text> : null}
     </View>
   );
