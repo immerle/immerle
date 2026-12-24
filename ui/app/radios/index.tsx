@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Stack, router } from 'expo-router';
+import { areaColor } from '../../src/theme/plumage';
 import { heading } from '../../src/utils/heading';
 import { LinkPressable } from '../../src/components/LinkPressable';
 import { useRadioStations } from '../../src/query/radio';
@@ -20,7 +21,6 @@ const FLAG: Record<string, string> = { fr: '🇫🇷', es: '🇪🇸', gb: '🇬
  * has been liked), then browse that country's stations. */
 export default function RadiosHome() {
   const t = useT();
-  const colors = useColors();
   const { width } = useWindowDimensions();
   const wide = width >= 640;
   const insets = useSafeAreaInsets();
@@ -44,14 +44,14 @@ export default function RadiosHome() {
   const heroUrl = coverStation && client ? client.radioCoverUrl(coverStation.id) : undefined;
 
   const Hero = (
-    <HeroBackdrop url={heroUrl} tint={colors.primary} height={wide ? 170 : 150 + insets.top}>
+    <HeroBackdrop url={heroUrl} tint={areaColor.radio} height={wide ? 170 : 150 + insets.top}>
       {!wide ? (
         <View className="absolute left-4 z-10" style={{ top: insets.top + 8 }}>
           <IconButton name="chevron-back" size={24} color="#fff" onPress={() => router.back()} accessibilityLabel={t('components.admin.back')} />
         </View>
       ) : null}
       <View className="px-4 pb-3">
-        <Text {...heading(1)} numberOfLines={1} className={`font-extrabold tracking-tight text-white ${wide ? 'text-4xl' : 'text-3xl'}`}>
+        <Text {...heading(1)} numberOfLines={1} className={`font-display text-white ${wide ? 'text-4xl' : 'text-3xl'}`}>
           {t('radio.title')}
         </Text>
         <Text className="pt-1 text-sm text-white/90">{t('radio.tabSubtitle')}</Text>

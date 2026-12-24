@@ -24,7 +24,7 @@
       "package": "com.immerle.app",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#121212"
+        "backgroundColor": "#15181f"
       },
       "permissions": [
         "FOREGROUND_SERVICE",
@@ -44,7 +44,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#121212",
+          "backgroundColor": "#15181f",
           "image": "./assets/splash.png",
           "resizeMode": "contain"
         }

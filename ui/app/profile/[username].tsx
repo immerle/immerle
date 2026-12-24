@@ -134,7 +134,7 @@ export default function Profile() {
                       <Text className="text-3xl font-bold text-white">{name.charAt(0).toUpperCase()}</Text>
                     </View>
                     <View className="flex-1 gap-1">
-                      <Text {...heading(1)} numberOfLines={1} className="text-2xl font-bold tracking-tight text-foreground">
+                      <Text {...heading(1)} numberOfLines={1} className="text-2xl font-display text-foreground">
                         {name}
                       </Text>
                       {handle && handle !== name ? <Text className="text-sm text-muted">@{handle}</Text> : null}

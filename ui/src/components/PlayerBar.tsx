@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { router, usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Slider from '@react-native-community/slider';
+import { Wire } from './Wire';
 import { CoverArt } from './CoverArt';
 import { Button, Field, IconButton } from './ui';
 import { PlayButton } from './PlayButton';
@@ -65,7 +65,7 @@ export function PlayerBar({ embedded = false }: { embedded?: boolean } = {}) {
 
   return (
     <View
-      className="border-t border-border bg-surface"
+      className={`bg-surface ${song ? '' : 'border-t border-border'}`}
       // Embedded copy sits above the tab bar, which already owns the bottom inset.
       style={{ paddingBottom: embedded ? 0 : insets.bottom }}
     >
@@ -131,12 +131,12 @@ function CompactBar({ song, status, position, duration }: BarProps) {
   const t = useT();
   const toggle = usePlayer((s) => s.toggle);
   const next = usePlayer((s) => s.next);
-  const progress = duration > 0 ? Math.min(position / duration, 1) : 0;
   const isPlaying = status === 'playing';
   const isRadio = useIsRadio(song.id);
 
   return (
     <View>
+      <Wire position={position} duration={duration} playing={isPlaying} birdHeight={26} live={isRadio} />
       <Pressable
         onPress={() => router.push('/player')}
         className="flex-row items-center gap-3 px-3 py-2 active:opacity-90"
@@ -154,9 +154,6 @@ function CompactBar({ song, status, position, duration }: BarProps) {
         <IconButton name={isPlaying ? 'pause' : 'play'} size={26} onPress={toggle} accessibilityLabel={isPlaying ? t('components.player.pause') : t('components.player.play')} />
         <IconButton name="play-skip-forward" size={22} onPress={next} disabled={isRadio} accessibilityLabel={t('components.player.next')} />
       </Pressable>
-      <View className="mx-2 mb-1 h-1 overflow-hidden rounded-full bg-white/15">
-        <View className="h-full rounded-full bg-foreground" style={{ width: `${progress * 100}%` }} />
-      </View>
     </View>
   );
 }
@@ -188,13 +185,19 @@ function WideBar({ song, status, position, duration }: BarProps) {
   const remoteControlled = !!castTargetId && castTargetId !== myId;
   const transportDisabled = isRadio;
   const playingElsewhere = usePlayingElsewhere();
-  // A not-yet-downloaded track streams progressively — the server can't serve
-  // byte ranges for it yet. The bar stays interactive though: dragging it
-  // triggers usePlayer.seekTo's check-and-upgrade-or-toast flow, which seeks
-  // for real once the background download has finished.
-  const seekDisabled = transportDisabled;
 
   return (
+    <View>
+    <Wire
+      position={shown}
+      duration={duration}
+      playing={isPlaying}
+      birdHeight={34}
+      live={isRadio}
+      disabled={transportDisabled}
+      onScrub={setScrub}
+      onSeek={(v) => void seekTo(v)}
+    />
     <View className="flex-row items-center gap-4 px-4 py-2">
       {/* Left — now playing */}
       <View className="min-w-0 flex-1 flex-row items-center gap-3">
@@ -245,34 +248,11 @@ function WideBar({ song, status, position, duration }: BarProps) {
             ) : null}
           </View>
         </View>
-        <View className="w-full max-w-xl flex-row items-center gap-2">
-          <Text className="w-10 text-right text-[11px] text-muted">{formatDuration(shown)}</Text>
-          <Slider
-            style={{ flex: 1, opacity: seekDisabled ? 0.4 : song.remote ? 0.7 : 1 }}
-            {...sliderKeyboardProps({
-              label: t('components.player.seek'),
-              value: shown,
-              max: duration > 0 ? duration : 1,
-              step: 5,
-              valueText: t('components.player.seekValue', { position: formatDuration(shown), duration: formatDuration(duration) }),
-              onChange: (v) => void seekTo(v),
-              disabled: seekDisabled,
-            })}
-            disabled={seekDisabled}
-            minimumValue={0}
-            maximumValue={duration > 0 ? duration : 1}
-            value={shown}
-            minimumTrackTintColor={colors.primary}
-            maximumTrackTintColor={colors.border}
-            thumbTintColor={colors.primary}
-            onValueChange={setScrub}
-            onSlidingComplete={(v) => {
-              setScrub(null);
-              void seekTo(v);
-            }}
-          />
-          <Text className="w-10 text-[11px] text-muted">{formatDuration(duration)}</Text>
-        </View>
+        {isRadio ? null : (
+          <Text className="text-[11px] text-muted" style={{ fontVariant: ['tabular-nums'] }}>
+            {formatDuration(shown)} / {formatDuration(duration)}
+          </Text>
+        )}
       </View>
 
       {/* Right — queue + cast + volume + fullscreen */}
@@ -283,6 +263,7 @@ function WideBar({ song, status, position, duration }: BarProps) {
         <VolumeControl />
         <IconButton name="expand" size={20} onPress={() => router.push('/player')} accessibilityLabel={t('components.player.fullscreen')} />
       </View>
+    </View>
     </View>
   );
 }
@@ -468,7 +449,7 @@ function AddToPlaylistButton({ song, disabled }: { song: Song; disabled?: boolea
               className="overflow-hidden rounded-2xl border border-border bg-surface"
             >
               <Pressable onPress={(e) => e.stopPropagation()}>
-                <Text className="px-4 pb-1 pt-3 text-xs font-medium uppercase tracking-wider text-muted">
+                <Text className="px-4 pb-1 pt-3 text-xs font-medium text-muted">
                   {t('components.player.addToPlaylist')}
                 </Text>
                 <ScrollView style={{ maxHeight: 240 }} showsVerticalScrollIndicator>
@@ -626,7 +607,7 @@ export function CastButton({ active, disabled }: { active?: boolean; disabled?: 
               className="overflow-hidden rounded-2xl border border-border bg-surface"
             >
               <Pressable onPress={(e) => e.stopPropagation()}>
-                <Text className="px-4 pb-1 pt-3 text-xs font-medium uppercase tracking-wider text-muted">
+                <Text className="px-4 pb-1 pt-3 text-xs font-medium text-muted">
                   {t('components.player.castTitle')}
                 </Text>
                 {myId ? (

@@ -6,28 +6,30 @@
  * color shown *on* the accent (buttons, the play FAB) is computed for contrast.
  */
 
+import { plumage } from './plumage';
+
 export interface AccentPreset {
   id: string;
   label: string;
   hex: string;
 }
 
-/** Default accent (the Spotify-style green) and the preset palette. */
-export const DEFAULT_ACCENT = '#1ed760';
+/** Default accent, the bird's breast, then the preset palette: its other feathers first. */
+export const DEFAULT_ACCENT = plumage.yellow;
 
 export const ACCENT_PRESETS: AccentPreset[] = [
-  { id: 'green', label: 'Vert', hex: DEFAULT_ACCENT },
+  { id: 'yellow', label: 'Jaune', hex: DEFAULT_ACCENT },
+  { id: 'red', label: 'Rouge', hex: plumage.red },
+  { id: 'pink', label: 'Rose', hex: plumage.pink },
+  { id: 'blue', label: 'Bleu', hex: plumage.blue },
+  { id: 'green', label: 'Vert', hex: plumage.green },
   { id: 'emerald', label: 'Émeraude', hex: '#10b981' },
   { id: 'teal', label: 'Sarcelle', hex: '#14b8a6' },
   { id: 'cyan', label: 'Cyan', hex: '#06b6d4' },
-  { id: 'blue', label: 'Bleu', hex: '#3b82f6' },
   { id: 'indigo', label: 'Indigo', hex: '#6366f1' },
   { id: 'violet', label: 'Violet', hex: '#8b5cf6' },
   { id: 'fuchsia', label: 'Fuchsia', hex: '#d946ef' },
-  { id: 'pink', label: 'Rose', hex: '#ec4899' },
-  { id: 'red', label: 'Rouge', hex: '#ef4444' },
   { id: 'orange', label: 'Orange', hex: '#f97316' },
-  { id: 'amber', label: 'Ambre', hex: '#f59e0b' },
 ];
 
 /** Accepts `#rgb`, `#rrggbb`, or the same without the leading `#`. */

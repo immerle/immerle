@@ -73,7 +73,7 @@ export default function ImportDetail() {
       <AdminScroll
         header={
           <AdminHeader
-            color="#1db954"
+            color="#13b541"
             title={imp.sourcePlaylistName || t('tools.importDetail.fallbackName')}
             subtitle={`${imp.source ?? ''} · ${t('tools.importDetail.matchedCount', { matched: counts.matched, total: imp.total ?? 0 })}`}
           />

@@ -55,7 +55,7 @@ export default function ImportScreen() {
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
-      <AdminScroll header={<AdminHeader color="#1db954" title={t('tools.import.title')} subtitle={t('tools.import.subtitle')} />}>
+      <AdminScroll header={<AdminHeader color="#13b541" title={t('tools.import.title')} subtitle={t('tools.import.subtitle')} />}>
         {sources.isLoading ? (
           <Loading />
         ) : !configured.length ? (
@@ -66,7 +66,7 @@ export default function ImportScreen() {
           />
         ) : (
           <Card className="gap-3">
-            <CardTitle icon="cloud-download" color="#1db954" title={t('tools.import.newImport')} />
+            <CardTitle icon="cloud-download" color="#13b541" title={t('tools.import.newImport')} />
             <View className="flex-row flex-wrap gap-2">
               {(sources.data ?? []).map((s) => {
                 const active = source === s.name;

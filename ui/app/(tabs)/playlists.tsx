@@ -3,16 +3,14 @@ import { Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FlashList } from '@shopify/flash-list';
+import { PlumageCover } from '../../src/components/PlumageCover';
 import { heading } from '../../src/utils/heading';
 import { LinkPressable } from '../../src/components/LinkPressable';
 import { usePlaylists, useCreatePlaylist } from '../../src/query/playlists';
 import { useStarred } from '../../src/query/library';
 import { useAuth } from '../../src/auth/store';
 import { PlaylistCover } from '../../src/components/PlaylistCover';
-import { LikedCover } from '../../src/components/LikedCover';
 import { LibraryNav } from '../../src/components/LibraryNav';
-import { LocalCover } from '../../src/components/LocalCover';
-import { HallOfFameCover } from '../../src/components/HallOfFameCover';
 import { Button, EmptyState, ErrorState, Field, Loading } from '../../src/components/ui';
 import { IconButton } from '../../src/components/ui';
 import { Ionicon } from '../../src/components/Ionicon';
@@ -32,7 +30,7 @@ function LikedRow() {
       href="/liked"
       className="flex-row items-center gap-3 border-b border-border px-4 py-2 web:hover:bg-surface-alt active:bg-surface-alt"
     >
-      <LikedCover size={56} rounded={8} />
+      <PlumageCover area="liked" size={56} rounded={8} />
       <View className="flex-1">
         <Text className="text-base font-semibold text-foreground">{t('home.playlists.likedTracks')}</Text>
         <Text className="text-sm text-muted">{t('home.playlists.likedSubtitle', { count: formatCount(count) })}</Text>
@@ -50,7 +48,7 @@ function LocalRow() {
       href="/local"
       className="flex-row items-center gap-3 border-b border-border px-4 py-2 web:hover:bg-surface-alt active:bg-surface-alt"
     >
-      <LocalCover size={56} rounded={8} />
+      <PlumageCover area="local" size={56} rounded={8} />
       <View className="flex-1">
         <Text className="text-base font-semibold text-foreground">{t('components.sidebar.localSongs')}</Text>
         <Text className="text-sm text-muted">{t('components.sidebar.playlist')}</Text>
@@ -89,7 +87,7 @@ function HallOfFameRow() {
       href="/halloffame"
       className="flex-row items-center gap-3 border-b border-border px-4 py-2 web:hover:bg-surface-alt active:bg-surface-alt"
     >
-      <HallOfFameCover size={56} rounded={8} />
+      <PlumageCover area="hallOfFame" size={56} rounded={8} />
       <View className="flex-1">
         <Text className="text-base font-semibold text-foreground">{t('components.sidebar.hallOfFame')}</Text>
         <Text className="text-sm text-muted">{t('components.sidebar.playlist')}</Text>
@@ -102,15 +100,12 @@ function HallOfFameRow() {
 /** Pinned entry to internet radio. */
 function RadioRow() {
   const t = useT();
-  const colors = useColors();
   return (
     <LinkPressable
       href="/radios"
       className="flex-row items-center gap-3 border-b border-border px-4 py-2 web:hover:bg-surface-alt active:bg-surface-alt"
     >
-      <View className="h-14 w-14 items-center justify-center rounded-lg bg-primary/15">
-        <Ionicon name="radio" size={26} color={colors.primary} />
-      </View>
+      <PlumageCover area="radio" size={56} rounded={8} />
       <View className="flex-1">
         <Text className="text-base font-semibold text-foreground">{t('radio.title')}</Text>
         <Text className="text-sm text-muted">{t('radio.tabSubtitle')}</Text>
@@ -149,7 +144,7 @@ export default function Playlists() {
   return (
     <SafeAreaView edges={['top']} className="flex-1 bg-background">
       <View className="flex-row items-center justify-between px-4 pb-1 pt-3">
-        <Text {...heading(1)} className="text-3xl font-bold text-foreground">{t('components.sidebar.library')}</Text>
+        <Text {...heading(1)} className="text-3xl font-display text-foreground">{t('components.sidebar.library')}</Text>
         <View className="flex-row items-center gap-3">
           {canDiscover ? (
             <IconButton

@@ -42,7 +42,7 @@ interface ButtonProps extends PressableProps {
   loading?: boolean;
 }
 
-// Spotify-style: fully-rounded pills, bold label, a subtle scale on press.
+// Fully-rounded pills, bold label, a subtle scale on press.
 const variantClasses: Record<ButtonVariant, { bg: string; text: string }> = {
   primary: { bg: 'bg-primary active:scale-95', text: 'text-primary-foreground' },
   secondary: { bg: 'border border-border bg-transparent active:scale-95', text: 'text-foreground' },
@@ -191,7 +191,7 @@ export function Field({ label, icon, error, help, trailing, onFocus, onBlur, ...
 // --- Containers & states ---------------------------------------------------
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  // Borderless, elevation-based separation — the Spotify way.
+  // Borderless, elevation-based separation.
   return <View className={`rounded-xl bg-surface p-4 ${className}`}>{children}</View>;
 }
 
@@ -291,7 +291,7 @@ export function Badge({ label, tone = 'default' }: { label: string; tone?: 'defa
 export function SectionHeader({ title, action }: { title: string; action?: ReactNode }) {
   return (
     <View className="flex-row items-center justify-between px-4 pb-2 pt-6">
-      <Text {...heading(2)} className="text-xl font-bold tracking-tight text-foreground">{title}</Text>
+      <Text {...heading(2)} className="text-xl font-display text-foreground">{title}</Text>
       {action}
     </View>
   );

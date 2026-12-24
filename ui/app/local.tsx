@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Text, useWindowDimensions, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
+import { areaColor } from '../src/theme/plumage';
+import { PlumageCover } from '../src/components/PlumageCover';
 import { useLocalSongs, useUploadTracks } from '../src/query/local';
 import { TrackList } from '../src/components/TrackList';
-import { LocalCover } from '../src/components/LocalCover';
 import { UploadDropzone } from '../src/components/UploadDropzone';
 import { LocalTrackEditModal } from '../src/components/LocalTrackEditModal';
 import { ContextPlayButton } from '../src/components/ContextPlayButton';
@@ -33,8 +34,8 @@ export default function Local() {
 
   const Header = (
     <MediaHeader
-      cover={(size) => <LocalCover size={size} rounded={wide ? 6 : 16} />}
-      tint="#17a589"
+      cover={(size) => <PlumageCover area="local" size={size} rounded={wide ? 6 : 16} />}
+      tint={areaColor.local}
       title={t('media.local.title')}
       meta={`${t('media.local.trackCount', { count: songs.length })} · ${formatDuration(totalDuration)}`}
       actions={

@@ -30,7 +30,7 @@ export default function GenreDetail() {
         ) : (
           <TrackList
             songs={q.data}
-            header={wide ? <Text {...heading(1)} className="px-4 pb-2 pt-5 text-3xl font-bold tracking-tight text-foreground">{genre}</Text> : undefined}
+            header={wide ? <Text {...heading(1)} className="px-4 pb-2 pt-5 text-3xl font-display text-foreground">{genre}</Text> : undefined}
             refreshing={q.isRefetching} onRefresh={q.refetch} />
         )}
       </View>

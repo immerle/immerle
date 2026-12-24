@@ -4,8 +4,7 @@ import { useColors } from '../theme/colors';
 import { useT } from '../i18n/store';
 
 /**
- * Spotify's signature green circular play/pause button. Black glyph on bright
- * green, with a soft shadow and a press scale. Reused on album/playlist heroes
+ * The round play/pause button, in the accent color, with a soft shadow and a press scale. Reused on album/playlist heroes
  * and anywhere a primary "play" affordance is needed.
  */
 export function PlayButton({

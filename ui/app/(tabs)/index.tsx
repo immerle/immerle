@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { areaColor } from '../../src/theme/plumage';
 import { heading } from '../../src/utils/heading';
 import { LinkPressable } from '../../src/components/LinkPressable';
 import { useAlbumList, useStarred } from '../../src/query/library';
@@ -24,11 +25,11 @@ import { autoPlaylistName } from '../../src/i18n/autoPlaylists';
 const TILE = 150;
 
 /** Shortcut chip: background close to the page (subtle surface tint), icon/label in the accent color. */
-function ShortcutChip({ icon, label, href }: { icon: string; label: string; href: string }) {
+function ShortcutChip({ icon, label, href, color }: { icon: string; label: string; href: string; color?: string }) {
   const colors = useColors();
   return (
     <LinkPressable href={href} className="flex-row items-center gap-2 rounded-full bg-surface-alt px-4 py-2 web:hover:opacity-80 active:opacity-70">
-      <Ionicon name={icon} size={16} color={colors.foreground} />
+      <Ionicon name={icon} size={16} color={color ?? colors.foreground} />
       <Text className="text-sm font-semibold text-foreground">{label}</Text>
     </LinkPressable>
   );
@@ -45,15 +46,15 @@ function QuickAccessRow() {
 
   return (
     <ScrollRow showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingLeft: 12, paddingRight: 16 }}>
-      <ShortcutChip icon="heart" label={t('home.playlists.likedTracks')} href="/liked" />
-      <ShortcutChip icon="cloud-upload" label={t('components.sidebar.localSongs')} href="/local" />
+      <ShortcutChip icon="heart" color={areaColor.liked} label={t('home.playlists.likedTracks')} href="/liked" />
+      <ShortcutChip icon="cloud-upload" color={areaColor.local} label={t('components.sidebar.localSongs')} href="/local" />
       {canHallOfFame ? (
-        <ShortcutChip icon="trophy" label={t('components.sidebar.hallOfFame')} href="/halloffame" />
+        <ShortcutChip icon="trophy" color={areaColor.hallOfFame} label={t('components.sidebar.hallOfFame')} href="/halloffame" />
       ) : null}
       {canSmart ? (
         <ShortcutChip icon="sparkles" label={t('smart.title')} href="/smart-playlists" />
       ) : null}
-      {canRadio ? <ShortcutChip icon="radio" label={t('radio.title')} href="/radios" /> : null}
+      {canRadio ? <ShortcutChip icon="radio" color={areaColor.radio} label={t('radio.title')} href="/radios" /> : null}
     </ScrollRow>
   );
 }
@@ -279,7 +280,7 @@ export default function Home() {
       <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
         <View className="px-4 pb-1 pt-3">
           <Text className="text-sm text-muted">{t('home.home.greeting')}</Text>
-          <Text {...heading(1)} className="text-3xl font-bold text-foreground">{displayName ?? t('home.home.defaultName')}</Text>
+          <Text {...heading(1)} className="text-3xl font-display text-foreground">{displayName ?? t('home.home.defaultName')}</Text>
         </View>
 
         <View className="pb-2 pt-1">

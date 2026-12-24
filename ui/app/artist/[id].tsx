@@ -95,10 +95,9 @@ export default function ArtistDetail() {
             </View>
           ) : null}
           <View className="px-4 pb-3">
-            <Text className="text-[11px] font-semibold uppercase tracking-wide text-white/80">{t('media.artist.label')}</Text>
             <Text {...heading(1)}
               numberOfLines={1}
-              className={`font-extrabold tracking-tight text-white ${wide ? 'text-4xl' : 'text-3xl'}`}
+              className={`font-display text-white ${wide ? 'text-4xl' : 'text-3xl'}`}
             >
               {artist.name}
             </Text>
@@ -116,7 +115,7 @@ export default function ArtistDetail() {
           ) : null}
         </View>
 
-        <Text {...heading(2)} className="px-4 pb-2 text-xl font-bold tracking-tight text-foreground">{t('media.artist.discography')}</Text>
+        <Text {...heading(2)} className="px-4 pb-2 text-xl font-display text-foreground">{t('media.artist.discography')}</Text>
         <View className="flex-row flex-wrap" style={{ paddingHorizontal: gap / 2 }}>
           {albums.map((a) => (
             <View key={a.id} style={{ paddingHorizontal: gap / 2 }}>

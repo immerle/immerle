@@ -102,10 +102,9 @@ export default function AlbumDetail() {
             <CoverArt coverArt={album.coverArt} size={wide ? 196 : 150} rounded="rounded-md" />
           </View>
           <View className={wide ? 'min-w-0 flex-1' : 'items-center'}>
-            <Text className="text-xs font-semibold uppercase tracking-wide text-white/80">{t('media.album.label')}</Text>
             <Text {...heading(1)}
               numberOfLines={2}
-              className={`font-extrabold tracking-tight text-white ${wide ? 'text-5xl' : 'text-center text-3xl'}`}
+              className={`font-display text-white ${wide ? 'text-5xl' : 'text-center text-3xl'}`}
             >
               {album.name}
             </Text>

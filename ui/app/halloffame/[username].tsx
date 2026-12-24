@@ -61,7 +61,7 @@ export default function UserHallOfFameScreen() {
           <View className={wide ? 'min-w-0' : 'items-center'}>
             <Text {...heading(1)}
               numberOfLines={2}
-              className={`font-extrabold tracking-tight text-white ${wide ? 'text-5xl' : 'text-center text-3xl'}`}
+              className={`font-display text-white ${wide ? 'text-5xl' : 'text-center text-3xl'}`}
             >
               {t('media.hallOfFame.title')}
             </Text>

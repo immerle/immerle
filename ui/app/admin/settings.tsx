@@ -142,7 +142,7 @@ export default function AdminSettings() {
     { key: 'server', icon: 'server', color: '#0ea5e9', title: t('admin.settings.serverTitle'), subtitle: t('admin.settings.serverSubtitle') },
     { key: 'transcode', icon: 'film', color: '#a855f7', title: t('admin.settings.transcodeTitle'), subtitle: t('admin.settings.transcodeSubtitle') },
     { key: 'cleanup', icon: 'trash-bin', color: '#ef4444', title: t('admin.settings.cleanupTitle'), subtitle: t('admin.settings.cleanupSubtitle') },
-    { key: 'charts', icon: 'trending-up', color: '#1db954', title: t('admin.settings.chartsTitle'), subtitle: t('admin.settings.chartsSubtitle') },
+    { key: 'charts', icon: 'trending-up', color: '#13b541', title: t('admin.settings.chartsTitle'), subtitle: t('admin.settings.chartsSubtitle') },
     { key: 'concerts', icon: 'megaphone', color: '#ec4899', title: t('admin.settings.concertsTitle'), subtitle: concertProviderNames(concertsCountry) || t('admin.settings.countryNotSet') },
     { key: 'lastfm', icon: 'disc', color: '#eab308', title: t('admin.settings.lastFmTitle'), subtitle: t('admin.settings.lastFmSubtitle') },
     { key: 'logs', icon: 'document-text', color: '#f59e0b', title: t('admin.settings.logsTitle'), subtitle: t('admin.settings.logsSubtitle') },
@@ -213,7 +213,7 @@ export default function AdminSettings() {
           if (!sections.length) return null;
           return (
             <View key={g.titleKey} className="gap-2.5">
-              <Text className="px-1 pt-2 text-xs font-semibold uppercase tracking-wider text-muted">{t(g.titleKey)}</Text>
+              <Text className="px-1 pt-2 text-xs font-semibold text-muted">{t(g.titleKey)}</Text>
               {sections.map((sec) => (
                 <SettingSection key={sec.key} section={sec} open={open.has(sec.key)} onToggle={() => toggle(sec.key)}>
                   {renderBody(sec.key)}
@@ -266,7 +266,7 @@ export default function AdminSettings() {
             <Field label={t('admin.settings.ffprobePath')} autoCapitalize="none" value={form.ffprobe} onChangeText={(v) => set('ffprobe', v)} />
             {profiles.length ? (
               <View className="gap-1.5 rounded-xl bg-surface-alt p-3">
-                <Text className="text-xs font-medium uppercase tracking-wider text-muted">{t('admin.settings.profiles')}</Text>
+                <Text className="text-xs font-medium text-muted">{t('admin.settings.profiles')}</Text>
                 {profiles.map((p, i) => (
                   <Text key={i} className="text-sm text-foreground">
                     {p.name} · {p.format?.toUpperCase()} · {p.bitRate} kbps
@@ -352,7 +352,7 @@ export default function AdminSettings() {
               help={t('admin.settings.sonicWorkersHelp')}
             />
             <SaveButton loading={update.isPending} onPress={() => save({ sonic: { workers: num(form.sonicWorkers) } })} />
-            <Text className="pt-2 text-xs font-semibold uppercase tracking-wider text-muted">{t('admin.settings.sonicFeatures')}</Text>
+            <Text className="pt-2 text-xs font-semibold text-muted">{t('admin.settings.sonicFeatures')}</Text>
             <ToggleRow
               label={t('admin.settings.sonicRadio')}
               hint={q.data?.settings.sonic?.enabled ? undefined : t('admin.settings.sonicNeedsAnalysis')}
@@ -409,7 +409,7 @@ export default function AdminSettings() {
               value={discover?.enabled ?? true}
               onChange={(v) => save({ discover: { enabled: v } })}
             />
-            <Text className="pt-2 text-xs font-semibold uppercase tracking-wider text-muted">{t('admin.settings.discoverFeatures')}</Text>
+            <Text className="pt-2 text-xs font-semibold text-muted">{t('admin.settings.discoverFeatures')}</Text>
             {DISCOVER_FEATURES.map(([field, label]) => (
               <View key={field}>
                 <ToggleRow
