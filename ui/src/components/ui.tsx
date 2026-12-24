@@ -291,7 +291,7 @@ export function Badge({ label, tone = 'default' }: { label: string; tone?: 'defa
 export function SectionHeader({ title, action }: { title: string; action?: ReactNode }) {
   return (
     <View className="flex-row items-center justify-between px-4 pb-2 pt-6">
-      <Text {...heading(2)} className="text-xl font-display text-foreground">{title}</Text>
+      <Text {...heading(2)} className="text-xl font-bold tracking-tight text-foreground">{title}</Text>
       {action}
     </View>
   );

@@ -280,7 +280,7 @@ export default function Home() {
       <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
         <View className="px-4 pb-1 pt-3">
           <Text className="text-sm text-muted">{t('home.home.greeting')}</Text>
-          <Text {...heading(1)} className="text-3xl font-display text-foreground">{displayName ?? t('home.home.defaultName')}</Text>
+          <Text {...heading(1)} className="text-3xl font-bold text-foreground">{displayName ?? t('home.home.defaultName')}</Text>
         </View>
 
         <View className="pb-2 pt-1">

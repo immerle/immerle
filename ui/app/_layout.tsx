@@ -1,8 +1,6 @@
 import '../global.css';
 
 import { useEffect, useLayoutEffect } from 'react';
-import { useFonts } from 'expo-font';
-import { AllertaStencil_400Regular } from '@expo-google-fonts/allerta-stencil/400Regular';
 import { Platform, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -46,8 +44,6 @@ import { installRouterKeyStripper } from '../src/utils/routerKey';
  */
 export default function RootLayout() {
   const t = useT();
-  // Not waited for: titles show in the system font for the instant it takes.
-  useFonts({ AllertaStencil_400Regular });
   const locale = useLocale((s) => s.preference);
   usePlayerShortcuts();
   const { colorScheme } = useColorScheme();

@@ -104,7 +104,7 @@ export default function AlbumDetail() {
           <View className={wide ? 'min-w-0 flex-1' : 'items-center'}>
             <Text {...heading(1)}
               numberOfLines={2}
-              className={`font-display text-white ${wide ? 'text-5xl' : 'text-center text-3xl'}`}
+              className={`font-extrabold tracking-tight text-white ${wide ? 'text-5xl' : 'text-center text-3xl'}`}
             >
               {album.name}
             </Text>

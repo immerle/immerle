@@ -108,7 +108,7 @@ export default function Player() {
 
         <View className={wide ? 'min-w-0 flex-1' : ''}>
         <View className={wide ? '' : 'pt-8'}>
-          <Text {...heading(1)} numberOfLines={wide ? 3 : 1} className={`font-display text-foreground ${wide ? 'text-4xl' : 'text-2xl'}`}>
+          <Text {...heading(1)} numberOfLines={wide ? 3 : 1} className={`font-bold text-foreground ${wide ? 'text-4xl tracking-tight' : 'text-2xl'}`}>
             {song.title}
           </Text>
           <Text numberOfLines={1} className="pt-1 text-lg text-muted">

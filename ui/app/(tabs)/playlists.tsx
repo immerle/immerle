@@ -144,7 +144,7 @@ export default function Playlists() {
   return (
     <SafeAreaView edges={['top']} className="flex-1 bg-background">
       <View className="flex-row items-center justify-between px-4 pb-1 pt-3">
-        <Text {...heading(1)} className="text-3xl font-display text-foreground">{t('components.sidebar.library')}</Text>
+        <Text {...heading(1)} className="text-3xl font-bold text-foreground">{t('components.sidebar.library')}</Text>
         <View className="flex-row items-center gap-3">
           {canDiscover ? (
             <IconButton
