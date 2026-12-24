@@ -400,13 +400,18 @@ export class ImmerleClient {
    * Search artists, albums, songs and public playlists (merging
    * remote-provider results), as one list ranked by relevance to the query.
    * `type` scopes the search server-side to just that result type (omit for all).
+   * `localOnly` skips the online catalogs, which can take seconds to answer.
    */
   async search(
     query: string,
     type?: 'artist' | 'album' | 'song' | 'playlist' | 'radio',
     signal?: AbortSignal,
+    localOnly = false,
   ): Promise<SearchHit[]> {
-    const { data, error, response } = await this.api.GET('/search', { params: { query: { q: query, type } }, signal });
+    const { data, error, response } = await this.api.GET('/search', {
+      params: { query: { q: query, type, source: localOnly ? 'local' : undefined } },
+      signal,
+    });
     if (error) throw apiErr(error, 'search', response);
     return toSearchResult(data);
   }

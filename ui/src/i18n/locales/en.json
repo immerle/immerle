@@ -1172,6 +1172,10 @@
       "cancel": "Cancel"
     },
     "search": {
+      "failed": "Search is unavailable. Check the connection to your server.",
+      "searchingOnline": "Searching online catalogs…",
+      "online": "From online catalogs",
+      "onlineFailed": "Online catalogs did not answer. Showing your library only.",
       "searchTitle": "Search",
       "searchSubtitle": "Artists, albums, songs…",
       "recentSearches": "Recent searches",

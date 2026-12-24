@@ -8773,7 +8773,8 @@ paths:
         (merging remote-provider results when enabled, plus public Spotify playlists
         when the built-in spotify-playlist provider is enabled), returned as one list
         ranked by relevance to the query. `type` scopes the search server-side to
-        just that result type.
+        just that result type. `source=local` leaves the remote providers and Spotify
+        out, so clients can show the library right away while the full search runs.
       parameters:
       - description: Search query
         in: query
@@ -8785,6 +8786,11 @@ paths:
           (default: all)'
         in: query
         name: type
+        schema:
+          type: string
+      - description: 'Set to local to search only this server (default: all sources)'
+        in: query
+        name: source
         schema:
           type: string
       - description: Max artists

@@ -8816,7 +8816,7 @@ export interface paths {
         };
         /**
          * Search the catalog
-         * @description Searches artists, albums, songs, public playlists and radio stations (merging remote-provider results when enabled, plus public Spotify playlists when the built-in spotify-playlist provider is enabled), returned as one list ranked by relevance to the query. `type` scopes the search server-side to just that result type.
+         * @description Searches artists, albums, songs, public playlists and radio stations (merging remote-provider results when enabled, plus public Spotify playlists when the built-in spotify-playlist provider is enabled), returned as one list ranked by relevance to the query. `type` scopes the search server-side to just that result type. `source=local` leaves the remote providers and Spotify out, so clients can show the library right away while the full search runs.
          */
         get: {
             parameters: {
@@ -8825,6 +8825,8 @@ export interface paths {
                     q: string;
                     /** @description Scope to one result type: artist, album, song, playlist or radio (default: all) */
                     type?: string;
+                    /** @description Set to local to search only this server (default: all sources) */
+                    source?: string;
                     /** @description Max artists */
                     artistCount?: number;
                     /** @description Max albums */
