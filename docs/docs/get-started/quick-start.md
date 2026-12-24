@@ -1,6 +1,8 @@
 ---
 sidebar_position: 1
-title: Quick Start
+title: "Quick start: run Immerle with Docker Compose"
+sidebar_label: "Quick Start"
+description: "Run a self-hosted music server in a few minutes: a ready-made Docker Compose file with Immerle, Postgres and daily database backups."
 ---
 
 import QuickStartCompose from '@site/src/components/QuickStartCompose';

@@ -1,6 +1,8 @@
 ---
 sidebar_position: 2.5
-title: Sonic analysis
+title: "Sonic analysis: BPM, key and mood"
+sidebar_label: "Sonic analysis"
+description: "Immerle analyzes tempo, key, energy and timbre locally to power track radio, autoplay, mood playlists, Auto-DJ and duplicate detection."
 ---
 
 # Sonic analysis

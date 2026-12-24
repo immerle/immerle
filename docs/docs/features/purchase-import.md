@@ -1,6 +1,8 @@
 ---
 sidebar_position: 6
-title: Purchase import
+title: "Import your Bandcamp purchases"
+sidebar_label: "Purchase import"
+description: "Connect your Bandcamp account and import the albums and tracks you bought into your self-hosted library, in FLAC when available."
 ---
 
 # Purchase import
@@ -10,7 +12,7 @@ Purchase import is **source-pluggable**: Bandcamp ships first; Qobuz is
 planned as a follow-up (it needs a different, more fragile auth scheme).
 
 Unlike [playlist import](./playlist-import.md), this downloads the real
-audio file you paid for — there's no matching against on-demand providers,
+audio file you paid for: there's no matching against on-demand providers,
 since providers like Jamendo or Internet Archive aren't the same music as
 what you bought.
 

@@ -1,6 +1,7 @@
 ---
 sidebar_position: 4
 title: LDAP authentication
+description: "Sign in to Immerle with LDAP: simple bind setup, automatic account creation, and what it means for Subsonic clients."
 ---
 
 # LDAP authentication

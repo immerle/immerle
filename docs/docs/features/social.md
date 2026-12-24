@@ -1,6 +1,7 @@
 ---
 sidebar_position: 3
 title: Social features
+description: "Listen together in sync with Jam sessions, share links, build collaborative playlists and follow activity on your own music server."
 ---
 
 # Social features
