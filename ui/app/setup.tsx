@@ -322,7 +322,7 @@ function SuccessScreen({ username, url, onLogin }: { username: string; url: stri
       <View className="h-16 w-16 items-center justify-center rounded-full bg-success/15">
         <Ionicon name="checkmark" size={36} color={colors.success} />
       </View>
-      <Text {...heading(1)} className="text-xl font-bold text-foreground">{t('auth.setup.adminCreated')}</Text>
+      <Text {...heading(1)} className="text-xl font-display text-foreground">{t('auth.setup.adminCreated')}</Text>
       <Text className="text-center text-base text-muted">
         {t('auth.setup.accountPrefix')} <Text className="font-semibold text-foreground">{username}</Text> {t('auth.setup.accountSuffix')}
       </Text>
@@ -345,7 +345,7 @@ function DoneScreen({ url, onLogin }: { url: string; onLogin: () => void }) {
       <View className="h-16 w-16 items-center justify-center rounded-full bg-surface-alt">
         <Ionicon name="checkmark-done" size={32} color={colors.muted} />
       </View>
-      <Text {...heading(1)} className="text-xl font-bold text-foreground">{t('auth.setup.alreadyConfigured')}</Text>
+      <Text {...heading(1)} className="text-xl font-display text-foreground">{t('auth.setup.alreadyConfigured')}</Text>
       <Text className="text-center text-sm text-muted">{t('auth.setup.alreadyHasAdmin')}</Text>
       <Text selectable className="rounded-lg bg-surface-alt px-3 py-2 text-sm text-foreground">{url}</Text>
       <View className="w-full pt-2">

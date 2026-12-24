@@ -12,7 +12,7 @@ import { QUALITY_PRESETS } from '../../src/audio/quality';
 import { Button, Card, Field, Select } from '../../src/components/ui';
 import { AdminHeader, AdminScroll, CardTitle, colorFor } from '../../src/components/AdminUI';
 import { Ionicon } from '../../src/components/Ionicon';
-import { ACCENT_PRESETS, DEFAULT_ACCENT, normalizeHex } from '../../src/theme/accent';
+import { ACCENT_PRESETS, contrastForeground, DEFAULT_ACCENT, normalizeHex } from '../../src/theme/accent';
 import { useColors } from '../../src/theme/colors';
 import { isSupported as offlineSupported } from '../../src/offline/fs';
 import { t } from '../../src/i18n';
@@ -256,12 +256,12 @@ export default function Settings() {
             return (
               <Pressable accessibilityRole="button"
                 key={p.id}
-                onPress={() => setAccent(p.id === 'green' ? null : p.hex)}
+                onPress={() => setAccent(p.hex === DEFAULT_ACCENT ? null : p.hex)}
                 accessibilityLabel={p.label}
                 className="h-10 w-10 items-center justify-center rounded-full"
                 style={{ backgroundColor: p.hex, borderWidth: active ? 3 : 0, borderColor: colors.foreground }}
               >
-                {active ? <Ionicon name="checkmark" size={18} color="#fff" /> : null}
+                {active ? <Ionicon name="checkmark" size={18} color={contrastForeground(p.hex)} /> : null}
               </Pressable>
             );
           })}
@@ -270,7 +270,7 @@ export default function Settings() {
           <View className="flex-1">
             <Field
               label={t('settings.customColor')}
-              placeholder="#1ed760"
+              placeholder={DEFAULT_ACCENT}
               autoCapitalize="none"
               autoCorrect={false}
               value={customHex}

@@ -24,6 +24,8 @@ module.exports = {
       },
       fontFamily: {
         sans: ['System'],
+        // Titles only. Its cuts echo the gaps between the logo's feathers.
+        display: ['AllertaStencil_400Regular'],
       },
     },
   },

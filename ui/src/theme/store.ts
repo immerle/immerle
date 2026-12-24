@@ -11,7 +11,7 @@ const ACCENT_KEY = 'immerle.accent.v1';
 
 interface ThemeState {
   preference: ThemePreference;
-  /** Custom accent hex, or null for the default green. */
+  /** Custom accent hex, or null for the default one. */
   accent: string | null;
   /** True once persisted preferences have been read and applied (gates the UI). */
   hydrated: boolean;
@@ -32,7 +32,7 @@ interface ThemeState {
  * the user's accent color. Both persist across restarts.
  */
 export const useTheme = create<ThemeState>((set) => ({
-  // Dark by default — the Spotify-style look; users can switch in Settings.
+  // Dark by default; users can switch in Settings.
   preference: 'dark',
   accent: null,
   hydrated: false,

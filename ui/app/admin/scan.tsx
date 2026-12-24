@@ -44,7 +44,7 @@ export default function AdminScan() {
         <View className="flex-row flex-wrap gap-2.5">
           <StatTile icon="people" color="#3b82f6" label={t('admin.scan.artists')} value={formatCount(stats.data?.artistCount)} />
           <StatTile icon="albums" color="#8b5cf6" label={t('admin.scan.albums')} value={formatCount(stats.data?.albumCount)} />
-          <StatTile icon="musical-notes" color="#1ed760" label={t('admin.scan.songs')} value={formatCount(stats.data?.songCount)} />
+          <StatTile icon="musical-notes" color="#13b541" label={t('admin.scan.songs')} value={formatCount(stats.data?.songCount)} />
           <StatTile icon="server" color="#f59e0b" label={t('admin.scan.space')} value={stats.data ? formatBytes(stats.data.totalSize) : '—'} />
         </View>
         {stats.data?.lastScan ? (
@@ -165,7 +165,7 @@ function TracksCard() {
 
   return (
     <Card className="gap-3">
-      <CardTitle icon="musical-notes" color="#1ed760" title={t('admin.tracks.title')} />
+      <CardTitle icon="musical-notes" color="#13b541" title={t('admin.tracks.title')} />
       <Text className="text-xs text-muted">{t('admin.tracks.trackCount', { count: total })}</Text>
       <Field
         label={t('admin.tracks.searchLabel')}
@@ -406,7 +406,7 @@ function StatTile({ icon, color, label, value }: { icon: string; color: string; 
         <Ionicon name={icon} size={20} color={color} />
       </View>
       <View className="flex-1">
-        <Text {...heading(1)} className="text-xl font-bold text-foreground" numberOfLines={1}>
+        <Text {...heading(1)} className="text-xl font-display text-foreground" numberOfLines={1}>
           {value}
         </Text>
         <Text className="text-xs text-muted">{label}</Text>

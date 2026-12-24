@@ -1,10 +1,11 @@
 import { useWindowDimensions, View } from 'react-native';
 import { Stack } from 'expo-router';
+import { areaColor } from '../src/theme/plumage';
+import { PlumageCover } from '../src/components/PlumageCover';
 import { MediaHeader } from '../src/components/MediaHeader';
 import { WIDE_BREAKPOINT } from '../src/theme/layout';
 import { useStarred } from '../src/query/library';
 import { TrackList } from '../src/components/TrackList';
-import { LikedCover } from '../src/components/LikedCover';
 import { ContextPlayButton } from '../src/components/ContextPlayButton';
 import { EmptyState, ErrorState, IconButton, Loading } from '../src/components/ui';
 import { usePlayer } from '../src/audio/store';
@@ -27,8 +28,8 @@ export default function Liked() {
 
   const Header = (
     <MediaHeader
-      cover={(size) => <LikedCover size={size} rounded={wide ? 6 : 16} />}
-      tint="#5b3fc4"
+      cover={(size) => <PlumageCover area="liked" size={size} rounded={wide ? 6 : 16} />}
+      tint={areaColor.liked}
       title={t('media.liked.title')}
       meta={`${t('media.liked.trackCount', { count: songs.length })} · ${formatDuration(totalDuration)}`}
       actions={

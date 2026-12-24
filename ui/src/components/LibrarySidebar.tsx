@@ -1,12 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { router, usePathname } from 'expo-router';
+import { PlumageCover } from './PlumageCover';
 import { LinkPressable } from './LinkPressable';
 import { usePlaylists, useCreatePlaylist } from '../query/playlists';
 import { useAuth } from '../auth/store';
 import { PlaylistCover } from './PlaylistCover';
-import { LikedCover } from './LikedCover';
-import { LocalCover } from './LocalCover';
 import { Ionicon } from './Ionicon';
 import { LibraryNav } from './LibraryNav';
 import { IconButton, Field, Button } from './ui';
@@ -167,7 +166,7 @@ export function LibrarySidebar() {
           <Row
             active={pathname === '/liked'}
             collapsed={collapsed}
-            cover={<LikedCover size={48} rounded={6} />}
+            cover={<PlumageCover area="liked" size={48} rounded={6} />}
             title={t('components.sidebar.likedSongs')}
             subtitle={t('components.sidebar.playlist')}
             href="/liked"
@@ -188,7 +187,7 @@ export function LibrarySidebar() {
           <Row
             active={pathname === '/local'}
             collapsed={collapsed}
-            cover={<LocalCover size={48} rounded={6} />}
+            cover={<PlumageCover area="local" size={48} rounded={6} />}
             title={t('components.sidebar.localSongs')}
             subtitle={t('components.sidebar.playlist')}
             href="/local"

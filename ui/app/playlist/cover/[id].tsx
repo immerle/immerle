@@ -28,7 +28,7 @@ const MARGIN = 0.06; // matches the server's text inset
 
 // A small fixed palette keeps the editor dependency-free (no colour-picker lib).
 const PALETTE = [
-  '#1db954', '#e13300', '#8d67ab', '#1e3264', '#148a08',
+  '#13b541', '#e13300', '#8d67ab', '#1e3264', '#148a08',
   '#e8115b', '#bc5900', '#509bf5', '#ff6437', '#000000', '#ffffff',
 ];
 
@@ -49,7 +49,7 @@ export default function PlaylistCoverEditor() {
   const P = Math.min(Dimensions.get('window').width - 32, 360);
 
   const [mode, setMode] = useState<Mode>('gradient');
-  const [color, setColor] = useState('#1db954');
+  const [color, setColor] = useState('#13b541');
   const [color2, setColor2] = useState('#1e3264');
   const [angle, setAngle] = useState(45);
   const [bgUri, setBgUri] = useState<string>();

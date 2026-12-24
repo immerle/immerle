@@ -112,7 +112,7 @@ export default function ApiTokens() {
           <Button title={t('tools.tokens.createButton')} icon="add" loading={create.isPending} onPress={submit} />
         </Card>
 
-        <Text className="px-1 pt-1 text-xs font-medium uppercase tracking-wider text-muted">{t('tools.tokens.activeTokens')}</Text>
+        <Text className="px-1 pt-1 text-xs font-medium text-muted">{t('tools.tokens.activeTokens')}</Text>
         {q.isLoading ? (
           <Loading />
         ) : q.isError ? (

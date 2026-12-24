@@ -8,38 +8,37 @@
   html,
   body,
   #root {
-    background-color: rgb(18 18 18);
+    background-color: rgb(10 10 12);
   }
 
+  /* Same values as src/theme/colors.ts. */
   :root {
-    /* Light theme — Spotify-flavored (RGB channels, consumed by tailwind.config.js). */
-    --color-background: 255 255 255;
-    --color-surface: 246 246 246;
-    --color-surface-alt: 237 237 237;
-    --color-foreground: 0 0 0;
-    --color-muted: 107 107 107;
-    --color-border: 229 229 229;
-    --color-primary: 15 107 48; /* #0f6b30: the dark theme's green, readable as text on white */
-    --color-primary-foreground: 255 255 255;
-    --color-accent: 15 107 48;
-    --color-danger: 200 30 30;
-    --color-success: 15 107 48;
+    --color-background: 255 255 255; /* #ffffff */
+    --color-surface: 244 246 249; /* #f4f6f9 */
+    --color-surface-alt: 232 236 242; /* #e8ecf2 */
+    --color-foreground: 10 10 12; /* #0a0a0c */
+    --color-muted: 90 97 112; /* #5a6170 */
+    --color-border: 220 225 233; /* #dce1e9 */
+    --color-primary: 10 85 181; /* #0a55b5 */
+    --color-primary-foreground: 255 255 255; /* #ffffff */
+    --color-accent: 10 85 181; /* #0a55b5 */
+    --color-danger: 200 30 30; /* #c81e1e */
+    --color-success: 15 107 48; /* #0f6b30 */
   }
 
   .dark:root,
   :root.dark {
-    /* Dark theme — the primary Spotify look: near-black with bright green. */
-    --color-background: 18 18 18; /* #121212 */
-    --color-surface: 24 24 24; /* #181818 */
-    --color-surface-alt: 40 40 40; /* #282828 */
-    --color-foreground: 255 255 255;
-    --color-muted: 179 179 179; /* #B3B3B3 */
-    --color-border: 42 42 42; /* #2A2A2A — kept very subtle */
-    --color-primary: 30 215 96; /* #1ED760 */
-    --color-primary-foreground: 0 0 0;
-    --color-accent: 30 215 96;
-    --color-danger: 226 33 52;
-    --color-success: 30 215 96;
+    --color-background: 10 10 12; /* #0a0a0c */
+    --color-surface: 20 20 23; /* #141417 */
+    --color-surface-alt: 35 35 40; /* #232328 */
+    --color-foreground: 255 255 255; /* #ffffff */
+    --color-muted: 178 178 186; /* #b2b2ba */
+    --color-border: 42 42 48; /* #2a2a30 */
+    --color-primary: 252 172 1; /* #fcac01 */
+    --color-primary-foreground: 10 10 12; /* #0a0a0c */
+    --color-accent: 252 172 1; /* #fcac01 */
+    --color-danger: 229 48 58; /* #e5303a */
+    --color-success: 47 199 90; /* #2fc75a */
   }
 }
 

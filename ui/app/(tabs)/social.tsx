@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
+import { areaColor, INK } from '../../src/theme/plumage';
 import { heading } from '../../src/utils/heading';
 import { LinkPressable } from '../../src/components/LinkPressable';
 import { useAuth } from '../../src/auth/store';
@@ -117,67 +117,58 @@ export default function Social() {
   return (
     <SafeAreaView edges={['top']} className="flex-1 bg-background">
       <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
-        <Text {...heading(1)} className="px-4 pb-2 pt-3 text-3xl font-bold tracking-tight text-foreground">Social</Text>
+        <Text {...heading(1)} className="px-4 pb-2 pt-3 text-3xl font-display text-foreground">Social</Text>
 
         {client.has('jam') ? (
           <View className="px-4 pt-1">
-            <LinearGradient
-              colors={[colors.primary, '#0c0c0c']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={{ borderRadius: 20, overflow: 'hidden' }}
-            >
+            <View style={{ borderRadius: 20, overflow: 'hidden', backgroundColor: areaColor.jam }}>
               <View className="p-5">
-                <View style={{ position: 'absolute', right: -8, top: -8, opacity: 0.18 }}>
-                  <Ionicon name="radio" size={120} color="#ffffff" />
-                </View>
-                <View className="flex-row items-center gap-2">
-                  <Ionicon name="radio" size={18} color="#ffffff" />
-                  <Text className="text-xs font-bold uppercase tracking-widest text-white/90">{t('social.jam.label')}</Text>
+                <View style={{ position: 'absolute', right: -8, top: -8, opacity: 0.14 }}>
+                  <Ionicon name="radio" size={120} color={INK} />
                 </View>
                 {activeSession ? (
                   <>
-                    <Text {...heading(2)} className="pt-3 text-2xl font-bold tracking-tight text-white">
+                    <Text {...heading(2)} className="text-2xl font-display text-[#0a0a0c]">
                       {activeSession.name || t('social.jam.heroTitle')}
                     </Text>
-                    <Text className="max-w-[80%] pt-1 text-sm text-white/80">{t('social.jam.activeHint')}</Text>
+                    <Text className="max-w-[80%] pt-1 text-sm text-[#0a0a0c]">{t('social.jam.activeHint')}</Text>
                     <View className="mt-4 flex-row flex-wrap items-center gap-2">
                       <Pressable
                         onPress={openMyJam}
-                        className="flex-row items-center gap-2 self-start rounded-full bg-white px-5 py-2.5 web:hover:opacity-80 active:opacity-80"
+                        className="flex-row items-center gap-2 self-start rounded-full bg-[#0a0a0c] px-5 py-2.5 web:hover:opacity-80 active:opacity-80"
                       >
-                        <Ionicon name="radio" size={18} color="#000000" />
-                        <Text className="font-bold tracking-tight text-black">{t('social.jam.openMine')}</Text>
+                        <Ionicon name="radio" size={18} color="#ffffff" />
+                        <Text className="font-bold tracking-tight text-white">{t('social.jam.openMine')}</Text>
                       </Pressable>
                     </View>
                   </>
                 ) : (
                   <>
-                    <Text {...heading(2)} className="pt-3 text-2xl font-bold tracking-tight text-white">{t('social.jam.heroTitle')}</Text>
-                    <Text className="max-w-[80%] pt-1 text-sm text-white/80">
+                    <Text {...heading(2)} className="text-2xl font-display text-[#0a0a0c]">{t('social.jam.heroTitle')}</Text>
+                    <Text className="max-w-[80%] pt-1 text-sm text-[#0a0a0c]">
                       {t('social.jam.heroSubtitle')}
                     </Text>
                     <View className="mt-4 flex-row flex-wrap items-center gap-2">
                       <Pressable
                         onPress={startJam}
                         disabled={jam.create.isPending}
-                        className={`flex-row items-center gap-2 self-start rounded-full bg-white px-5 py-2.5 ${jam.create.isPending ? 'opacity-60' : 'web:hover:opacity-80 active:opacity-80'}`}
+                        className={`flex-row items-center gap-2 self-start rounded-full bg-[#0a0a0c] px-5 py-2.5 ${jam.create.isPending ? 'opacity-60' : 'web:hover:opacity-80 active:opacity-80'}`}
                       >
-                        <Ionicon name="add" size={18} color="#000000" />
-                        <Text className="font-bold tracking-tight text-black">{t('social.jam.start')}</Text>
+                        <Ionicon name="add" size={18} color="#ffffff" />
+                        <Text className="font-bold tracking-tight text-white">{t('social.jam.start')}</Text>
                       </Pressable>
                       <Pressable
                         onPress={() => setJoinOpen(true)}
-                        className="flex-row items-center gap-2 self-start rounded-full border border-white/70 px-5 py-2.5 active:bg-white/10"
+                        className="flex-row items-center gap-2 self-start rounded-full border border-[#0a0a0c] px-5 py-2.5 active:opacity-70"
                       >
-                        <Ionicon name="enter-outline" size={18} color="#ffffff" />
-                        <Text className="font-bold tracking-tight text-white">{t('social.jam.join')}</Text>
+                        <Ionicon name="enter-outline" size={18} color={INK} />
+                        <Text className="font-bold tracking-tight text-[#0a0a0c]">{t('social.jam.join')}</Text>
                       </Pressable>
                     </View>
                   </>
                 )}
               </View>
-            </LinearGradient>
+            </View>
           </View>
         ) : null}
 
