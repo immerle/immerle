@@ -3,6 +3,7 @@ import { Modal, Text, useWindowDimensions, View } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import DraggableFlatList, { RenderItemParams, ScaleDecorator } from 'react-native-draggable-flatlist';
+import { heading } from '../src/utils/heading';
 import { useHallOfFame, useSetHallOfFameOrder, useSetHallOfFameNote } from '../src/query/hallOfFame';
 import { HeroBackdrop } from '../src/components/HeroBackdrop';
 import { HallOfFamePodium } from '../src/components/HallOfFamePodium';
@@ -108,7 +109,7 @@ export default function HallOfFameScreen() {
         ) : null}
         <View className={`pb-5 ${wide ? 'flex-row items-end justify-between gap-6 pl-4 pr-10' : 'items-center gap-4 px-4'}`}>
           <View className={wide ? 'min-w-0' : 'items-center'}>
-            <Text
+            <Text {...heading(1)}
               numberOfLines={2}
               className={`font-extrabold tracking-tight text-white ${wide ? 'text-5xl' : 'text-center text-3xl'}`}
             >
@@ -179,7 +180,7 @@ export default function HallOfFameScreen() {
                     onPress={() => openNote(item)}
                     accessibilityLabel={t('media.hallOfFame.noteEdit')}
                   />
-                  <IconButton name="remove-circle" size={22} color={colors.danger} onPress={() => removeSong(item.id)} />
+                  <IconButton name="remove-circle" accessibilityLabel={t('a11y.removeTrack', { title: item.title })} size={22} color={colors.danger} onPress={() => removeSong(item.id)} />
                 </View>
               </ScaleDecorator>
             )}

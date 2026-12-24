@@ -88,6 +88,7 @@ export default function AdminUsers() {
               trailing={
                 <IconButton
                   name={showCreate ? 'close' : 'person-add'}
+                  accessibilityLabel={t(showCreate ? 'a11y.close' : 'a11y.addUser')}
                   color={colors.primary}
                   onPress={() => setShowCreate((s) => !s)}
                 />
@@ -104,7 +105,7 @@ export default function AdminUsers() {
               <Field label={t('admin.users.emailLabel')} keyboardType="email-address" autoCapitalize="none" value={form.email} onChangeText={(v) => setForm({ ...form, email: v })} />
               <View className="flex-row items-center justify-between rounded-xl bg-surface-alt px-3 py-2">
                 <Text className="text-sm text-foreground">{t('admin.users.administrator')}</Text>
-                <Switch value={form.admin} onValueChange={(v) => setForm({ ...form, admin: v })} trackColor={{ true: colors.primary, false: colors.border }} />
+                <Switch accessibilityLabel={t('admin.users.administrator')} value={form.admin} onValueChange={(v) => setForm({ ...form, admin: v })} trackColor={{ true: colors.primary, false: colors.border }} />
               </View>
               <Button title={t('admin.users.createUser')} icon="checkmark" loading={create.isPending} onPress={submitCreate} />
             </Card>
@@ -208,7 +209,7 @@ function UserRow({
 
           <View className="flex-row items-center justify-between rounded-xl bg-surface-alt px-3 py-2">
             <Text className="text-sm text-foreground">{t('admin.users.adminRole')}</Text>
-            <Switch value={isAdmin} onValueChange={onToggleAdmin} trackColor={{ true: colors.primary, false: colors.border }} />
+            <Switch accessibilityLabel={t('admin.users.adminRole')} value={isAdmin} onValueChange={onToggleAdmin} trackColor={{ true: colors.primary, false: colors.border }} />
           </View>
 
           {resetting ? (

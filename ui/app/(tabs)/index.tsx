@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { heading } from '../../src/utils/heading';
 import { LinkPressable } from '../../src/components/LinkPressable';
 import { useAlbumList, useStarred } from '../../src/query/library';
 import { useCustomPlaylists, useDiscoverPlaylists } from '../../src/query/playlists';
@@ -278,7 +279,7 @@ export default function Home() {
       <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
         <View className="px-4 pb-1 pt-3">
           <Text className="text-sm text-muted">{t('home.home.greeting')}</Text>
-          <Text className="text-3xl font-bold text-foreground">{displayName ?? t('home.home.defaultName')}</Text>
+          <Text {...heading(1)} className="text-3xl font-bold text-foreground">{displayName ?? t('home.home.defaultName')}</Text>
         </View>
 
         <View className="pb-2 pt-1">

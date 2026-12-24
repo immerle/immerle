@@ -72,7 +72,7 @@ export function LibrarySidebar() {
   const localMatches = t('components.sidebar.localSongs').toLowerCase().includes(q);
 
   return (
-    <View style={{ width }} className="border-r border-border bg-surface">
+    <View role="navigation" aria-label={t('components.sidebar.library')} style={{ width }} className="border-r border-border bg-surface">
       {/* Header */}
       <View
         className={`flex-row items-center gap-2 px-3 py-3 ${collapsed ? 'justify-center' : 'justify-between'}`}
@@ -81,8 +81,8 @@ export function LibrarySidebar() {
           <IconButton name="library" size={24} color={colors.foreground} onPress={toggle} accessibilityLabel={t('components.sidebar.expandLibrary')} />
         ) : (
           <>
-            <Pressable onPress={toggle} className="flex-row items-center gap-2 web:hover:opacity-80 active:opacity-70" accessibilityLabel={t('components.sidebar.collapseLibrary')}>
-              <IconButton name="library" size={22} color={colors.muted} onPress={toggle} />
+            <Pressable accessibilityRole="button" onPress={toggle} className="flex-row items-center gap-2 web:hover:opacity-80 active:opacity-70" accessibilityLabel={t('components.sidebar.collapseLibrary')}>
+              <Ionicon name="library" size={22} color={colors.muted} />
               <Text className="text-base font-bold text-foreground">{t('components.sidebar.library')}</Text>
             </Pressable>
             <View className="flex-row items-center gap-1">
@@ -126,7 +126,7 @@ export function LibrarySidebar() {
               autoCapitalize="none"
               autoCorrect={false}
             />
-            {filter ? <IconButton name="close-circle" size={15} color={colors.muted} onPress={() => setFilter('')} /> : null}
+            {filter ? <IconButton name="close-circle" accessibilityLabel={t('a11y.clear')} size={15} color={colors.muted} onPress={() => setFilter('')} /> : null}
           </View>
           <IconButton name="swap-vertical" size={20} color={colors.muted} onPress={() => setSortMenu((v) => !v)} accessibilityLabel={t('components.sidebar.sort')} />
         </View>
@@ -222,7 +222,7 @@ function Row({
   return (
     <LinkPressable
       href={href}
-      accessibilityLabel={title}
+      accessibilityLabel={collapsed ? title : undefined}
       className={`flex-row items-center gap-3 rounded-md px-3 py-1.5 ${active ? 'bg-surface-alt' : ''} web:hover:bg-surface-alt active:bg-surface-alt ${
         collapsed ? 'justify-center px-0' : ''
       }`}

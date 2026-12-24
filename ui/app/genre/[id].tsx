@@ -1,5 +1,6 @@
 import { Text, useWindowDimensions, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
+import { heading } from '../../src/utils/heading';
 import { useSongsByGenre } from '../../src/query/library';
 import { TrackList } from '../../src/components/TrackList';
 import { EmptyState, ErrorState, Loading } from '../../src/components/ui';
@@ -29,7 +30,7 @@ export default function GenreDetail() {
         ) : (
           <TrackList
             songs={q.data}
-            header={wide ? <Text className="px-4 pb-2 pt-5 text-3xl font-bold tracking-tight text-foreground">{genre}</Text> : undefined}
+            header={wide ? <Text {...heading(1)} className="px-4 pb-2 pt-5 text-3xl font-bold tracking-tight text-foreground">{genre}</Text> : undefined}
             refreshing={q.isRefetching} onRefresh={q.refetch} />
         )}
       </View>

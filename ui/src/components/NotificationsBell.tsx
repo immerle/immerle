@@ -44,7 +44,7 @@ export function NotificationsBell() {
 
   return (
     <>
-      <Pressable
+      <Pressable accessibilityRole="button"
         onPress={() => setOpen(true)}
         accessibilityLabel={t('notifications.title')}
         className="h-9 w-9 items-center justify-center rounded-full bg-surface-alt web:hover:opacity-80 active:opacity-70"

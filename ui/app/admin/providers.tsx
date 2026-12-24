@@ -79,7 +79,7 @@ export default function AdminProviders() {
                 <View className="flex-row items-center gap-2">
                   <Button title={t('admin.providers.add')} size="sm" icon="add" onPress={() => setCreating(true)} />
                   {hasSettings ? (
-                    <Pressable
+                    <Pressable accessibilityRole="button"
                       onPress={() => setBehaviourOpen(true)}
                       accessibilityLabel={t('admin.providers.behaviour')}
                       className="h-9 w-9 items-center justify-center rounded-full bg-surface-alt web:hover:opacity-80 active:opacity-70"
@@ -161,7 +161,7 @@ function BehaviourModal({ visible, onClose }: { visible: boolean; onClose: () =>
           <Field label={t('admin.providers.searchTimeout')} keyboardType="number-pad" value={timeoutS} onChangeText={setTimeoutS} />
           <View className="flex-row items-center justify-between rounded-xl bg-surface-alt px-3 py-2">
             <Text className="flex-1 pr-2 text-sm text-foreground">{t('admin.providers.autoDownload')}</Text>
-            <Switch value={auto} onValueChange={setAuto} trackColor={{ true: colors.primary, false: colors.border }} />
+            <Switch accessibilityLabel={t('admin.providers.autoDownload')} value={auto} onValueChange={setAuto} trackColor={{ true: colors.primary, false: colors.border }} />
           </View>
           <View className="flex-row gap-2 pt-1">
             <View className="flex-1">
@@ -248,6 +248,7 @@ function ProviderCapabilitiesSection({ name }: { name: string }) {
         <View key={c.key} className="flex-row items-center justify-between rounded-xl bg-surface-alt px-3 py-2">
           <Text className="flex-1 pr-2 text-sm text-foreground">{t(`admin.providers.capability.${c.key}`)}</Text>
           <Switch
+            accessibilityLabel={t(`admin.providers.capability.${c.key}`)}
             value={c.enabled}
             disabled={setCapability.isPending}
             onValueChange={(v) =>
@@ -343,6 +344,7 @@ function ProviderCard({
         </View>
 
         <Switch
+          accessibilityLabel={provider.name}
           value={provider.enabled}
           disabled={setEnabled.isPending}
           // Enabling runs the server capability check; a failure keeps it off and toasts.
@@ -357,7 +359,7 @@ function ProviderCard({
 
         {/* Settings opens the editor + logs popin (built-ins included: config and
             logs are still relevant, only the name/endpoint are locked). */}
-        <Pressable
+        <Pressable accessibilityRole="button"
           onPress={onEdit}
           disabled={disabledEdit}
           accessibilityLabel={t('admin.providers.settings')}

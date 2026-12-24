@@ -292,7 +292,7 @@ function ToggleRow({ label, value, onChange }: { label: string; value: boolean; 
   return (
     <View className="flex-row items-center justify-between rounded-xl bg-surface-alt px-3 py-2">
       <Text className="flex-1 pr-2 text-sm text-foreground">{label}</Text>
-      <Switch value={value} onValueChange={onChange} trackColor={{ true: colors.primary, false: colors.border }} />
+      <Switch accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ true: colors.primary, false: colors.border }} />
     </View>
   );
 }

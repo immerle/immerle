@@ -54,6 +54,7 @@ export function TopBar({ wide }: { wide: boolean }) {
   };
   return (
     <View
+      role="banner"
       className="flex-row items-center gap-3 border-b border-border bg-background px-4"
       style={{ paddingTop: insets.top, height: 56 + insets.top }}
     >

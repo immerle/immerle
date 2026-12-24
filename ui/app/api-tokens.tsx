@@ -86,7 +86,7 @@ export default function ApiTokens() {
               <Text className="flex-1 text-sm font-semibold text-foreground">
                 {t('tools.tokens.createdCopyNow')}
               </Text>
-              <IconButton name="close" size={18} color={colors.muted} onPress={() => setSecret(null)} />
+              <IconButton name="close" accessibilityLabel={t('a11y.close')} size={18} color={colors.muted} onPress={() => setSecret(null)} />
             </View>
             <Text selectable className="rounded-lg bg-surface-alt px-3 py-2 text-xs text-foreground">
               {secret}

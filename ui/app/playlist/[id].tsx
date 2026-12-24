@@ -257,7 +257,7 @@ export default function PlaylistDetail() {
                 <Text className="text-base text-foreground">{t('media.playlist.publicToggle')}</Text>
                 <Text className="text-xs text-muted">{t('media.playlist.publicHint')}</Text>
               </View>
-              <Switch value={isPublic} onValueChange={togglePublic} trackColor={{ true: colors.primary, false: colors.border }} />
+              <Switch accessibilityLabel={t('media.playlist.publicToggle')} value={isPublic} onValueChange={togglePublic} trackColor={{ true: colors.primary, false: colors.border }} />
             </View>
           ) : null}
           {canCollaborate ? (
@@ -300,7 +300,7 @@ export default function PlaylistDetail() {
           headerShown: !wide,
           headerRight: () =>
             editing ? (
-              <IconButton name="close" color={colors.primary} onPress={() => setEditing(false)} />
+              <IconButton name="close" accessibilityLabel={t('a11y.close')} color={colors.primary} onPress={() => setEditing(false)} />
             ) : null,
         }}
       />
@@ -323,7 +323,7 @@ export default function PlaylistDetail() {
                       {item.artist}
                     </Text>
                   </View>
-                  <IconButton name="remove-circle" size={22} color={colors.danger} onPress={() => removeSong(item._key)} />
+                  <IconButton name="remove-circle" accessibilityLabel={t('a11y.removeTrack', { title: item.title })} size={22} color={colors.danger} onPress={() => removeSong(item._key)} />
                 </View>
               </ScaleDecorator>
             )}

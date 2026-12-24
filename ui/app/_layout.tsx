@@ -28,6 +28,7 @@ import { LibrarySidebar } from '../src/components/LibrarySidebar';
 import { AdminSidebar } from '../src/components/AdminSidebar';
 import { MobileDrawer } from '../src/components/MobileDrawer';
 import { useUI } from '../src/stores/ui';
+import { i18n } from '../src/i18n';
 import { useLocale, useT } from '../src/i18n/store';
 import { useSelfServer } from '../src/api/selfServer';
 import { palette } from '../src/theme/colors';
@@ -92,6 +93,11 @@ export default function RootLayout() {
     if (Platform.OS === 'web') document.title = documentTitle(pathname);
   }, [pathname, locale]);
 
+  // Screen readers and the browser's translator rely on the page language.
+  useEffect(() => {
+    if (Platform.OS === 'web') document.documentElement.lang = i18n.locale;
+  }, [locale]);
+
   // Once the session is authenticated, the server is the source of truth for
   // the accent — pull it so the choice follows the user across devices.
   useEffect(() => {
@@ -129,7 +135,7 @@ export default function RootLayout() {
             {/* Desktop: sidebar persists beside the content. Mobile: full width. */}
             <View style={{ flex: 1, flexDirection: 'row' }}>
               {showSidebar ? inAdmin ? <AdminSidebar /> : <LibrarySidebar /> : null}
-              <View style={{ flex: 1 }}>
+              <View role="main" style={{ flex: 1 }}>
                 <Stack
                   screenOptions={{
                     headerStyle: { backgroundColor: colors.background },
@@ -172,7 +178,9 @@ export default function RootLayout() {
                 </Stack>
               </View>
             </View>
-            <PlayerBar />
+            <View role="region" aria-label={t('components.player.region')}>
+              <PlayerBar />
+            </View>
           </View>
           <TrackMenu />
           <SearchOverlay />

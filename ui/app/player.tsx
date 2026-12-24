@@ -3,6 +3,7 @@ import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Slider from '@react-native-community/slider';
+import { heading } from '../src/utils/heading';
 import { CoverArt } from '../src/components/CoverArt';
 import { IconButton } from '../src/components/ui';
 import { PlayButton } from '../src/components/PlayButton';
@@ -107,7 +108,7 @@ export default function Player() {
 
         <View className={wide ? 'min-w-0 flex-1' : ''}>
         <View className={wide ? '' : 'pt-8'}>
-          <Text numberOfLines={wide ? 3 : 1} className={`font-bold text-foreground ${wide ? 'text-4xl tracking-tight' : 'text-2xl'}`}>
+          <Text {...heading(1)} numberOfLines={wide ? 3 : 1} className={`font-bold text-foreground ${wide ? 'text-4xl tracking-tight' : 'text-2xl'}`}>
             {song.title}
           </Text>
           <Text numberOfLines={1} className="pt-1 text-lg text-muted">

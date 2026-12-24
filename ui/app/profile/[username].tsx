@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
+import { heading } from '../../src/utils/heading';
 import { LinkPressable } from '../../src/components/LinkPressable';
 import { useProfile, useMyJam, useJamMutations, useJamInviteMutations } from '../../src/query/social';
 import { Badge, Button, Card, EmptyState, ErrorState, Loading, SectionHeader } from '../../src/components/ui';
@@ -133,7 +134,7 @@ export default function Profile() {
                       <Text className="text-3xl font-bold text-white">{name.charAt(0).toUpperCase()}</Text>
                     </View>
                     <View className="flex-1 gap-1">
-                      <Text numberOfLines={1} className="text-2xl font-bold tracking-tight text-foreground">
+                      <Text {...heading(1)} numberOfLines={1} className="text-2xl font-bold tracking-tight text-foreground">
                         {name}
                       </Text>
                       {handle && handle !== name ? <Text className="text-sm text-muted">@{handle}</Text> : null}

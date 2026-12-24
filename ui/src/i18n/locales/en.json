@@ -1,4 +1,10 @@
 {
+  "a11y": {
+    "close": "Close",
+    "clear": "Clear",
+    "removeTrack": "Remove {{title}}",
+    "addUser": "Add a user"
+  },
   "uiKit": {
     "title": "Design system", "subtitle": "Spotify-inspired · minimalist · green #1ED760",
     "colors": "Colors", "typography": "Typography", "display": "Display", "heading": "Heading",
@@ -1133,6 +1139,7 @@
       "hallOfFame": "Hall of Fame"
     },
     "player": {
+      "region": "Player",
       "seek": "Playback position",
       "seekValue": "{{position}} of {{duration}}",
       "nothingPlaying": "Nothing playing",

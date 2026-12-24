@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Stack, router } from 'expo-router';
+import { heading } from '../../src/utils/heading';
 import { LinkPressable } from '../../src/components/LinkPressable';
 import { useRadioStations } from '../../src/query/radio';
 import { useAuth } from '../../src/auth/store';
@@ -50,7 +51,7 @@ export default function RadiosHome() {
         </View>
       ) : null}
       <View className="px-4 pb-3">
-        <Text numberOfLines={1} className={`font-extrabold tracking-tight text-white ${wide ? 'text-4xl' : 'text-3xl'}`}>
+        <Text {...heading(1)} numberOfLines={1} className={`font-extrabold tracking-tight text-white ${wide ? 'text-4xl' : 'text-3xl'}`}>
           {t('radio.title')}
         </Text>
         <Text className="pt-1 text-sm text-white/90">{t('radio.tabSubtitle')}</Text>

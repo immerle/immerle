@@ -14,5 +14,7 @@ interface IoniconProps {
  * importing the (very large) icon name union everywhere.
  */
 export function Ionicon({ name, size = 20, color }: IoniconProps) {
-  return <Ionicons name={name as IoniconName} size={size} color={color} />;
+  // Decorative: the control around it carries the name. Otherwise the glyph's
+  // private-use character ends up in what screen readers announce.
+  return <Ionicons name={name as IoniconName} size={size} color={color} aria-hidden />;
 }

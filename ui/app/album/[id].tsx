@@ -1,6 +1,7 @@
 import { Text, useWindowDimensions, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { heading } from '../../src/utils/heading';
 import { TextLink } from '../../src/components/LinkPressable';
 import { useAlbum } from '../../src/query/library';
 import { useAuth } from '../../src/auth/store';
@@ -102,7 +103,7 @@ export default function AlbumDetail() {
           </View>
           <View className={wide ? 'min-w-0 flex-1' : 'items-center'}>
             <Text className="text-xs font-semibold uppercase tracking-wide text-white/80">{t('media.album.label')}</Text>
-            <Text
+            <Text {...heading(1)}
               numberOfLines={2}
               className={`font-extrabold tracking-tight text-white ${wide ? 'text-5xl' : 'text-center text-3xl'}`}
             >
