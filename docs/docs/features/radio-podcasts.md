@@ -1,6 +1,8 @@
 ---
 sidebar_position: 9
-title: Radio & podcasts
+title: "Internet radio and podcasts"
+sidebar_label: "Radio & podcasts"
+description: "Listen to built-in internet radio stations and subscribe to podcasts from your self-hosted music server."
 ---
 
 # Radio & podcasts

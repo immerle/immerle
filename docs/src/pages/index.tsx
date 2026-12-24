@@ -1,7 +1,7 @@
 import React, {useEffect} from 'react';
+import Head from '@docusaurus/Head';
 import Layout from '@theme/Layout';
 import Link from '@docusaurus/Link';
-import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 import styles from './index.module.css';
 
@@ -13,40 +13,98 @@ const DOCKER_CMD = `docker run -d --name immerle \\
 
 const FEATURES = [
   {
+    glyph: '📱',
+    title: 'Its own apps',
+    body: 'A web app served by the server itself, installers for macOS, Windows and Linux, an Android APK, and iml for the terminal.',
+    to: '/docs/get-started/choosing-a-client',
+  },
+  {
     glyph: '🎧',
-    title: 'Works with your clients',
-    body: 'Full Subsonic / OpenSubsonic: browse, search, stream, transcode, playlists, scrobbling, now-playing. Supersonic, Symfonium and DSub just work.',
+    title: 'Works with Subsonic clients',
+    body: 'Full Subsonic / OpenSubsonic: browse, search, stream, playlists, scrobbling. Supersonic, Symfonium and DSub just work.',
+    to: '/docs/clients',
+  },
+  {
+    glyph: '🔁',
+    title: 'Every device in sync',
+    body: 'Pick up on your phone where your laptop left off, or play on one device and control it from another.',
+    to: '/docs/clients#multi-device-playback',
+  },
+  {
+    glyph: '🎛️',
+    title: 'Sonic analysis',
+    body: 'Tempo, key and energy measured on your own server, for track radio, mood playlists, endless queues and Auto-DJ.',
+    to: '/docs/features/sonic',
+  },
+  {
+    glyph: '✨',
+    title: 'Discovery',
+    body: 'Genre, decade and personal playlists, mixes from ListenBrainz, Last.fm and ReccoBeats, and a yearly Wrapped.',
+    to: '/docs/features/discovery',
   },
   {
     glyph: '🌍',
     title: 'On-demand catalog',
-    body: "Pluggable providers (Jamendo, Internet Archive, your own HTTP source) stream tracks you don't own yet, progressively on first play.",
+    body: "Stream tracks you don't own yet from Jamendo, Internet Archive, Free Music Archive or your own HTTP source.",
+    to: '/docs/features/on-demand-providers',
   },
   {
-    glyph: '👯',
-    title: 'Social',
-    body: 'An activity feed with per-event privacy, and collaborative or public playlists.',
+    glyph: '📥',
+    title: 'Bring your music',
+    body: 'Import public Spotify and Deezer playlists, and the albums you bought on Bandcamp.',
+    to: '/docs/features/playlist-import',
   },
   {
     glyph: '🔊',
     title: 'Jam sessions',
-    body: 'Listen together, in sync, streamed live.',
+    body: 'Listen together in sync, share a track with a link, and build playlists with other people.',
+    to: '/docs/features/social',
   },
   {
-    glyph: '📥',
-    title: 'Playlist import',
-    body: 'Bring your playlists over: Spotify ships first.',
-  },
-  {
-    glyph: '🔗',
-    title: 'Federation, opt-in',
-    body: 'Sync editorial & recommendation playlists across servers via an immerle-hub.',
+    glyph: '📻',
+    title: 'Radio & podcasts',
+    body: 'Built-in internet radio stations by country, and podcasts from Apple Podcasts and other directories.',
+    to: '/docs/features/radio-podcasts',
   },
 ];
 
-export default function Home(): React.ReactElement {
-  const {siteConfig} = useDocusaurusContext();
+const DESCRIPTION =
+  'Immerle is a free, open source, self-hosted music server with web, desktop and Android apps. Stream your library, discover music and keep your Subsonic clients.';
 
+const STRUCTURED_DATA = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Organization',
+      '@id': 'https://immerle.com/#organization',
+      name: 'Immerle',
+      url: 'https://immerle.com/',
+      logo: 'https://immerle.com/img/logo-512.png',
+      sameAs: ['https://github.com/immerle/immerle'],
+    },
+    {
+      '@type': 'WebSite',
+      name: 'Immerle',
+      url: 'https://immerle.com/',
+      publisher: {'@id': 'https://immerle.com/#organization'},
+    },
+    {
+      '@type': 'SoftwareApplication',
+      name: 'Immerle',
+      description: DESCRIPTION,
+      url: 'https://immerle.com/',
+      applicationCategory: 'MultimediaApplication',
+      operatingSystem: 'Linux, Docker, macOS, Windows, Android, Web',
+      offers: {'@type': 'Offer', price: '0', priceCurrency: 'USD'},
+      license: 'https://www.gnu.org/licenses/agpl-3.0.html',
+      downloadUrl: 'https://github.com/immerle/immerle/releases/latest',
+      image: 'https://immerle.com/img/social-card.png',
+      publisher: {'@id': 'https://immerle.com/#organization'},
+    },
+  ],
+};
+
+export default function Home(): React.ReactElement {
   // Transparent navbar over the hero that turns solid once scrolled.
   // The `home-page` body class scopes the navbar styling to this page only.
   useEffect(() => {
@@ -62,7 +120,10 @@ export default function Home(): React.ReactElement {
   }, []);
 
   return (
-    <Layout title="Self-hosted music that sings" description={siteConfig.tagline}>
+    <Layout title="Self-hosted music server with its own apps" description={DESCRIPTION}>
+      <Head>
+        <script type="application/ld+json">{JSON.stringify(STRUCTURED_DATA)}</script>
+      </Head>
       <main className={styles.main}>
         <div className={styles.aurora} aria-hidden="true" />
         <div className={styles.grain} aria-hidden="true" />
@@ -82,8 +143,8 @@ export default function Home(): React.ReactElement {
             beat of your <span className={styles.sings}>music</span>
           </h1>
           <p className={styles.lede}>
-            Stream, share and discover, on a music server that's entirely
-            yours. No subscriptions, no limits, no lock-in.
+            Immerle is the open source music server for your own library: stream,
+            share and discover, with no subscription and no lock-in.
           </p>
 
           <div className={styles.ctas}>
@@ -109,21 +170,26 @@ export default function Home(): React.ReactElement {
         <section className={styles.screenshot}>
           <img
             src={useBaseUrl('/img/screenshots/home.webp')}
-            alt="The Immerle web app home screen"
+            srcSet={`${useBaseUrl('/img/screenshots/home-720.webp')} 720w, ${useBaseUrl('/img/screenshots/home-1080.webp')} 1080w, ${useBaseUrl('/img/screenshots/home.webp')} 1600w`}
+            sizes="(max-width: 1080px) calc(100vw - 3rem), 1032px"
+            alt="The Immerle web app: recently played albums and playlists made for the listener"
             width={1600}
             height={807}
             loading="lazy"
           />
         </section>
 
-        <section className={styles.features}>
-          {FEATURES.map((f) => (
-            <article key={f.title} className={styles.card}>
-              <span className={styles.cardGlyph} aria-hidden="true">{f.glyph}</span>
-              <h3 className={styles.cardTitle}>{f.title}</h3>
-              <p className={styles.cardBody}>{f.body}</p>
-            </article>
-          ))}
+        <section className={styles.featuresSection}>
+          <h2 className={styles.featuresTitle}>What your music server can do</h2>
+          <div className={styles.features}>
+            {FEATURES.map((f) => (
+              <Link key={f.title} to={f.to} className={styles.card}>
+                <span className={styles.cardGlyph} aria-hidden="true">{f.glyph}</span>
+                <h3 className={styles.cardTitle}>{f.title}</h3>
+                <p className={styles.cardBody}>{f.body}</p>
+              </Link>
+            ))}
+          </div>
         </section>
 
         <section className={styles.outro}>
@@ -131,6 +197,10 @@ export default function Home(): React.ReactElement {
           <Link className={styles.primary} to="/docs/get-started/quick-start">
             Get started →
           </Link>
+          <p className={styles.outroLinks}>
+            <Link to="/blog">What's new</Link>
+            <Link to="/docs/faq">Questions and answers</Link>
+          </p>
         </section>
       </main>
     </Layout>

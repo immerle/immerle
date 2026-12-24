@@ -1,6 +1,7 @@
 ---
 sidebar_position: 5
 title: Federation
+description: "Link Immerle servers through an immerle-hub to share public playlists between instances. Optional and off until you link."
 ---
 
 # Federation

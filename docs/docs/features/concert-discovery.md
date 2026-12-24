@@ -1,6 +1,7 @@
 ---
 sidebar_position: 8
 title: Concert discovery
+description: "Get told when your most played artists have a show coming up near you, using Ticketmaster, Skiddle and Eventim."
 ---
 
 # Concert discovery

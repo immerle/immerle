@@ -1,6 +1,7 @@
 ---
 sidebar_position: 3
 title: The 5 commandments of security
+description: "Five rules to run Immerle safely: use a VPN, put a reverse proxy in front, change the admin password, keep it updated and back it up."
 ---
 
 # The 5 commandments of security

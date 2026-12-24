@@ -1,6 +1,7 @@
 ---
 sidebar_position: 11
 title: Troubleshooting
+description: "Fix slow or stalled Immerle pages during a Jam: why browsers limit connections over HTTP/1.1 and how a reverse proxy with HTTP/2 solves it."
 ---
 
 # Troubleshooting

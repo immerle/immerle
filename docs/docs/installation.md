@@ -1,6 +1,8 @@
 ---
 sidebar_position: 2
-title: Installation
+title: "Install Immerle with Docker or from source"
+sidebar_label: "Installation"
+description: "Install the Immerle music server with Docker, Docker Compose or from source, on amd64 or arm64, with SQLite or Postgres."
 ---
 
 # Installation
