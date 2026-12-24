@@ -19,11 +19,11 @@
     --color-foreground: 0 0 0;
     --color-muted: 107 107 107;
     --color-border: 229 229 229;
-    --color-primary: 29 185 84; /* #1DB954 */
-    --color-primary-foreground: 0 0 0;
-    --color-accent: 29 185 84;
-    --color-danger: 215 32 32;
-    --color-success: 29 185 84;
+    --color-primary: 15 107 48; /* #0f6b30: the dark theme's green, readable as text on white */
+    --color-primary-foreground: 255 255 255;
+    --color-accent: 15 107 48;
+    --color-danger: 200 30 30;
+    --color-success: 15 107 48;
   }
 
   .dark:root,

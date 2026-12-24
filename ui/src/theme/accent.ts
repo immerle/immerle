@@ -57,12 +57,41 @@ export function hexToChannels(hex: string): string {
   return rgb(hex).join(' ');
 }
 
-/** Pick black or white text for legibility on the given background color. */
-export function contrastForeground(hex: string): '#000000' | '#ffffff' {
+/** WCAG relative luminance, 0 (black) to 1 (white). */
+function luminance(hex: string): number {
   const [r, g, b] = rgb(hex).map((c) => {
     const s = c / 255;
     return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
   });
-  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  return luminance > 0.45 ? '#000000' : '#ffffff';
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** WCAG contrast ratio between two colors, 1 to 21. */
+export function contrastRatio(a: string, b: string): number {
+  const [dark, light] = [luminance(a), luminance(b)].sort((x, y) => x - y);
+  return (light + 0.05) / (dark + 0.05);
+}
+
+/** Minimum contrast for normal text (WCAG AA). */
+const READABLE = 4.5;
+/** Margin for accent text on its own pale tint (badges, selected options). */
+const READABLE_ON_TINT = 5.4;
+
+/** Pick black or white text for legibility on the given background color. */
+export function contrastForeground(hex: string): '#000000' | '#ffffff' {
+  return contrastRatio(hex, '#ffffff') >= READABLE ? '#ffffff' : '#000000';
+}
+
+/**
+ * The accent as displayed on `background`, the darkest light surface: accents
+ * are picked for a dark interface, so on a light one the same hue is darkened
+ * until it can be read as text.
+ */
+export function readableAccent(hex: string, background: string): string {
+  const channels = rgb(hex);
+  for (let k = 1; k > 0; k -= 0.02) {
+    const shade = `#${channels.map((c) => Math.round(c * k).toString(16).padStart(2, '0')).join('')}`;
+    if (contrastRatio(shade, background) >= READABLE_ON_TINT) return shade;
+  }
+  return '#000000';
 }
