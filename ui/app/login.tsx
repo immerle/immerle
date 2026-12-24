@@ -80,7 +80,6 @@ export default function Login() {
       <Field
         label={t('auth.login.usernameLabel')}
         icon="person-outline"
-        placeholder={t('auth.login.usernamePlaceholder')}
         autoCapitalize="none"
         autoCorrect={false}
         autoComplete="username"
@@ -90,7 +89,6 @@ export default function Login() {
       <Field
         label={t('auth.login.passwordLabel')}
         icon="lock-closed-outline"
-        placeholder="••••••••"
         secureTextEntry={!reveal}
         autoComplete="current-password"
         value={password}

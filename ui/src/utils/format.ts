@@ -1,5 +1,5 @@
 /** Human-friendly formatters shared across the UI. */
-import { t } from '../i18n';
+import { i18n, t } from '../i18n';
 
 /** Seconds → `m:ss` or `h:mm:ss`. */
 export function formatDuration(totalSeconds: number | undefined): string {
@@ -27,6 +27,13 @@ export function formatCount(n: number | undefined): string {
   if (n < 1000) return String(n);
   if (n < 1_000_000) return `${(n / 1000).toFixed(1)}k`;
   return `${(n / 1_000_000).toFixed(1)}M`;
+}
+
+/** ISO date → day and time in the active locale. */
+export function formatDateTime(iso: string): string {
+  const date = new Date(iso);
+  if (!Number.isFinite(date.getTime())) return iso;
+  return date.toLocaleString(i18n.locale, { dateStyle: 'medium', timeStyle: 'short' });
 }
 
 /** ISO date → compact relative time in the active locale. */

@@ -16,7 +16,7 @@ import { Badge, Button, Card, ErrorState, Field, Loading } from '../../src/compo
 import { AdminHeader, AdminScroll, CardTitle } from '../../src/components/AdminUI';
 import { CoverArt } from '../../src/components/CoverArt';
 import { Ionicon } from '../../src/components/Ionicon';
-import { formatBytes, formatCount, formatDuration } from '../../src/utils/format';
+import { formatBytes, formatCount, formatDateTime, formatDuration } from '../../src/utils/format';
 import { useColors } from '../../src/theme/colors';
 import { useT } from '../../src/i18n/store';
 import { confirm } from '../../src/utils/confirm';
@@ -47,7 +47,7 @@ export default function AdminScan() {
           <StatTile icon="server" color="#f59e0b" label={t('admin.scan.space')} value={stats.data ? formatBytes(stats.data.totalSize) : '—'} />
         </View>
         {stats.data?.lastScan ? (
-          <Text className="px-1 text-xs text-muted">{t('admin.scan.lastScan', { date: stats.data.lastScan })}</Text>
+          <Text className="px-1 text-xs text-muted">{t('admin.scan.lastScan', { date: formatDateTime(stats.data.lastScan) })}</Text>
         ) : null}
 
         <Card className="gap-3">
@@ -104,7 +104,7 @@ function ScanConfigCard() {
   useEffect(() => {
     const s = q.data?.settings.scan;
     if (!s) return;
-    setIntervalS(String(s.intervalSeconds ?? 0));
+    setIntervalS(String(Number(((s.intervalSeconds ?? 0) / 60).toFixed(2))));
     setWatch(s.watch ?? false);
   }, [q.data?.settings.scan]);
 
@@ -112,7 +112,7 @@ function ScanConfigCard() {
   const pendingWatch = (q.data.pendingRestart ?? []).includes('scan.watch');
 
   const save = () =>
-    update.mutate({ scan: { intervalSeconds: Number(interval) || 0, watch } });
+    update.mutate({ scan: { intervalSeconds: Math.round((Number(interval.replace(',', '.')) || 0) * 60), watch } });
 
   return (
     <Card className="gap-3">
