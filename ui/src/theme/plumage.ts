@@ -20,4 +20,4 @@ export const areaColor = {
 } as const;
 
 /** Drawn on top of a feather, in both themes. */
-export const INK = '#15181f';
+export const INK = '#0a0a0c';

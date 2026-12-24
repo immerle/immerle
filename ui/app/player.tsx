@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Wire } from '../src/components/Wire';
+import Slider from '@react-native-community/slider';
 import { heading } from '../src/utils/heading';
 import { CoverArt } from '../src/components/CoverArt';
 import { IconButton } from '../src/components/ui';
@@ -13,6 +13,7 @@ import { usePlayer } from '../src/audio/store';
 import { useAuth } from '../src/auth/store';
 import { useLyrics } from '../src/query/lyrics';
 import { formatDuration } from '../src/utils/format';
+import { sliderKeyboardProps } from '../src/utils/sliderKeys';
 import { WIDE_BREAKPOINT } from '../src/theme/layout';
 import { useColors } from '../src/theme/colors';
 import { useT } from '../src/i18n/store';
@@ -119,16 +120,30 @@ export default function Player() {
           </Text>
         </View>
 
-        <View className="pt-20">
-          <Wire
-            position={shownPosition}
-            duration={duration}
-            playing={isPlaying}
-            birdHeight={56}
-            onScrub={setScrubbing}
-            onSeek={(v) => void seekTo(v)}
+        <View className="pt-6">
+          <Slider
+            style={{ opacity: song.remote ? 0.7 : 1 }}
+            {...sliderKeyboardProps({
+              label: t('components.player.seek'),
+              value: shownPosition,
+              max: duration > 0 ? duration : 1,
+              step: 5,
+              valueText: t('components.player.seekValue', { position: formatDuration(shownPosition), duration: formatDuration(duration) }),
+              onChange: (v) => void seekTo(v),
+            })}
+            minimumValue={0}
+            maximumValue={duration > 0 ? duration : 1}
+            value={shownPosition}
+            minimumTrackTintColor={colors.primary}
+            maximumTrackTintColor={colors.border}
+            thumbTintColor={colors.primary}
+            onValueChange={(v) => setScrubbing(v)}
+            onSlidingComplete={(v) => {
+              setScrubbing(null);
+              void seekTo(v);
+            }}
           />
-          <View className="flex-row justify-between pt-3">
+          <View className="flex-row justify-between">
             <Text className="text-xs text-muted">{formatDuration(shownPosition)}</Text>
             <Text className="text-xs text-muted">{formatDuration(duration)}</Text>
           </View>

@@ -128,14 +128,14 @@ export default function Social() {
                 </View>
                 {activeSession ? (
                   <>
-                    <Text {...heading(2)} className="text-2xl font-display text-[#15181f]">
+                    <Text {...heading(2)} className="text-2xl font-display text-[#0a0a0c]">
                       {activeSession.name || t('social.jam.heroTitle')}
                     </Text>
-                    <Text className="max-w-[80%] pt-1 text-sm text-[#15181f]">{t('social.jam.activeHint')}</Text>
+                    <Text className="max-w-[80%] pt-1 text-sm text-[#0a0a0c]">{t('social.jam.activeHint')}</Text>
                     <View className="mt-4 flex-row flex-wrap items-center gap-2">
                       <Pressable
                         onPress={openMyJam}
-                        className="flex-row items-center gap-2 self-start rounded-full bg-[#15181f] px-5 py-2.5 web:hover:opacity-80 active:opacity-80"
+                        className="flex-row items-center gap-2 self-start rounded-full bg-[#0a0a0c] px-5 py-2.5 web:hover:opacity-80 active:opacity-80"
                       >
                         <Ionicon name="radio" size={18} color="#ffffff" />
                         <Text className="font-bold tracking-tight text-white">{t('social.jam.openMine')}</Text>
@@ -144,25 +144,25 @@ export default function Social() {
                   </>
                 ) : (
                   <>
-                    <Text {...heading(2)} className="text-2xl font-display text-[#15181f]">{t('social.jam.heroTitle')}</Text>
-                    <Text className="max-w-[80%] pt-1 text-sm text-[#15181f]">
+                    <Text {...heading(2)} className="text-2xl font-display text-[#0a0a0c]">{t('social.jam.heroTitle')}</Text>
+                    <Text className="max-w-[80%] pt-1 text-sm text-[#0a0a0c]">
                       {t('social.jam.heroSubtitle')}
                     </Text>
                     <View className="mt-4 flex-row flex-wrap items-center gap-2">
                       <Pressable
                         onPress={startJam}
                         disabled={jam.create.isPending}
-                        className={`flex-row items-center gap-2 self-start rounded-full bg-[#15181f] px-5 py-2.5 ${jam.create.isPending ? 'opacity-60' : 'web:hover:opacity-80 active:opacity-80'}`}
+                        className={`flex-row items-center gap-2 self-start rounded-full bg-[#0a0a0c] px-5 py-2.5 ${jam.create.isPending ? 'opacity-60' : 'web:hover:opacity-80 active:opacity-80'}`}
                       >
                         <Ionicon name="add" size={18} color="#ffffff" />
                         <Text className="font-bold tracking-tight text-white">{t('social.jam.start')}</Text>
                       </Pressable>
                       <Pressable
                         onPress={() => setJoinOpen(true)}
-                        className="flex-row items-center gap-2 self-start rounded-full border border-[#15181f] px-5 py-2.5 active:opacity-70"
+                        className="flex-row items-center gap-2 self-start rounded-full border border-[#0a0a0c] px-5 py-2.5 active:opacity-70"
                       >
                         <Ionicon name="enter-outline" size={18} color={INK} />
-                        <Text className="font-bold tracking-tight text-[#15181f]">{t('social.jam.join')}</Text>
+                        <Text className="font-bold tracking-tight text-[#0a0a0c]">{t('social.jam.join')}</Text>
                       </Pressable>
                     </View>
                   </>

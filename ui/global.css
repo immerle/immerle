@@ -8,7 +8,7 @@
   html,
   body,
   #root {
-    background-color: rgb(21 24 31);
+    background-color: rgb(10 10 12);
   }
 
   /* Same values as src/theme/colors.ts. */
@@ -16,7 +16,7 @@
     --color-background: 255 255 255; /* #ffffff */
     --color-surface: 244 246 249; /* #f4f6f9 */
     --color-surface-alt: 232 236 242; /* #e8ecf2 */
-    --color-foreground: 21 24 31; /* #15181f */
+    --color-foreground: 10 10 12; /* #0a0a0c */
     --color-muted: 90 97 112; /* #5a6170 */
     --color-border: 220 225 233; /* #dce1e9 */
     --color-primary: 10 85 181; /* #0a55b5 */
@@ -28,14 +28,14 @@
 
   .dark:root,
   :root.dark {
-    --color-background: 21 24 31; /* #15181f */
-    --color-surface: 29 33 42; /* #1d212a */
-    --color-surface-alt: 43 48 60; /* #2b303c */
+    --color-background: 10 10 12; /* #0a0a0c */
+    --color-surface: 20 20 23; /* #141417 */
+    --color-surface-alt: 35 35 40; /* #232328 */
     --color-foreground: 255 255 255; /* #ffffff */
-    --color-muted: 174 181 194; /* #aeb5c2 */
-    --color-border: 45 50 63; /* #2d323f */
+    --color-muted: 178 178 186; /* #b2b2ba */
+    --color-border: 42 42 48; /* #2a2a30 */
     --color-primary: 252 172 1; /* #fcac01 */
-    --color-primary-foreground: 21 24 31; /* #15181f */
+    --color-primary-foreground: 10 10 12; /* #0a0a0c */
     --color-accent: 252 172 1; /* #fcac01 */
     --color-danger: 229 48 58; /* #e5303a */
     --color-success: 47 199 90; /* #2fc75a */

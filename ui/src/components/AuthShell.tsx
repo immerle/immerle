@@ -1,14 +1,13 @@
 import { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Image } from 'expo-image';
 import { heading } from '../utils/heading';
-import { useColors } from '../theme/colors';
+import { Aurora } from './Aurora';
 
 /**
- * Shared chrome for the auth screens (login / setup): an immersive accent
- * gradient backdrop, the Immerle brand mark, and a floating surface card that
+ * Shared chrome for the auth screens (login / setup): the website's
+ * colored backdrop, the Immerle brand mark, and a floating surface card that
  * holds the form. Centered with a max width so it looks good on desktop too.
  */
 export function AuthShell({
@@ -20,16 +19,9 @@ export function AuthShell({
   children: ReactNode;
   footer?: ReactNode;
 }) {
-  const colors = useColors();
   return (
     <View className="flex-1 bg-background">
-      {/* Accent glow fading into the page background. */}
-      <LinearGradient
-        colors={[colors.primary + '55', colors.primary + '14', 'transparent']}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 0, y: 1 }}
-        style={[StyleSheet.absoluteFill, { bottom: undefined, height: 460 }]}
-      />
+      <Aurora />
       <SafeAreaView className="flex-1">
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1">
           <ScrollView
@@ -39,7 +31,7 @@ export function AuthShell({
             <View style={{ width: '100%', maxWidth: 420, alignSelf: 'center' }} className="gap-7">
               <Brand subtitle={subtitle} />
               <View
-                className="gap-4 rounded-3xl bg-surface p-6"
+                className="gap-4 rounded-3xl border border-foreground/10 bg-background/70 p-6"
                 style={{
                   shadowColor: '#000',
                   shadowOpacity: 0.25,
