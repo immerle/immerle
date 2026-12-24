@@ -934,6 +934,10 @@
       "emptySubtitle": "Tap ♥ to add some."
     },
     "queue": {
+      "clear": "Clear what's next",
+      "moveUp": "Move {{title}} up",
+      "moveDown": "Move {{title}} down",
+      "remove": "Remove {{title}} from the queue",
       "empty": "Queue empty",
       "emptySubtitle": "Play a track to get started.",
       "autoDj": "Auto-DJ",
@@ -1109,6 +1113,8 @@
       "hallOfFame": "Hall of Fame"
     },
     "player": {
+      "seek": "Playback position",
+      "seekValue": "{{position}} of {{duration}}",
       "nothingPlaying": "Nothing playing",
       "play": "Play",
       "pause": "Pause",

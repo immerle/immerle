@@ -18,7 +18,7 @@ import { useOfflineCatalog } from '../../src/offline/catalog';
 import { PlaylistCover } from '../../src/components/PlaylistCover';
 import { TrackList } from '../../src/components/TrackList';
 import { Badge, Button, ErrorState, Field, IconButton, Loading } from '../../src/components/ui';
-import { PlayButton } from '../../src/components/PlayButton';
+import { ContextPlayButton } from '../../src/components/ContextPlayButton';
 import { DownloadButton } from '../../src/components/DownloadButton';
 import { usePlayer } from '../../src/audio/store';
 import { useAutoDj } from '../../src/query/sonic';
@@ -52,6 +52,8 @@ export default function PlaylistDetail() {
   const reorder = useReorderPlaylist();
   const del = useDeletePlaylist();
   const playSongs = usePlayer((s) => s.playSongs);
+  const playShuffled = usePlayer((s) => s.playShuffled);
+  const shuffleOn = usePlayer((s) => s.shuffle);
   const autoDj = useAutoDj();
 
   const client = useAuth((s) => s.client);
@@ -227,13 +229,20 @@ export default function PlaylistDetail() {
                 accessibilityLabel={t('media.playlist.autoDj')}
               />
             ) : null}
-            <PlayButton
-              onPress={() => {
-                if (!songs.length) return;
+            <IconButton
+              name="shuffle"
+              size={24}
+              color={shuffleOn ? colors.primary : colors.muted}
+              disabled={!songs.length}
+              onPress={() => void playShuffled(songs)}
+              accessibilityLabel={t('media.liked.shuffle')}
+            />
+            <ContextPlayButton
+              songs={songs}
+              onStart={() => {
                 if (songs[0].unresolved) void playUnresolved(songs[0], 0);
                 else playSongs(songs, 0, id);
               }}
-              size={56}
               accessibilityLabel={t('media.playlist.play')}
             />
           </View>

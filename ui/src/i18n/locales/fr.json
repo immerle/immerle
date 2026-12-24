@@ -934,6 +934,10 @@
       "emptySubtitle": "Appuyez sur ♥ pour en ajouter."
     },
     "queue": {
+      "clear": "Vider la suite",
+      "moveUp": "Monter {{title}}",
+      "moveDown": "Descendre {{title}}",
+      "remove": "Retirer {{title}} de la file d'attente",
       "empty": "File vide",
       "emptySubtitle": "Lancez un titre pour commencer.",
       "autoDj": "Auto-DJ",
@@ -1109,6 +1113,8 @@
       "hallOfFame": "Hall of Fame"
     },
     "player": {
+      "seek": "Position de lecture",
+      "seekValue": "{{position}} sur {{duration}}",
       "nothingPlaying": "Aucune lecture en cours",
       "play": "Lecture",
       "pause": "Pause",

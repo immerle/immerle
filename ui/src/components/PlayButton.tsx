@@ -1,6 +1,7 @@
 import { Pressable } from 'react-native';
 import { Ionicon } from './Ionicon';
 import { useColors } from '../theme/colors';
+import { useT } from '../i18n/store';
 
 /**
  * Spotify's signature green circular play/pause button. Black glyph on bright
@@ -20,6 +21,7 @@ export function PlayButton({
   accessibilityLabel?: string;
   disabled?: boolean;
 }) {
+  const t = useT();
   const colors = useColors();
   return (
     <Pressable
@@ -27,7 +29,7 @@ export function PlayButton({
       disabled={disabled}
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled }}
-      accessibilityLabel={accessibilityLabel ?? (playing ? 'Pause' : 'Lecture')}
+      accessibilityLabel={accessibilityLabel ?? t(playing ? 'components.player.pause' : 'components.player.play')}
       className={`items-center justify-center rounded-full bg-primary active:scale-95 ${disabled ? 'opacity-40' : ''}`}
       style={{
         width: size,

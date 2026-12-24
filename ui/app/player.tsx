@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Slider from '@react-native-community/slider';
@@ -12,6 +12,8 @@ import { usePlayer } from '../src/audio/store';
 import { useAuth } from '../src/auth/store';
 import { useLyrics } from '../src/query/lyrics';
 import { formatDuration } from '../src/utils/format';
+import { sliderKeyboardProps } from '../src/utils/sliderKeys';
+import { WIDE_BREAKPOINT } from '../src/theme/layout';
 import { useColors } from '../src/theme/colors';
 import { useT } from '../src/i18n/store';
 
@@ -24,6 +26,10 @@ import { useT } from '../src/i18n/store';
 export default function Player() {
   const t = useT();
   const colors = useColors();
+  const { width, height } = useWindowDimensions();
+  // Side by side when there is room: the artwork fills the height it is given.
+  const wide = width >= WIDE_BREAKPOINT && width > height;
+  const coverSize = wide ? Math.round(Math.min(height - 220, width * 0.4, 560)) : 300;
   const song = usePlayer((s) => (s.index >= 0 ? s.songs[s.index] : undefined));
   const status = usePlayer((s) => s.status);
   const position = usePlayer((s) => s.position);
@@ -88,19 +94,20 @@ export default function Player() {
         </View>
       </View>
 
-      <View className="flex-1 justify-center px-6">
+      <View className={wide ? 'w-full max-w-6xl flex-1 flex-row items-center gap-16 self-center px-12' : 'flex-1 justify-center px-6'}>
         {lyricsVisible && lyrics ? (
-          <View className="flex-1">
+          <View className={wide ? 'flex-1 self-stretch' : 'flex-1'}>
             <Lyrics lines={lyrics.lines} synced={lyrics.synced} positionMs={shownPosition * 1000} />
           </View>
         ) : (
           <View className="items-center">
-            <CoverArt coverArt={song.coverArt} url={song.coverUrl} size={300} rounded="rounded-3xl" />
+            <CoverArt coverArt={song.coverArt} url={song.coverUrl} size={coverSize} rounded={wide ? 'rounded-2xl' : 'rounded-3xl'} />
           </View>
         )}
 
-        <View className="pt-8">
-          <Text numberOfLines={1} className="text-2xl font-bold text-foreground">
+        <View className={wide ? 'min-w-0 flex-1' : ''}>
+        <View className={wide ? '' : 'pt-8'}>
+          <Text numberOfLines={wide ? 3 : 1} className={`font-bold text-foreground ${wide ? 'text-4xl tracking-tight' : 'text-2xl'}`}>
             {song.title}
           </Text>
           <Text numberOfLines={1} className="pt-1 text-lg text-muted">
@@ -115,6 +122,14 @@ export default function Player() {
         <View className="pt-6">
           <Slider
             style={{ opacity: song.remote ? 0.7 : 1 }}
+            {...sliderKeyboardProps({
+              label: t('components.player.seek'),
+              value: shownPosition,
+              max: duration > 0 ? duration : 1,
+              step: 5,
+              valueText: t('components.player.seekValue', { position: formatDuration(shownPosition), duration: formatDuration(duration) }),
+              onChange: (v) => void seekTo(v),
+            })}
             minimumValue={0}
             maximumValue={duration > 0 ? duration : 1}
             value={shownPosition}
@@ -154,6 +169,7 @@ export default function Player() {
             onPress={toggleShuffle}
             accessibilityLabel={t('media.player.shuffle')}
           />
+        </View>
         </View>
       </View>
     </SafeAreaView>
