@@ -1,6 +1,7 @@
 import { Text, useWindowDimensions, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { TextLink } from '../../src/components/LinkPressable';
 import { useAlbum } from '../../src/query/library';
 import { useAuth } from '../../src/auth/store';
 import { useOfflineCatalog } from '../../src/offline/catalog';
@@ -108,17 +109,9 @@ export default function AlbumDetail() {
               {album.name}
             </Text>
             <Text className={`pt-3 text-sm text-white/90 ${wide ? '' : 'text-center'}`}>
-              <Text
-                className="font-bold"
-                suppressHighlighting
-                onPress={
-                  album.artistId
-                    ? () => router.push(`/artist/${album.artistId}` as never)
-                    : undefined
-                }
-              >
+              <TextLink className="font-bold" href={album.artistId ? `/artist/${album.artistId}` : undefined}>
                 {album.artist}
-              </Text>
+              </TextLink>
               {album.year ? ` · ${album.year}` : ''} · {t('media.album.trackCount', { count: songs.length })} · {formatDuration(totalDuration)}
             </Text>
           </View>

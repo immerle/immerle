@@ -198,7 +198,7 @@ function WideBar({ song, status, position, duration }: BarProps) {
     <View className="flex-row items-center gap-4 px-4 py-2">
       {/* Left — now playing */}
       <View className="min-w-0 flex-1 flex-row items-center gap-3">
-        <Pressable onPress={() => router.push('/player')} className="active:opacity-80">
+        <Pressable onPress={() => router.push('/player')} className="web:hover:opacity-80 active:opacity-80">
           <CoverArt coverArt={song.coverArt} url={song.coverUrl} size={56} rounded="rounded-md" />
         </Pressable>
         <View className="min-w-0 flex-1">
@@ -454,7 +454,7 @@ function AddToPlaylistButton({ song, disabled }: { song: Song; disabled?: boolea
         disabled={disabled}
         accessibilityState={{ disabled: !!disabled }}
         accessibilityLabel={t('components.player.addToPlaylist')}
-        className={`h-8 w-8 items-center justify-center rounded-full border border-border ${disabled ? 'opacity-40' : 'active:opacity-70'}`}
+        className={`h-8 w-8 items-center justify-center rounded-full border border-border ${disabled ? 'opacity-40' : 'web:hover:opacity-80 active:opacity-70'}`}
       >
         <Ionicon name="add" size={18} color={colors.foreground} />
       </Pressable>
@@ -541,7 +541,7 @@ function PlaylistCheckRow({ playlistId, name, songId }: { playlistId: string; na
   };
 
   return (
-    <Pressable onPress={toggle} disabled={busy} className="flex-row items-center gap-3 px-4 py-2.5 active:bg-surface-alt">
+    <Pressable onPress={toggle} disabled={busy} className="flex-row items-center gap-3 px-4 py-2.5 web:hover:bg-surface-alt active:bg-surface-alt">
       <View
         className={`h-5 w-5 items-center justify-center rounded-md border ${checked ? 'border-primary bg-primary' : 'border-border'}`}
       >
@@ -612,7 +612,7 @@ export function CastButton({ active, disabled }: { active?: boolean; disabled?: 
         disabled={disabled}
         accessibilityState={{ disabled: !!disabled }}
         accessibilityLabel={t('components.player.cast')}
-        className={`h-8 w-8 items-center justify-center rounded-full ${disabled ? 'opacity-40' : 'active:opacity-70'}`}
+        className={`h-8 w-8 items-center justify-center rounded-full ${disabled ? 'opacity-40' : 'web:hover:opacity-80 active:opacity-70'}`}
       >
         <Ionicon name={active ? 'tv' : 'tv-outline'} size={20} color={active ? colors.primary : colors.foreground} />
       </Pressable>
@@ -653,7 +653,7 @@ export function CastButton({ active, disabled }: { active?: boolean; disabled?: 
 function CastRow({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   const colors = useColors();
   return (
-    <Pressable onPress={onPress} className="flex-row items-center gap-3 px-4 py-2.5 active:bg-surface-alt">
+    <Pressable onPress={onPress} className="flex-row items-center gap-3 px-4 py-2.5 web:hover:bg-surface-alt active:bg-surface-alt">
       <Text className="flex-1 text-sm text-foreground" numberOfLines={1}>
         {label}
       </Text>

@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
-import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Stack, router } from 'expo-router';
+import { LinkPressable } from '../../src/components/LinkPressable';
 import { useRadioStations } from '../../src/query/radio';
 import { useAuth } from '../../src/auth/store';
 import { EmptyState, ErrorState, IconButton, Loading } from '../../src/components/ui';
@@ -98,7 +99,7 @@ export default function RadiosHome() {
                 label={t('radio.favorites')}
                 count={likedCount}
                 accent
-                onPress={() => router.push('/radios/favorites' as never)}
+                href="/radios/favorites"
               />
             ) : null}
             {groups.map((g) => (
@@ -107,7 +108,7 @@ export default function RadiosHome() {
                 emoji={FLAG[g.code] ?? '🌍'}
                 label={t(`radio.country.${g.code}`)}
                 count={g.count}
-                onPress={() => router.push(`/radios/${g.code}` as never)}
+                href={`/radios/${g.code}`}
               />
             ))}
           </View>
@@ -118,11 +119,11 @@ export default function RadiosHome() {
   );
 }
 
-function CountryCard({ emoji, label, count, accent, onPress }: { emoji: string; label: string; count: number; accent?: boolean; onPress: () => void }) {
+function CountryCard({ emoji, label, count, accent, href }: { emoji: string; label: string; count: number; accent?: boolean; href: string }) {
   const t = useT();
   const colors = useColors();
   return (
-    <Pressable onPress={onPress} className="min-w-[46%] flex-1 active:opacity-80">
+    <LinkPressable href={href} className="min-w-[46%] flex-1 web:hover:opacity-80 active:opacity-80">
       <View className={`gap-2 rounded-2xl p-4 ${accent ? 'bg-primary/15' : 'bg-surface'}`}>
         <View className="flex-row items-center justify-between">
           <Text style={{ fontSize: 30 }}>{emoji}</Text>
@@ -133,6 +134,6 @@ function CountryCard({ emoji, label, count, accent, onPress }: { emoji: string; 
           <Text className="text-xs text-muted">{t('radio.stationCount', { count })}</Text>
         </View>
       </View>
-    </Pressable>
+    </LinkPressable>
   );
 }

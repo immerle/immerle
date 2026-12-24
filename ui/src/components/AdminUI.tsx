@@ -82,14 +82,14 @@ export function AdminHeader({
             <Pressable
               onPress={openDrawer}
               accessibilityLabel={t('home.admin.title')}
-              className="h-9 w-9 items-center justify-center rounded-full bg-surface-alt active:opacity-70"
+              className="h-9 w-9 items-center justify-center rounded-full bg-surface-alt web:hover:opacity-80 active:opacity-70"
             >
               <Ionicon name="menu" size={20} color={colors.foreground} />
             </Pressable>
             <Pressable
               onPress={() => router.back()}
               accessibilityLabel={t('components.admin.back')}
-              className="h-9 w-9 items-center justify-center rounded-full bg-surface-alt active:opacity-70"
+              className="h-9 w-9 items-center justify-center rounded-full bg-surface-alt web:hover:opacity-80 active:opacity-70"
             >
               <Ionicon name="chevron-back" size={20} color={colors.foreground} />
             </Pressable>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, Switch, Text, View } from 'react-native';
 import { router } from 'expo-router';
+import { LinkPressable } from '../../src/components/LinkPressable';
 import { useAuth } from '../../src/auth/store';
 import { useTheme, ThemePreference } from '../../src/theme/store';
 import { useLocale, LocalePref } from '../../src/i18n/store';
@@ -292,7 +293,7 @@ export default function Settings() {
               <Pressable
                 key={p.id}
                 onPress={() => setQuality(p.id)}
-                className={`flex-row items-center justify-between px-3 py-2.5 ${i > 0 ? 'border-t border-border' : ''} ${active ? 'bg-primary/10' : 'active:bg-surface-alt'}`}
+                className={`flex-row items-center justify-between px-3 py-2.5 ${i > 0 ? 'border-t border-border' : ''} ${active ? 'bg-primary/10' : 'web:hover:bg-surface-alt active:bg-surface-alt'}`}
               >
                 <Text className={`text-base ${active ? 'font-semibold text-primary' : 'text-foreground'}`}>{t(p.labelKey)}</Text>
                 {active ? <Ionicon name="checkmark" size={20} color={colors.primary} /> : null}
@@ -326,19 +327,19 @@ export default function Settings() {
       <Card className="gap-2">
         <CardTitle icon="key" color="#14b8a6" title={t('settings.access')} />
         {client?.isFeatureEnabled('wrapped') ? (
-          <NavRow icon="sparkles-outline" title={t('wrapped.entryTitle')} subtitle={t('wrapped.entrySubtitle')} onPress={() => router.push('/wrapped' as never)} />
+          <NavRow icon="sparkles-outline" title={t('wrapped.entryTitle')} subtitle={t('wrapped.entrySubtitle')} href="/wrapped" />
         ) : null}
         {client?.has('playlistImport') ? (
-          <NavRow icon="cloud-download-outline" title={t('settings.importTitle')} subtitle={t('settings.importSubtitle')} onPress={() => router.push('/import' as never)} />
+          <NavRow icon="cloud-download-outline" title={t('settings.importTitle')} subtitle={t('settings.importSubtitle')} href="/import" />
         ) : null}
         {offlineSupported && client?.isFeatureEnabled('offlineDownloads') ? (
-          <NavRow icon="cloud-offline-outline" title={t('offline.title')} subtitle={t('offline.subtitle')} onPress={() => router.push('/offline' as never)} />
+          <NavRow icon="cloud-offline-outline" title={t('offline.title')} subtitle={t('offline.subtitle')} href="/offline" />
         ) : null}
         {client?.isFeatureEnabled('bandcampImport') ? (
-          <NavRow icon="cart-outline" title={t('bandcamp.entryTitle')} subtitle={t('bandcamp.entrySubtitle')} onPress={() => router.push('/bandcamp' as never)} />
+          <NavRow icon="cart-outline" title={t('bandcamp.entryTitle')} subtitle={t('bandcamp.entrySubtitle')} href="/bandcamp" />
         ) : null}
-        <NavRow icon="phone-portrait-outline" title={t('settings.devicesTitle')} subtitle={t('settings.devicesSubtitle')} onPress={() => router.push('/devices' as never)} />
-        <NavRow icon="key-outline" title={t('settings.apiTitle')} subtitle={t('settings.apiSubtitle')} onPress={() => router.push('/api-tokens' as never)} />
+        <NavRow icon="phone-portrait-outline" title={t('settings.devicesTitle')} subtitle={t('settings.devicesSubtitle')} href="/devices" />
+        <NavRow icon="key-outline" title={t('settings.apiTitle')} subtitle={t('settings.apiSubtitle')} href="/api-tokens" />
       </Card>
 
       <View className="pt-2">
@@ -348,10 +349,10 @@ export default function Settings() {
   );
 }
 
-function NavRow({ icon, title, subtitle, onPress }: { icon: string; title: string; subtitle: string; onPress: () => void }) {
+function NavRow({ icon, title, subtitle, href }: { icon: string; title: string; subtitle: string; href: string }) {
   const colors = useColors();
   return (
-    <Pressable onPress={onPress} className="flex-row items-center gap-3 rounded-xl bg-surface-alt px-3 py-2.5 active:opacity-70">
+    <LinkPressable href={href} className="flex-row items-center gap-3 rounded-xl bg-surface-alt px-3 py-2.5 web:hover:opacity-80 active:opacity-70">
       <View className="h-9 w-9 items-center justify-center rounded-lg bg-primary/15">
         <Ionicon name={icon} size={20} color={colors.primary} />
       </View>
@@ -360,6 +361,6 @@ function NavRow({ icon, title, subtitle, onPress }: { icon: string; title: strin
         <Text className="text-xs text-muted">{subtitle}</Text>
       </View>
       <Ionicon name="chevron-forward" size={18} color={colors.muted} />
-    </Pressable>
+    </LinkPressable>
   );
 }

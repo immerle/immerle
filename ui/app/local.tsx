@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Text, useWindowDimensions, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useLocalSongs, useUploadTracks } from '../src/query/local';
 import { TrackList } from '../src/components/TrackList';
 import { LocalCover } from '../src/components/LocalCover';
 import { UploadDropzone } from '../src/components/UploadDropzone';
 import { LocalTrackEditModal } from '../src/components/LocalTrackEditModal';
-import { PlayButton } from '../src/components/PlayButton';
+import { ContextPlayButton } from '../src/components/ContextPlayButton';
+import { MediaHeader } from '../src/components/MediaHeader';
+import { WIDE_BREAKPOINT } from '../src/theme/layout';
 import { EmptyState, ErrorState, Loading } from '../src/components/ui';
 import { usePlayer } from '../src/audio/store';
 import { Song } from '../src/api/subsonic/types';
@@ -20,6 +22,7 @@ import { useT } from '../src/i18n/store';
 export default function Local() {
   const t = useT();
   const { title, artist } = useLocalSearchParams<{ title?: string; artist?: string }>();
+  const wide = useWindowDimensions().width >= WIDE_BREAKPOINT;
   const q = useLocalSongs();
   const upload = useUploadTracks();
   const playSongs = usePlayer((s) => s.playSongs);
@@ -29,35 +32,29 @@ export default function Local() {
   const totalDuration = songs.reduce((n, s) => n + (s.duration ?? 0), 0);
 
   const Header = (
-    <View className="w-full max-w-2xl items-center gap-3 self-center px-4 pb-2 pt-2">
-      <LocalCover size={200} rounded={16} />
-      <Text className="text-2xl font-bold tracking-tight text-foreground">{t('media.local.title')}</Text>
-      <Text className="text-xs text-muted">
-        {t('media.local.trackCount', { count: songs.length })} · {formatDuration(totalDuration)}
-      </Text>
+    <MediaHeader
+      cover={(size) => <LocalCover size={size} rounded={wide ? 6 : 16} />}
+      tint="#17a589"
+      title={t('media.local.title')}
+      meta={`${t('media.local.trackCount', { count: songs.length })} · ${formatDuration(totalDuration)}`}
+      actions={
+        songs.length > 0 ? (
+          <ContextPlayButton songs={songs} onStart={() => playSongs(songs, 0)} accessibilityLabel={t('media.local.play')} />
+        ) : undefined
+      }
+    >
       {title ? (
-        <Text className="text-center text-sm text-muted">
-          {t('media.local.lookingFor', { name: artist ? `${title} — ${artist}` : title })}
+        <Text className="pb-3 text-sm text-muted">
+          {t('media.local.lookingFor', { name: artist ? `${title} (${artist})` : title })}
         </Text>
       ) : null}
-      <View className="w-full py-2">
-        <UploadDropzone onFiles={(files) => upload.mutate(files)} busy={upload.isPending} />
-      </View>
-      {songs.length > 0 ? (
-        <View className="w-full flex-row items-center justify-end py-1">
-          <PlayButton
-            onPress={() => playSongs(songs, 0)}
-            size={56}
-            accessibilityLabel={t('media.local.play')}
-          />
-        </View>
-      ) : null}
-    </View>
+      <UploadDropzone onFiles={(files) => upload.mutate(files)} busy={upload.isPending} />
+    </MediaHeader>
   );
 
   return (
     <>
-      <Stack.Screen options={{ title: t('media.local.title') }} />
+      <Stack.Screen options={{ title: t('media.local.title'), headerShown: !wide }} />
       <View className="flex-1 bg-background">
         {q.isLoading ? (
           <Loading />

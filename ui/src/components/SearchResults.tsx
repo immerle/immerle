@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
+import { LinkPressable } from './LinkPressable';
+import { anchorOf } from '../utils/menuAnchor';
 import { useDebounced, useSearch } from '../query/search';
 import { useToast } from '../stores/toast';
 import { searchNav, useSearchUI } from '../search/store';
@@ -116,13 +118,13 @@ export function SearchResults({ onClose }: { onClose: () => void }) {
             onPress={clearRecents}
             accessibilityRole="button"
             accessibilityLabel={t('components.search.clearAllRecents')}
-            className="rounded px-2 py-1 active:bg-surface-alt"
+            className="rounded px-2 py-1 web:hover:bg-surface-alt active:bg-surface-alt"
           >
             <Text className="text-sm font-medium text-muted">{t('components.search.clearAll')}</Text>
           </Pressable>
         </View>
         {recents.map((r) => (
-          <View key={r} className="flex-row items-center px-4 active:bg-surface-alt">
+          <View key={r} className="flex-row items-center px-4 web:hover:bg-surface-alt active:bg-surface-alt">
             <Pressable
               onPress={() => setQuery(r)}
               className="flex-1 flex-row items-center gap-3 py-3"
@@ -136,7 +138,7 @@ export function SearchResults({ onClose }: { onClose: () => void }) {
               accessibilityRole="button"
               accessibilityLabel={t('components.search.removeRecent', { query: r })}
               hitSlop={8}
-              className="ml-1 items-center justify-center rounded p-2 active:bg-surface-alt"
+              className="ml-1 items-center justify-center rounded p-2 web:hover:bg-surface-alt active:bg-surface-alt"
             >
               <Ionicon name="close-outline" size={18} color={colors.muted} />
             </Pressable>
@@ -160,7 +162,7 @@ export function SearchResults({ onClose }: { onClose: () => void }) {
         <View key={`${hit.type}:${i}`}>
           {i === search.library.length ? <SourceHeading title={t('components.search.online')} /> : null}
           <View className={activeIndex === i ? 'bg-surface-alt' : ''}>
-            <SearchHitRow hit={hit} onPress={actionFor(hit)} onMore={hit.type === 'song' ? () => openMenu(hit.song) : undefined} />
+            <SearchHitRow hit={hit} onPress={actionFor(hit)} onMore={hit.type === 'song' ? (e) => openMenu(hit.song, { anchor: anchorOf(e) }) : undefined} />
           </View>
         </View>
       ))}
@@ -180,7 +182,7 @@ function SourceHeading({ title }: { title: string }) {
   return <Text className="px-4 pb-1 pt-4 text-sm font-semibold text-muted">{title}</Text>;
 }
 
-function SearchHitRow({ hit, onPress, onMore }: { hit: SearchHit; onPress: () => void; onMore?: () => void }) {
+function SearchHitRow({ hit, onPress, onMore }: { hit: SearchHit; onPress: () => void; onMore?: (e?: unknown) => void }) {
   const t = useT();
   const client = useAuth((s) => s.client);
   const typeLabel = t(TYPE_LABEL_KEY[hit.type]);
@@ -189,7 +191,7 @@ function SearchHitRow({ hit, onPress, onMore }: { hit: SearchHit; onPress: () =>
       return <TrackRow song={hit.song} typeLabel={typeLabel} onPress={onPress} onMore={onMore} />;
     case 'artist':
       return (
-        <Pressable onPress={onPress} className="flex-row items-center gap-3 px-4 py-2 active:bg-surface-alt">
+        <LinkPressable href={`/artist/${hit.artist.id}`} onPress={onPress} className="flex-row items-center gap-3 px-4 py-2 web:hover:bg-surface-alt active:bg-surface-alt">
           <CoverArt coverArt={hit.artist.coverArt} url={hit.artist.artistImageUrl} size={44} rounded="rounded-full" fallbackIcon="person" />
           <View className="flex-1">
             <Text numberOfLines={1} className="text-base font-medium text-foreground">
@@ -199,11 +201,11 @@ function SearchHitRow({ hit, onPress, onMore }: { hit: SearchHit; onPress: () =>
               {typeLabel}
             </Text>
           </View>
-        </Pressable>
+        </LinkPressable>
       );
     case 'album':
       return (
-        <Pressable onPress={onPress} className="flex-row items-center gap-3 px-4 py-2 active:bg-surface-alt">
+        <LinkPressable href={`/album/${hit.album.id}`} onPress={onPress} className="flex-row items-center gap-3 px-4 py-2 web:hover:bg-surface-alt active:bg-surface-alt">
           <CoverArt coverArt={hit.album.coverArt} size={44} />
           <View className="flex-1">
             <Text numberOfLines={1} className="text-base font-medium text-foreground">
@@ -213,11 +215,11 @@ function SearchHitRow({ hit, onPress, onMore }: { hit: SearchHit; onPress: () =>
               {hit.album.artist ? `${typeLabel} · ${hit.album.artist}` : typeLabel}
             </Text>
           </View>
-        </Pressable>
+        </LinkPressable>
       );
     case 'playlist':
       return (
-        <Pressable onPress={onPress} className="flex-row items-center gap-3 px-4 py-2 active:bg-surface-alt">
+        <LinkPressable href={`/playlist/${hit.playlist.id}`} onPress={onPress} className="flex-row items-center gap-3 px-4 py-2 web:hover:bg-surface-alt active:bg-surface-alt">
           <PlaylistCover coverArt={hit.playlist.coverArt} covers={hit.playlist.coverArts ?? []} size={44} fallbackIcon="list" />
           <View className="flex-1">
             <Text numberOfLines={1} className="text-base font-medium text-foreground">
@@ -227,11 +229,11 @@ function SearchHitRow({ hit, onPress, onMore }: { hit: SearchHit; onPress: () =>
               {typeLabel}
             </Text>
           </View>
-        </Pressable>
+        </LinkPressable>
       );
     case 'spotifyPlaylist':
       return (
-        <Pressable onPress={onPress} className="flex-row items-center gap-3 px-4 py-2 active:bg-surface-alt">
+        <Pressable onPress={onPress} className="flex-row items-center gap-3 px-4 py-2 web:hover:bg-surface-alt active:bg-surface-alt">
           <CoverArt coverArt={hit.spotify.coverArt} size={44} fallbackIcon="logo-spotify" />
           <View className="flex-1">
             <Text numberOfLines={1} className="text-base font-medium text-foreground">
@@ -245,7 +247,7 @@ function SearchHitRow({ hit, onPress, onMore }: { hit: SearchHit; onPress: () =>
       );
     case 'radio':
       return (
-        <Pressable onPress={onPress} className="flex-row items-center gap-3 px-4 py-2 active:bg-surface-alt">
+        <Pressable onPress={onPress} className="flex-row items-center gap-3 px-4 py-2 web:hover:bg-surface-alt active:bg-surface-alt">
           <StationCover uri={hit.radio.hasCover && client ? client.radioCoverUrl(hit.radio.id) : undefined} size={44} rounded={44 / 2} />
           <View className="flex-1">
             <Text numberOfLines={1} className="text-base font-medium text-foreground">

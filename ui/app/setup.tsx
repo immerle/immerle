@@ -166,7 +166,7 @@ export default function Setup() {
       subtitle={subtitle}
       footer={
         phase === 'url' ? (
-          <Pressable onPress={goLogin} className="active:opacity-60">
+          <Pressable onPress={goLogin} className="web:hover:opacity-80 active:opacity-60">
             <Text className="text-sm font-medium text-primary">{t('auth.setup.haveAccount')}</Text>
           </Pressable>
         ) : null
@@ -293,7 +293,7 @@ export default function Setup() {
 
               <Button title={t('auth.setup.createAdmin')} icon="shield-checkmark" onPress={submit} />
               {selfUrl ? null : (
-                <Pressable onPress={() => setPhase('url')} className="items-center py-1 active:opacity-60">
+                <Pressable onPress={() => setPhase('url')} className="items-center py-1 web:hover:opacity-80 active:opacity-60">
                   <Text className="text-sm text-muted">{t('auth.setup.changeServerAddress')}</Text>
                 </Pressable>
               )}

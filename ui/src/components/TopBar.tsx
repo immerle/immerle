@@ -106,7 +106,7 @@ export function TopBar({ wide }: { wide: boolean }) {
           onPress={() => setMenu(true)}
           accessibilityRole="button"
           accessibilityLabel={t('components.topbar.accountMenu')}
-          className="h-9 w-9 items-center justify-center rounded-full bg-primary active:opacity-80"
+          className="h-9 w-9 items-center justify-center rounded-full bg-primary web:hover:opacity-80 active:opacity-80"
         >
           <Text className="text-sm font-bold text-primary-foreground">{initial}</Text>
         </Pressable>
@@ -161,7 +161,7 @@ function CircleButton({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      className="h-9 w-9 items-center justify-center rounded-full bg-surface-alt active:opacity-70"
+      className="h-9 w-9 items-center justify-center rounded-full bg-surface-alt web:hover:opacity-80 active:opacity-70"
     >
       <Ionicon name={icon} size={20} color={active ? colors.foreground : colors.muted} />
     </Pressable>
@@ -181,7 +181,7 @@ function MenuItem({
 }) {
   const colors = useColors();
   return (
-    <Pressable onPress={onPress} className="flex-row items-center gap-3 px-4 py-3 active:bg-surface-alt">
+    <Pressable onPress={onPress} className="flex-row items-center gap-3 px-4 py-3 web:hover:bg-surface-alt active:bg-surface-alt">
       <Ionicon name={icon} size={18} color={tone === 'danger' ? colors.danger : colors.foreground} />
       <Text className={`text-sm ${tone === 'danger' ? 'text-danger' : 'text-foreground'}`}>{label}</Text>
     </Pressable>

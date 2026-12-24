@@ -345,7 +345,7 @@ function TrackRow({
 
   return (
     <View className={first ? '' : 'border-t border-border'}>
-      <Pressable onPress={onToggle} className="flex-row items-center gap-3 px-3 py-2.5 active:bg-surface-alt">
+      <Pressable onPress={onToggle} className="flex-row items-center gap-3 px-3 py-2.5 web:hover:bg-surface-alt active:bg-surface-alt">
         <CoverArt coverArt={track.coverArt} size={44} />
         <View className="flex-1">
           <Text className="text-base font-semibold text-foreground" numberOfLines={1}>

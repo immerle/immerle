@@ -1,9 +1,10 @@
 import { memo } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, Text, View } from 'react-native';
 import { Song } from '../api/subsonic/types';
 import { CommentQuote } from './CommentQuote';
 import { CoverArt } from './CoverArt';
 import { Ionicon } from './Ionicon';
+import { TextLink } from './LinkPressable';
 import { IconButton } from './ui';
 import { useDownloads } from '../offline/store';
 import { formatDuration } from '../utils/format';
@@ -12,6 +13,17 @@ import { useT } from '../i18n/store';
 
 // Medal color per rank (1/2/3); ranks below 3 fall back to the muted theme color.
 const RANK_COLOR: Record<number, string> = { 1: '#f2c94c', 2: '#c0c0c0', 3: '#cd7f32' };
+
+/** Right click opens the row's menu instead of the browser's. */
+function contextMenu(onMore?: (event?: unknown) => void): object | null {
+  if (Platform.OS !== 'web' || !onMore) return null;
+  return {
+    onContextMenu: (e: Event) => {
+      e.preventDefault();
+      onMore(e);
+    },
+  };
+}
 
 interface TrackRowProps {
   song: Song;
@@ -26,7 +38,10 @@ interface TrackRowProps {
   /** Prefixed to the artist subtitle (e.g. "Song" in a mixed-type search result list). */
   typeLabel?: string;
   onPress: () => void;
-  onMore?: () => void;
+  /** Receives the event, to place the menu (see anchorOf). */
+  onMore?: (event?: unknown) => void;
+  /** Desktop lists: an album column, and names that link to their page. */
+  columns?: boolean;
 }
 
 /**
@@ -42,6 +57,7 @@ export const TrackRow = memo(function TrackRow({
   typeLabel,
   onPress,
   onMore,
+  columns,
 }: TrackRowProps) {
   const colors = useColors();
   const t = useT();
@@ -49,8 +65,9 @@ export const TrackRow = memo(function TrackRow({
   return (
     <Pressable
       onPress={onPress}
-      onLongPress={onMore}
-      className="flex-row items-center gap-3 px-4 py-2 active:bg-surface-alt"
+      onLongPress={onMore ? () => onMore() : undefined}
+      {...contextMenu(onMore)}
+      className="flex-row items-center gap-3 px-4 py-2 web:hover:bg-surface-alt active:bg-surface-alt"
     >
       {rank ? (
         <View className="w-6 items-center">
@@ -77,10 +94,19 @@ export const TrackRow = memo(function TrackRow({
         </Text>
         <Text numberOfLines={1} className="text-sm text-muted">
           {typeLabel ? `${typeLabel} · ` : ''}
-          {song.artist || t('components.trackRow.unknownArtist')}
+          <TextLink href={columns && song.artistId ? `/artist/${song.artistId}` : undefined}>
+            {song.artist || t('components.trackRow.unknownArtist')}
+          </TextLink>
         </Text>
         {song.comment ? <CommentQuote comment={song.comment} className="text-xs italic text-muted" /> : null}
       </View>
+      {columns ? (
+        <View className="flex-1 items-start">
+          <TextLink numberOfLines={1} className="text-sm text-muted" href={song.albumId ? `/album/${song.albumId}` : undefined}>
+            {song.album ?? ''}
+          </TextLink>
+        </View>
+      ) : null}
       {song.unresolved ? (
         <Ionicon name="help-circle-outline" size={15} color={colors.muted} />
       ) : downloaded ? (

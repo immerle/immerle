@@ -85,7 +85,7 @@ export default function CountryRadios() {
                 <Pressable
                   key={s.id}
                   onPress={() => playRadio({ id: s.id, name: s.name, streamUrl: s.streamUrl, hasCover: s.hasCover })}
-                  className="flex-row items-center gap-3 rounded-xl bg-surface px-3 py-2 active:opacity-70"
+                  className="flex-row items-center gap-3 rounded-xl bg-surface px-3 py-2 web:hover:opacity-80 active:opacity-70"
                 >
                   <StationCover uri={s.hasCover && client ? client.radioCoverUrl(s.id) : undefined} size={48} rounded={8} />
                   <Text numberOfLines={1} className="flex-1 text-base font-semibold text-foreground">{s.name}</Text>

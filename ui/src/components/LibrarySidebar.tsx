@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { router, usePathname } from 'expo-router';
+import { LinkPressable } from './LinkPressable';
 import { usePlaylists, useCreatePlaylist } from '../query/playlists';
 import { useAuth } from '../auth/store';
 import { PlaylistCover } from './PlaylistCover';
@@ -80,7 +81,7 @@ export function LibrarySidebar() {
           <IconButton name="library" size={24} color={colors.foreground} onPress={toggle} accessibilityLabel={t('components.sidebar.expandLibrary')} />
         ) : (
           <>
-            <Pressable onPress={toggle} className="flex-row items-center gap-2 active:opacity-70" accessibilityLabel={t('components.sidebar.collapseLibrary')}>
+            <Pressable onPress={toggle} className="flex-row items-center gap-2 web:hover:opacity-80 active:opacity-70" accessibilityLabel={t('components.sidebar.collapseLibrary')}>
               <IconButton name="library" size={22} color={colors.muted} onPress={toggle} />
               <Text className="text-base font-bold text-foreground">{t('components.sidebar.library')}</Text>
             </Pressable>
@@ -150,7 +151,7 @@ export function LibrarySidebar() {
                   setSort(s.key);
                   setSortMenu(false);
                 }}
-                className="flex-row items-center justify-between px-3 py-2 active:bg-surface-alt"
+                className="flex-row items-center justify-between px-3 py-2 web:hover:bg-surface-alt active:bg-surface-alt"
               >
                 <Text className={`text-sm ${sort === s.key ? 'text-primary' : 'text-foreground'}`}>{t(s.labelKey)}</Text>
                 {sort === s.key ? <Ionicon name="checkmark" size={16} color={colors.primary} /> : null}
@@ -169,7 +170,7 @@ export function LibrarySidebar() {
             cover={<LikedCover size={48} rounded={6} />}
             title={t('components.sidebar.likedSongs')}
             subtitle={t('components.sidebar.playlist')}
-            onPress={() => router.push('/liked' as never)}
+            href="/liked"
           />
         ) : null}
         {filtered.map((p: Playlist) => (
@@ -180,7 +181,7 @@ export function LibrarySidebar() {
             cover={<PlaylistCover coverArt={p.coverArt} covers={p.coverArts ?? []} size={48} rounded="rounded-md" fallbackIcon="musical-notes" />}
             title={autoPlaylistName(t, p.autoPlaylistKind, p.name)}
             subtitle={t('components.sidebar.playlist')}
-            onPress={() => router.push(`/playlist/${p.id}` as never)}
+            href={`/playlist/${p.id}`}
           />
         ))}
         {localMatches ? (
@@ -190,7 +191,7 @@ export function LibrarySidebar() {
             cover={<LocalCover size={48} rounded={6} />}
             title={t('components.sidebar.localSongs')}
             subtitle={t('components.sidebar.playlist')}
-            onPress={() => router.push('/local' as never)}
+            href="/local"
           />
         ) : null}
         {!collapsed && filtered.length === 0 && !likedMatches && !localMatches ? (
@@ -209,20 +210,20 @@ function Row({
   cover,
   title,
   subtitle,
-  onPress,
+  href,
 }: {
   active: boolean;
   collapsed: boolean;
   cover: React.ReactNode;
   title: string;
   subtitle: string;
-  onPress: () => void;
+  href: string;
 }) {
   return (
-    <Pressable
-      onPress={onPress}
+    <LinkPressable
+      href={href}
       accessibilityLabel={title}
-      className={`flex-row items-center gap-3 rounded-md px-3 py-1.5 ${active ? 'bg-surface-alt' : ''} active:bg-surface-alt ${
+      className={`flex-row items-center gap-3 rounded-md px-3 py-1.5 ${active ? 'bg-surface-alt' : ''} web:hover:bg-surface-alt active:bg-surface-alt ${
         collapsed ? 'justify-center px-0' : ''
       }`}
     >
@@ -237,7 +238,7 @@ function Row({
           </Text>
         </View>
       ) : null}
-    </Pressable>
+    </LinkPressable>
   );
 }
 

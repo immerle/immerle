@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
+import { LinkPressable } from '../../src/components/LinkPressable';
 import { useProfile, useMyJam, useJamMutations, useJamInviteMutations } from '../../src/query/social';
 import { Badge, Button, Card, EmptyState, ErrorState, Loading, SectionHeader } from '../../src/components/ui';
 import { CoverArt } from '../../src/components/CoverArt';
@@ -159,7 +160,7 @@ export default function Profile() {
             <SectionHeader title={t('social.profile.recentPlays')} />
             <ScrollRow showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: 16 }}>
               {recentPlays.map((s, i) => (
-                <Pressable key={`${s.id}-${i}`} onPress={() => playSongs(recentPlays, i)} className="w-28 active:opacity-70">
+                <Pressable key={`${s.id}-${i}`} onPress={() => playSongs(recentPlays, i)} className="w-28 web:hover:opacity-80 active:opacity-70">
                   <CoverArt coverArt={s.coverArt} size={112} rounded="rounded-lg" />
                   <Text numberOfLines={1} className="pt-1.5 text-sm font-medium text-foreground">
                     {s.title}
@@ -182,9 +183,9 @@ export default function Profile() {
             <SectionHeader
               title={t('social.profile.hallOfFame')}
               action={
-                <Pressable onPress={() => router.push((p.isSelf ? '/halloffame' : `/halloffame/${handle}`) as never)}>
+                <LinkPressable href={p.isSelf ? '/halloffame' : `/halloffame/${handle}`}>
                   <Text className="text-sm font-medium text-primary">{t('social.profile.seeAll', { count: p.hallOfFame.total })}</Text>
-                </Pressable>
+                </LinkPressable>
               }
             />
             <Card className="mx-4 p-0">
@@ -241,7 +242,7 @@ function ActivityItem({ event, first }: { event: ActivityEventView; first: boole
     <Pressable
       onPress={goAlbum}
       disabled={!item?.albumId}
-      className={`flex-row items-center gap-3 px-4 py-2 ${first ? '' : 'border-t border-border'} ${item?.albumId ? 'active:bg-surface-alt' : ''}`}
+      className={`flex-row items-center gap-3 px-4 py-2 ${first ? '' : 'border-t border-border'} ${item?.albumId ? 'web:hover:bg-surface-alt active:bg-surface-alt' : ''}`}
     >
       <View>
         {item?.coverArt ? (
@@ -275,7 +276,7 @@ function PlaylistRow({ playlist, onPress }: { playlist: ProfilePlaylistView; onP
   const t = useT();
   const songCount = playlist.songCount ?? 0;
   return (
-    <Pressable onPress={onPress} className="active:opacity-70">
+    <Pressable onPress={onPress} className="web:hover:opacity-80 active:opacity-70">
       <Card className="flex-row items-center gap-3">
         <PlaylistCover coverArt={playlist.coverArt} covers={playlist.coverArts ?? []} size={44} rounded="rounded-lg" fallbackIcon="musical-notes" />
         <View className="flex-1">

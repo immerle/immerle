@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, useWindowDimensions, View } from 'react-native';
-import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
+import { Redirect, Stack, useLocalSearchParams } from 'expo-router';
 import { FlashList } from '@shopify/flash-list';
+import { LinkPressable } from '../../src/components/LinkPressable';
 import { useAllAlbums, useArtists, useGenres } from '../../src/query/library';
 import { Album, Artist, Genre } from '../../src/api/subsonic/types';
 import { AlbumCard } from '../../src/components/AlbumCard';
@@ -64,7 +65,7 @@ function Albums() {
       {/* Plain text, not chips: chips switch sections. */}
       <View className="flex-row flex-wrap gap-5 px-4 pb-4 pt-1">
         {ALBUM_SORTS.map((s) => (
-          <Pressable key={s} onPress={() => setSort(s)} hitSlop={8} accessibilityRole="button" aria-pressed={s === sort} className="active:opacity-60">
+          <Pressable key={s} onPress={() => setSort(s)} hitSlop={8} accessibilityRole="button" aria-pressed={s === sort} className="web:hover:opacity-80 active:opacity-60">
             <Text className={`text-sm ${s === sort ? 'font-semibold text-foreground' : 'text-muted'}`}>{t(`library.sort.${s}`)}</Text>
           </Pressable>
         ))}
@@ -121,15 +122,15 @@ function Artists() {
           keyExtractor={(a) => a.id}
           estimatedItemSize={grid.itemWidth + 60}
           renderItem={({ item }) => (
-            <Pressable
-              onPress={() => router.push(`/artist/${item.id}` as never)}
+            <LinkPressable
+              href={`/artist/${item.id}`}
               style={{ paddingLeft: GAP, width: grid.itemWidth + GAP }}
-              className="mb-5 active:opacity-70"
+              className="mb-5 web:hover:opacity-80 active:opacity-70"
             >
               <CoverArt coverArt={item.coverArt} size={grid.itemWidth} rounded="rounded-full" fallbackIcon="person" />
               <Text numberOfLines={1} className="mt-2 text-center text-sm font-semibold text-foreground">{item.name}</Text>
               <Text numberOfLines={1} className="text-center text-xs text-muted">{t('media.artist.albumCount', { count: item.albumCount ?? 0 })}</Text>
-            </Pressable>
+            </LinkPressable>
           )}
           ListEmptyComponent={
             needle ? <EmptyState icon="search" title={t('components.search.noResults')} /> : <EmptyState icon="people-outline" title={t('library.empty')} subtitle={t('library.emptySubtitle')} />
@@ -159,16 +160,16 @@ function Genres() {
           estimatedItemSize={88}
           renderItem={({ item }) => (
             <View style={{ paddingLeft: GAP, paddingBottom: GAP }}>
-              <Pressable
-                onPress={() => router.push(`/genre/${encodeURIComponent(item.value)}` as never)}
+              <LinkPressable
+                href={`/genre/${encodeURIComponent(item.value)}`}
                 style={{ width: grid.itemWidth }}
-                className="rounded-xl bg-surface px-4 py-4 active:opacity-70"
+                className="rounded-xl bg-surface px-4 py-4 web:hover:opacity-80 active:opacity-70"
               >
                 <Text numberOfLines={1} className="text-base font-bold text-foreground">{item.value}</Text>
                 <Text numberOfLines={1} className="pt-1 text-xs text-muted">
                   {t('media.album.trackCount', { count: item.songCount })}
                 </Text>
-              </Pressable>
+              </LinkPressable>
             </View>
           )}
           ListEmptyComponent={<EmptyState icon="pricetags-outline" title={t('library.empty')} subtitle={t('library.noGenres')} />}

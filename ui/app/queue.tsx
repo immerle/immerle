@@ -51,7 +51,7 @@ export default function Queue() {
           const active = i === index;
           return (
             <View className={`flex-row items-center gap-2 px-3 py-2 ${active ? 'bg-primary/10' : ''}`}>
-              <Pressable onPress={() => skipTo(i)} className="flex-1 flex-row items-center gap-3 active:opacity-70">
+              <Pressable onPress={() => skipTo(i)} className="flex-1 flex-row items-center gap-3 web:hover:opacity-80 active:opacity-70">
                 <CoverArt coverArt={item.coverArt} size={44} rounded="rounded-md" />
                 <View className="flex-1">
                   <Text numberOfLines={1} className={`text-base ${active ? 'font-semibold text-primary' : 'text-foreground'}`}>

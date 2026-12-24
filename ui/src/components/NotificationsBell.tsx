@@ -47,7 +47,7 @@ export function NotificationsBell() {
       <Pressable
         onPress={() => setOpen(true)}
         accessibilityLabel={t('notifications.title')}
-        className="h-9 w-9 items-center justify-center rounded-full bg-surface-alt active:opacity-70"
+        className="h-9 w-9 items-center justify-center rounded-full bg-surface-alt web:hover:opacity-80 active:opacity-70"
       >
         <View>
           <Ionicon name="notifications-outline" size={18} color={colors.foreground} />
@@ -74,7 +74,7 @@ export function NotificationsBell() {
                   <View className="flex-row gap-2">
                     <Pressable
                       onPress={() => acceptInvite(inv.sessionId)}
-                      className="flex-1 items-center rounded-full bg-primary py-2 active:opacity-80"
+                      className="flex-1 items-center rounded-full bg-primary py-2 web:hover:opacity-80 active:opacity-80"
                     >
                       <Text className="text-sm font-semibold text-primary-foreground">{t('social.jam.join')}</Text>
                     </Pressable>
