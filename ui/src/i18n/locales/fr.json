@@ -1168,6 +1168,10 @@
       "removeDownload": "Retirer le téléchargement"
     },
     "search": {
+      "failed": "La recherche est indisponible. Vérifiez la connexion à votre serveur.",
+      "searchingOnline": "Recherche dans les catalogues en ligne…",
+      "online": "Dans les catalogues en ligne",
+      "onlineFailed": "Les catalogues en ligne n'ont pas répondu. Seule votre bibliothèque est affichée.",
       "searchTitle": "Rechercher",
       "searchSubtitle": "Artistes, albums, titres…",
       "recentSearches": "Recherches récentes",

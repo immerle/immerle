@@ -537,12 +537,13 @@ func searchCounts(r *http.Request) (artistCount, albumCount, songCount, playlist
 // remote-provider results), ranked together by relevance to the query.
 //
 // @Summary      Search the catalog
-// @Description  Searches artists, albums, songs, public playlists and radio stations (merging remote-provider results when enabled, plus public Spotify playlists when the built-in spotify-playlist provider is enabled), returned as one list ranked by relevance to the query. `type` scopes the search server-side to just that result type.
+// @Description  Searches artists, albums, songs, public playlists and radio stations (merging remote-provider results when enabled, plus public Spotify playlists when the built-in spotify-playlist provider is enabled), returned as one list ranked by relevance to the query. `type` scopes the search server-side to just that result type. `source=local` leaves the remote providers and Spotify out, so clients can show the library right away while the full search runs.
 // @Tags         catalog
 // @Security     BearerAuth
 // @Produce      json
 // @Param        q            query  string  true   "Search query"
 // @Param        type         query  string  false  "Scope to one result type: artist, album, song, playlist or radio (default: all)"
+// @Param        source       query  string  false  "Set to local to search only this server (default: all sources)"
 // @Param        artistCount  query  int     false  "Max artists"  default(20)
 // @Param        albumCount   query  int     false  "Max albums"   default(20)
 // @Param        songCount    query  int     false  "Max songs"    default(20)
@@ -553,8 +554,14 @@ func (h *Handler) handleSearch(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query().Get("q")
 	searchType := r.URL.Query().Get("type")
 	artistCount, albumCount, songCount, playlistCount := searchCounts(r)
-	spotifyHits := h.searchSpotify(r, q, searchType)
-	res, err := h.Services.Library.Search(r.Context(), userFrom(r.Context()).ID, q, artistCount, albumCount, songCount, playlistCount)
+	search := h.Services.Library.Search
+	spotifyHits := func() []spotifyweb.PlaylistSummary { return nil }
+	if r.URL.Query().Get("source") == "local" {
+		search = h.Services.Library.SearchLocal
+	} else {
+		spotifyHits = h.searchSpotify(r, q, searchType)
+	}
+	res, err := search(r.Context(), userFrom(r.Context()).ID, q, artistCount, albumCount, songCount, playlistCount)
 	if err != nil {
 		writeServiceError(w, err)
 		return
