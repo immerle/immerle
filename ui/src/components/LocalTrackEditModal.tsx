@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, Modal, Platform, Pressable, Text, View } from 'react-native';
+import { Modal, Platform, Pressable, Text, View } from 'react-native';
 import { Song } from '../api/subsonic/types';
 import { CoverArt } from './CoverArt';
 import { Ionicon } from './Ionicon';
@@ -7,18 +7,7 @@ import { Field } from './ui';
 import { useDeleteTrack, useRenameTrack, useSetTrackCover } from '../query/local';
 import { useColors } from '../theme/colors';
 import { useT } from '../i18n/store';
-
-/** Cross-platform yes/no confirm (window.confirm on web, Alert on native). */
-function confirm(message: string, onYes: () => void) {
-  if (Platform.OS === 'web') {
-    if (window.confirm(message)) onYes();
-    return;
-  }
-  Alert.alert(message, undefined, [
-    { text: 'Annuler', style: 'cancel' },
-    { text: 'OK', style: 'destructive', onPress: onYes },
-  ]);
-}
+import { confirm } from '../utils/confirm';
 
 /** Pick a single image File via a transient input (web only). */
 function pickImage(): Promise<File | null> {
@@ -67,9 +56,13 @@ export function LocalTrackEditModal({ song, onClose }: { song: Song | null; onCl
     );
   };
 
-  const remove = () => {
-    confirm(t('media.local.deleteConfirm'), () => del.mutate(song.id, { onSuccess: onClose }));
-  };
+  const remove = () =>
+    confirm({
+      title: t('media.local.deleteConfirm'),
+      message: song.title,
+      confirmLabel: t('admin.tracks.delete'),
+      onConfirm: () => del.mutate(song.id, { onSuccess: onClose }),
+    });
 
   return (
     <Modal transparent animationType="slide" visible onRequestClose={onClose}>

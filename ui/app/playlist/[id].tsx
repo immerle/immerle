@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, Modal, Platform, Pressable, Switch, Text, View } from 'react-native';
+import { Modal, Platform, Pressable, Switch, Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import DraggableFlatList, { RenderItemParams, ScaleDecorator } from 'react-native-draggable-flatlist';
@@ -28,6 +28,7 @@ import { Song } from '../../src/api/subsonic/types';
 import { formatDuration } from '../../src/utils/format';
 import { useColors } from '../../src/theme/colors';
 import { useT } from '../../src/i18n/store';
+import { confirm } from '../../src/utils/confirm';
 import { autoPlaylistName, autoPlaylistSource } from '../../src/i18n/autoPlaylists';
 import { useToast } from '../../src/stores/toast';
 import { useWebTitle } from '../../src/utils/documentTitle';
@@ -134,15 +135,17 @@ export default function PlaylistDetail() {
     );
   };
 
-  const confirmUnsubscribe = () => {
-    const doIt = () => unsubscribe.mutate(id, { onSuccess: () => router.back() });
-    if (Platform.OS === 'web') doIt();
-    else
-      Alert.alert(t('media.playlist.unsubscribeTitle'), t('media.playlist.unsubscribeMessage', { name: displayName }), [
-        { text: t('media.playlist.cancel'), style: 'cancel' },
-        { text: t('media.playlist.unsubscribeConfirm'), style: 'destructive', onPress: doIt },
-      ]);
-  };
+  // Opened from a direct link there is nothing to go back to: land on Home
+  // rather than staying on a playlist that is gone.
+  const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
+
+  const confirmUnsubscribe = () =>
+    confirm({
+      title: t('media.playlist.unsubscribeTitle'),
+      message: t('media.playlist.unsubscribeMessage', { name: displayName }),
+      confirmLabel: t('media.playlist.unsubscribeConfirm'),
+      onConfirm: () => unsubscribe.mutate(id, { onSuccess: leave }),
+    });
 
   const removeSong = (key: string) => {
     setOrdered((prev) => prev.filter((s) => s._key !== key));
@@ -161,17 +164,13 @@ export default function PlaylistDetail() {
     setEditing(false);
   };
 
-  const confirmDelete = () => {
-    const doDelete = () => del.mutate(id, { onSuccess: () => router.back() });
-    if (Platform.OS === 'web') {
-      doDelete();
-    } else {
-      Alert.alert(t('media.playlist.deleteTitle'), t('media.playlist.deleteMessage', { name: displayName }), [
-        { text: t('media.playlist.cancel'), style: 'cancel' },
-        { text: t('media.playlist.deleteConfirm'), style: 'destructive', onPress: doDelete },
-      ]);
-    }
-  };
+  const confirmDelete = () =>
+    confirm({
+      title: t('media.playlist.deleteTitle'),
+      message: t('media.playlist.deleteMessage', { name: displayName }),
+      confirmLabel: t('media.playlist.deleteConfirm'),
+      onConfirm: () => del.mutate(id, { onSuccess: leave }),
+    });
 
   const Header = (
     <View className="w-full max-w-2xl items-center gap-3 self-center px-4 pb-4 pt-2">

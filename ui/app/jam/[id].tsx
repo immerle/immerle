@@ -67,15 +67,15 @@ export default function Jam() {
   };
 
   const onEnd = () =>
-    confirm(
-      t('social.jamScreen.endJamConfirm'),
-      async () => {
+    confirm({
+      title: t('social.jamScreen.endJamConfirm'),
+      confirmLabel: t('social.jamScreen.endJam'),
+      onConfirm: async () => {
         await end();
         void qc.invalidateQueries({ queryKey: ['jam', 'mine'] });
         router.back();
       },
-      { cancel: t('social.common.cancel'), ok: t('social.jamScreen.endJam') },
-    );
+    });
 
   return (
     <>

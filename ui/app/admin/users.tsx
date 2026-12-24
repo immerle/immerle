@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Platform, Pressable, Switch, Text, View } from 'react-native';
+import { Pressable, Switch, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { useUsers, useUserMutations } from '../../src/query/admin';
 import { SubsonicUser } from '../../src/api/subsonic/types';
@@ -8,6 +8,7 @@ import { AdminHeader, AdminScroll, CardTitle, colorFor } from '../../src/compone
 import { Ionicon } from '../../src/components/Ionicon';
 import { useColors } from '../../src/theme/colors';
 import { useT } from '../../src/i18n/store';
+import { confirm } from '../../src/utils/confirm';
 
 /** Admin users: list, create, toggle admin role, reset password, delete. */
 export default function AdminUsers() {
@@ -41,15 +42,13 @@ export default function AdminUsers() {
     );
   };
 
-  const confirmDelete = (username: string) => {
-    const doDelete = () => remove.mutate(username);
-    if (Platform.OS === 'web') doDelete();
-    else
-      Alert.alert(t('admin.users.deleteConfirmTitle'), username, [
-        { text: t('admin.users.cancel'), style: 'cancel' },
-        { text: t('admin.users.delete'), style: 'destructive', onPress: doDelete },
-      ]);
-  };
+  const confirmDelete = (username: string) =>
+    confirm({
+      title: t('admin.users.deleteConfirmTitle'),
+      message: username,
+      confirmLabel: t('admin.users.delete'),
+      onConfirm: () => remove.mutate(username),
+    });
 
   const submitReset = (username: string) => {
     if (!newPassword) return;

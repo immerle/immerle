@@ -767,6 +767,7 @@
       "delete": "Delete",
       "cancel": "Cancel",
       "deleteConfirmTitle": "Delete this track?",
+      "deleteConfirmMessage": "“{{title}}” will be deleted, including its audio file on the server. This cannot be undone.",
       "prev": "Previous",
       "next": "Next",
       "range": "{{from}}–{{to}} of {{total}}"
@@ -1166,6 +1167,9 @@
       "download": "Download for offline",
       "downloading": "Downloading…",
       "removeDownload": "Remove download"
+    },
+    "confirm": {
+      "cancel": "Cancel"
     },
     "search": {
       "searchTitle": "Search",

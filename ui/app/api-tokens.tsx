@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Platform, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { useTokens, useTokenMutations } from '../src/query/account';
 import { Badge, Button, Card, EmptyState, ErrorState, Field, IconButton, Loading } from '../src/components/ui';
@@ -9,6 +9,7 @@ import { Ionicon } from '../src/components/Ionicon';
 import { APITokenView } from '../src/api/immerleApi';
 import { useColors } from '../src/theme/colors';
 import { useT } from '../src/i18n/store';
+import { confirm } from '../src/utils/confirm';
 
 const DAY = 86_400_000;
 const EXPIRIES: { key: string; labelKey: string; ms: number }[] = [
@@ -56,15 +57,13 @@ export default function ApiTokens() {
     setCopied(true);
   };
 
-  const confirmRevoke = (id: string, label: string) => {
-    const doIt = () => revoke.mutate(id);
-    if (Platform.OS === 'web') doIt();
-    else
-      Alert.alert(t('tools.tokens.revokeConfirmTitle'), label, [
-        { text: t('tools.tokens.cancel'), style: 'cancel' },
-        { text: t('tools.tokens.revoke'), style: 'destructive', onPress: doIt },
-      ]);
-  };
+  const confirmRevoke = (id: string, label: string) =>
+    confirm({
+      title: t('tools.tokens.revokeConfirmTitle'),
+      message: label,
+      confirmLabel: t('tools.tokens.revoke'),
+      onConfirm: () => revoke.mutate(id),
+    });
 
   return (
     <>
