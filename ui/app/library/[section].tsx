@@ -32,7 +32,7 @@ export default function Library() {
       <Stack.Screen options={{ title: wide ? title : t('components.sidebar.library') }} />
       <View className="flex-1 bg-background">
         {/* On desktop these live in the sidebar. */}
-        {wide ? <Text {...heading(1)} className="px-4 pb-2 pt-5 text-3xl font-display text-foreground">{title}</Text> : <LibraryNav withPlaylists />}
+        {wide ? <Text {...heading(1)} className="px-4 pb-2 pt-5 text-3xl font-bold tracking-tight text-foreground">{title}</Text> : <LibraryNav withPlaylists />}
         {section === 'albums' ? <Albums /> : section === 'artists' ? <Artists /> : <Genres />}
       </View>
     </>

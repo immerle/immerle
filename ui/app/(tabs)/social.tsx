@@ -117,7 +117,7 @@ export default function Social() {
   return (
     <SafeAreaView edges={['top']} className="flex-1 bg-background">
       <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
-        <Text {...heading(1)} className="px-4 pb-2 pt-3 text-3xl font-display text-foreground">Social</Text>
+        <Text {...heading(1)} className="px-4 pb-2 pt-3 text-3xl font-bold tracking-tight text-foreground">Social</Text>
 
         {client.has('jam') ? (
           <View className="px-4 pt-1">
@@ -128,7 +128,7 @@ export default function Social() {
                 </View>
                 {activeSession ? (
                   <>
-                    <Text {...heading(2)} className="text-2xl font-display text-[#0a0a0c]">
+                    <Text {...heading(2)} className="text-2xl font-bold tracking-tight text-[#0a0a0c]">
                       {activeSession.name || t('social.jam.heroTitle')}
                     </Text>
                     <Text className="max-w-[80%] pt-1 text-sm text-[#0a0a0c]">{t('social.jam.activeHint')}</Text>
@@ -144,7 +144,7 @@ export default function Social() {
                   </>
                 ) : (
                   <>
-                    <Text {...heading(2)} className="text-2xl font-display text-[#0a0a0c]">{t('social.jam.heroTitle')}</Text>
+                    <Text {...heading(2)} className="text-2xl font-bold tracking-tight text-[#0a0a0c]">{t('social.jam.heroTitle')}</Text>
                     <Text className="max-w-[80%] pt-1 text-sm text-[#0a0a0c]">
                       {t('social.jam.heroSubtitle')}
                     </Text>

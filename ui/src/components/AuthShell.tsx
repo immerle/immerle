@@ -60,7 +60,7 @@ function Brand({ subtitle }: { subtitle?: string }) {
         contentFit="contain"
         accessibilityLabel="Immerle"
       />
-      <Text {...heading(1)} className="text-3xl font-display text-foreground">Immerle</Text>
+      <Text {...heading(1)} className="text-3xl font-bold tracking-tight text-foreground">Immerle</Text>
       {subtitle ? <Text className="max-w-[300px] text-center text-base text-muted">{subtitle}</Text> : null}
     </View>
   );

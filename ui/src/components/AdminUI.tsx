@@ -97,7 +97,7 @@ export function AdminHeader({
           </>
         ) : null}
         <View className="flex-1">
-          <Text {...heading(1)} className="text-2xl font-display text-foreground">{title}</Text>
+          <Text {...heading(1)} className="text-2xl font-bold tracking-tight text-foreground">{title}</Text>
           {subtitle ? (
             <Text className="text-sm text-muted" numberOfLines={1}>
               {subtitle}

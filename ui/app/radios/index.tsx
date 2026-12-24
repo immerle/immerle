@@ -51,7 +51,7 @@ export default function RadiosHome() {
         </View>
       ) : null}
       <View className="px-4 pb-3">
-        <Text {...heading(1)} numberOfLines={1} className={`font-display text-white ${wide ? 'text-4xl' : 'text-3xl'}`}>
+        <Text {...heading(1)} numberOfLines={1} className={`font-extrabold tracking-tight text-white ${wide ? 'text-4xl' : 'text-3xl'}`}>
           {t('radio.title')}
         </Text>
         <Text className="pt-1 text-sm text-white/90">{t('radio.tabSubtitle')}</Text>

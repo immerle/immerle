@@ -406,7 +406,7 @@ function StatTile({ icon, color, label, value }: { icon: string; color: string; 
         <Ionicon name={icon} size={20} color={color} />
       </View>
       <View className="flex-1">
-        <Text {...heading(1)} className="text-xl font-display text-foreground" numberOfLines={1}>
+        <Text {...heading(1)} className="text-xl font-bold text-foreground" numberOfLines={1}>
           {value}
         </Text>
         <Text className="text-xs text-muted">{label}</Text>
