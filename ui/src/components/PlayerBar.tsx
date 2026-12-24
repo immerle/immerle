@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { router, usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Wire } from './Wire';
+import { ProgressLine } from './ProgressLine';
 import { CoverArt } from './CoverArt';
 import { Button, Field, IconButton } from './ui';
 import { PlayButton } from './PlayButton';
@@ -136,7 +136,7 @@ function CompactBar({ song, status, position, duration }: BarProps) {
 
   return (
     <View>
-      <Wire position={position} duration={duration} playing={isPlaying} birdHeight={26} live={isRadio} />
+      <ProgressLine position={position} duration={duration} live={isRadio} />
       <Pressable
         onPress={() => router.push('/player')}
         className="flex-row items-center gap-3 px-3 py-2 active:opacity-90"
@@ -188,11 +188,9 @@ function WideBar({ song, status, position, duration }: BarProps) {
 
   return (
     <View>
-    <Wire
+    <ProgressLine
       position={shown}
       duration={duration}
-      playing={isPlaying}
-      birdHeight={34}
       live={isRadio}
       disabled={transportDisabled}
       onScrub={setScrub}

@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Slider from '@react-native-community/slider';
-import { FEET, SongBird } from './SongBird';
 import { useColors } from '../theme/colors';
 import { useT } from '../i18n/store';
 import { formatDuration } from '../utils/format';
@@ -10,17 +9,16 @@ import { sliderKeyboardProps } from '../utils/sliderKeys';
 /** Half the slider's own thumb: its travel stops that far from each end. */
 const INSET = 10;
 const TOUCH = 20;
+const DOT = 12;
 
 /**
- * Playback progress as a wire, with the bird perched where the song is. Drag it
- * to seek. The component is as thin as the wire: the bird and the touch area
- * spill over whatever is above and below.
+ * Playback progress along the top edge of the player. Drag it to seek. The
+ * component is as thin as the line: its touch area spills over whatever is above
+ * and below.
  */
-export function Wire({
+export function ProgressLine({
   position,
   duration,
-  playing,
-  birdHeight,
   live = false,
   disabled = false,
   onScrub,
@@ -28,31 +26,25 @@ export function Wire({
 }: {
   position: number;
   duration: number;
-  playing: boolean;
-  birdHeight: number;
-  /** Radio: no beginning nor end, the bird sits in the middle. */
+  /** Radio: no beginning nor end, so nothing to show. */
   live?: boolean;
   disabled?: boolean;
-  /** Without these two, the wire only shows progress. */
+  /** Without these two, the line only shows progress. */
   onScrub?: (seconds: number | null) => void;
   onSeek?: (seconds: number) => void;
 }) {
   const t = useT();
   const colors = useColors();
   const [width, setWidth] = useState(0);
-  const progress = live ? 0.5 : duration > 0 ? Math.min(position / duration, 1) : 0;
+  const progress = duration > 0 ? Math.min(position / duration, 1) : 0;
   const x = INSET + progress * Math.max(0, width - 2 * INSET);
-  const birdWidth = birdHeight * 1.23;
-  const left = Math.max(2, Math.min(x - birdWidth * FEET, width - birdWidth - 2));
   const max = duration > 0 ? duration : 1;
 
   return (
     <View style={{ height: 2, zIndex: 1, backgroundColor: colors.border }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       {live ? null : <View style={{ height: 2, width: x, backgroundColor: colors.primary }} />}
-      {width > 0 ? (
-        <View pointerEvents="none" style={{ position: 'absolute', left, bottom: 1 }}>
-          <SongBird singing={playing} height={birdHeight} />
-        </View>
+      {width > 0 && onSeek && !live ? (
+        <View pointerEvents="none" style={{ position: 'absolute', left: x - DOT / 2, top: 1 - DOT / 2, width: DOT, height: DOT, borderRadius: DOT / 2, backgroundColor: colors.primary }} />
       ) : null}
       {onSeek && !live ? (
         <Slider
