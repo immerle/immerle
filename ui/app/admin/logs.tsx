@@ -174,7 +174,7 @@ function SeverityChip({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
-      className="flex-row items-center gap-1.5 rounded-full border px-3 py-1.5 active:opacity-80"
+      className="flex-row items-center gap-1.5 rounded-full border px-3 py-1.5 web:hover:opacity-80 active:opacity-80"
       style={active ? { backgroundColor: color + '22', borderColor: color + '55' } : { backgroundColor: 'transparent', borderColor: 'transparent' }}
     >
       <View className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: color, opacity: active ? 1 : 0.35 }} />

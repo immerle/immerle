@@ -80,7 +80,7 @@ export function LocalTrackEditModal({ song, onClose }: { song: Song | null; onCl
               <Pressable
                 onPress={changeCover}
                 disabled={setCover.isPending}
-                className="flex-row items-center gap-2 rounded-xl border border-border px-4 py-3 active:opacity-70"
+                className="flex-row items-center gap-2 rounded-xl border border-border px-4 py-3 web:hover:opacity-80 active:opacity-70"
               >
                 <Ionicon name="image-outline" size={18} color={colors.foreground} />
                 <Text className="text-sm font-medium text-foreground">
@@ -102,19 +102,19 @@ export function LocalTrackEditModal({ song, onClose }: { song: Song | null; onCl
             <Pressable
               onPress={remove}
               disabled={del.isPending}
-              className="flex-row items-center gap-2 rounded-xl px-3 py-3 active:opacity-70"
+              className="flex-row items-center gap-2 rounded-xl px-3 py-3 web:hover:opacity-80 active:opacity-70"
             >
               <Ionicon name="trash-outline" size={18} color={colors.danger} />
               <Text className="font-medium text-danger">{t('media.local.delete')}</Text>
             </Pressable>
             <View className="flex-row gap-2">
-              <Pressable onPress={onClose} className="rounded-xl px-4 py-3 active:opacity-70">
+              <Pressable onPress={onClose} className="rounded-xl px-4 py-3 web:hover:opacity-80 active:opacity-70">
                 <Text className="font-medium text-muted">{t('media.local.cancel')}</Text>
               </Pressable>
             <Pressable
               onPress={save}
               disabled={rename.isPending || !title.trim()}
-              className="rounded-xl bg-primary px-4 py-3 active:opacity-80"
+              className="rounded-xl bg-primary px-4 py-3 web:hover:opacity-80 active:opacity-80"
             >
               <Text className="font-semibold text-primary-foreground">{t('media.local.save')}</Text>
             </Pressable>

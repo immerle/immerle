@@ -57,7 +57,7 @@ export default function Login() {
       subtitle={t('auth.login.subtitle')}
       footer={
         <>
-          <Pressable onPress={() => router.push('/setup' as never)} className="active:opacity-60">
+          <Pressable onPress={() => router.push('/setup' as never)} className="web:hover:opacity-80 active:opacity-60">
             <Text className="text-sm font-medium text-primary">{t('auth.login.setupLink')}</Text>
           </Pressable>
           <Text className="max-w-[320px] text-center text-xs text-muted">

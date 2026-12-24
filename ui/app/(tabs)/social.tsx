@@ -3,6 +3,7 @@ import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
+import { LinkPressable } from '../../src/components/LinkPressable';
 import { useAuth } from '../../src/auth/store';
 import { useActivity, useJamMutations, useMyJam, useUsers } from '../../src/query/social';
 import { useJam } from '../../src/jam/store';
@@ -142,7 +143,7 @@ export default function Social() {
                     <View className="mt-4 flex-row flex-wrap items-center gap-2">
                       <Pressable
                         onPress={openMyJam}
-                        className="flex-row items-center gap-2 self-start rounded-full bg-white px-5 py-2.5 active:opacity-80"
+                        className="flex-row items-center gap-2 self-start rounded-full bg-white px-5 py-2.5 web:hover:opacity-80 active:opacity-80"
                       >
                         <Ionicon name="radio" size={18} color="#000000" />
                         <Text className="font-bold tracking-tight text-black">{t('social.jam.openMine')}</Text>
@@ -159,7 +160,7 @@ export default function Social() {
                       <Pressable
                         onPress={startJam}
                         disabled={jam.create.isPending}
-                        className={`flex-row items-center gap-2 self-start rounded-full bg-white px-5 py-2.5 ${jam.create.isPending ? 'opacity-60' : 'active:opacity-80'}`}
+                        className={`flex-row items-center gap-2 self-start rounded-full bg-white px-5 py-2.5 ${jam.create.isPending ? 'opacity-60' : 'web:hover:opacity-80 active:opacity-80'}`}
                       >
                         <Ionicon name="add" size={18} color="#000000" />
                         <Text className="font-bold tracking-tight text-black">{t('social.jam.start')}</Text>
@@ -271,10 +272,10 @@ function MemberRow({ user, first, isSelf }: { user: UserSummaryView; first: bool
   const name = user.displayName || user.username || t('social.profile.fallbackName');
   const accent = colorFor(name);
   return (
-    <Pressable
-      onPress={() => router.push(`/profile/${isSelf ? 'me' : user.username}` as never)}
+    <LinkPressable
+      href={`/profile/${isSelf ? 'me' : user.username}`}
       disabled={!user.username}
-      className={`flex-row items-center gap-3 px-4 py-2.5 ${first ? '' : 'border-t border-border'} active:bg-surface-alt`}
+      className={`flex-row items-center gap-3 px-4 py-2.5 ${first ? '' : 'border-t border-border'} web:hover:bg-surface-alt active:bg-surface-alt`}
     >
       <View className="h-9 w-9 items-center justify-center rounded-full" style={{ backgroundColor: accent }}>
         <Text className="text-sm font-bold text-white">{name.charAt(0).toUpperCase()}</Text>
@@ -291,7 +292,7 @@ function MemberRow({ user, first, isSelf }: { user: UserSummaryView; first: bool
         ) : null}
       </View>
       <Ionicon name="chevron-forward" size={16} color={colors.muted} />
-    </Pressable>
+    </LinkPressable>
   );
 }
 
@@ -306,7 +307,7 @@ function ActivityRow({ event, first }: { event: ActivityEventView; first: boolea
     <Pressable
       onPress={goAlbum}
       disabled={!item?.albumId}
-      className={`flex-row items-center gap-3 px-4 py-2 ${first ? '' : 'border-t border-border'} ${item?.albumId ? 'active:bg-surface-alt' : ''}`}
+      className={`flex-row items-center gap-3 px-4 py-2 ${first ? '' : 'border-t border-border'} ${item?.albumId ? 'web:hover:bg-surface-alt active:bg-surface-alt' : ''}`}
     >
       <View>
         {item?.coverArt ? (

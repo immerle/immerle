@@ -40,7 +40,7 @@ export function SearchTypeFilterButton() {
         onPress={open}
         accessibilityRole="button"
         accessibilityLabel={t(current.labelKey)}
-        className="rounded-full bg-surface px-2.5 py-1 active:opacity-70"
+        className="rounded-full bg-surface px-2.5 py-1 web:hover:opacity-80 active:opacity-70"
       >
         <Text className="text-sm text-foreground">{t(current.labelKey)}</Text>
       </Pressable>
@@ -59,7 +59,7 @@ export function SearchTypeFilterButton() {
                     setTypeFilter(f.key);
                     close();
                   }}
-                  className={`px-3 py-2.5 active:bg-surface-alt ${typeFilter === f.key ? 'bg-surface-alt' : ''}`}
+                  className={`px-3 py-2.5 web:hover:bg-surface-alt active:bg-surface-alt ${typeFilter === f.key ? 'bg-surface-alt' : ''}`}
                 >
                   <Text className={`text-sm text-foreground ${typeFilter === f.key ? 'font-semibold' : ''}`}>
                     {t(f.labelKey)}

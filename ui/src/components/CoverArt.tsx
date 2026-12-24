@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Image } from 'expo-image';
 import { View } from 'react-native';
 import { Ionicon } from './Ionicon';
@@ -29,7 +30,10 @@ export function CoverArt({ coverArt, url, size, rounded = 'rounded-lg', fallback
   const resolved = useCoverUrl(coverArt, size);
   const source = url ?? resolved;
 
-  if (!source) {
+  // Remember which URL failed, so that a new one gets its chance.
+  const [failed, setFailed] = useState<string>();
+
+  if (!source || source === failed) {
     return (
       <View
         className={`items-center justify-center bg-surface-alt ${rounded}`}
@@ -46,6 +50,7 @@ export function CoverArt({ coverArt, url, size, rounded = 'rounded-lg', fallback
       style={{ width: size, height: size }}
       className={rounded}
       contentFit="cover"
+      onError={() => setFailed(source)}
       transition={200}
       placeholder={{ blurhash: blurhashPlaceholder }}
       cachePolicy="memory-disk"

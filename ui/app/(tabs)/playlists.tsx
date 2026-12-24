@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FlashList } from '@shopify/flash-list';
+import { LinkPressable } from '../../src/components/LinkPressable';
 import { usePlaylists, useCreatePlaylist } from '../../src/query/playlists';
 import { useStarred } from '../../src/query/library';
 import { useAuth } from '../../src/auth/store';
@@ -26,9 +27,9 @@ function LikedRow() {
   const starred = useStarred();
   const count = starred.data?.song?.length ?? 0;
   return (
-    <Pressable
-      onPress={() => router.push('/liked' as never)}
-      className="flex-row items-center gap-3 border-b border-border px-4 py-2 active:bg-surface-alt"
+    <LinkPressable
+      href="/liked"
+      className="flex-row items-center gap-3 border-b border-border px-4 py-2 web:hover:bg-surface-alt active:bg-surface-alt"
     >
       <LikedCover size={56} rounded={8} />
       <View className="flex-1">
@@ -36,7 +37,7 @@ function LikedRow() {
         <Text className="text-sm text-muted">{t('home.playlists.likedSubtitle', { count: formatCount(count) })}</Text>
       </View>
       <IconButton name="chevron-forward" size={18} accessibilityLabel={t('home.playlists.open')} />
-    </Pressable>
+    </LinkPressable>
   );
 }
 
@@ -44,9 +45,9 @@ function LikedRow() {
 function LocalRow() {
   const t = useT();
   return (
-    <Pressable
-      onPress={() => router.push('/local' as never)}
-      className="flex-row items-center gap-3 border-b border-border px-4 py-2 active:bg-surface-alt"
+    <LinkPressable
+      href="/local"
+      className="flex-row items-center gap-3 border-b border-border px-4 py-2 web:hover:bg-surface-alt active:bg-surface-alt"
     >
       <LocalCover size={56} rounded={8} />
       <View className="flex-1">
@@ -54,7 +55,7 @@ function LocalRow() {
         <Text className="text-sm text-muted">{t('components.sidebar.playlist')}</Text>
       </View>
       <IconButton name="chevron-forward" size={18} accessibilityLabel={t('home.playlists.open')} />
-    </Pressable>
+    </LinkPressable>
   );
 }
 
@@ -63,9 +64,9 @@ function SmartRow() {
   const t = useT();
   const colors = useColors();
   return (
-    <Pressable
-      onPress={() => router.push('/smart-playlists' as never)}
-      className="flex-row items-center gap-3 border-b border-border px-4 py-2 active:bg-surface-alt"
+    <LinkPressable
+      href="/smart-playlists"
+      className="flex-row items-center gap-3 border-b border-border px-4 py-2 web:hover:bg-surface-alt active:bg-surface-alt"
     >
       <View className="h-14 w-14 items-center justify-center rounded-lg bg-primary/15">
         <Ionicon name="sparkles" size={26} color={colors.primary} />
@@ -75,7 +76,7 @@ function SmartRow() {
         <Text className="text-sm text-muted">{t('smart.tabSubtitle')}</Text>
       </View>
       <IconButton name="chevron-forward" size={18} accessibilityLabel={t('home.playlists.open')} />
-    </Pressable>
+    </LinkPressable>
   );
 }
 
@@ -83,9 +84,9 @@ function SmartRow() {
 function HallOfFameRow() {
   const t = useT();
   return (
-    <Pressable
-      onPress={() => router.push('/halloffame' as never)}
-      className="flex-row items-center gap-3 border-b border-border px-4 py-2 active:bg-surface-alt"
+    <LinkPressable
+      href="/halloffame"
+      className="flex-row items-center gap-3 border-b border-border px-4 py-2 web:hover:bg-surface-alt active:bg-surface-alt"
     >
       <HallOfFameCover size={56} rounded={8} />
       <View className="flex-1">
@@ -93,7 +94,7 @@ function HallOfFameRow() {
         <Text className="text-sm text-muted">{t('components.sidebar.playlist')}</Text>
       </View>
       <IconButton name="chevron-forward" size={18} accessibilityLabel={t('home.playlists.open')} />
-    </Pressable>
+    </LinkPressable>
   );
 }
 
@@ -102,9 +103,9 @@ function RadioRow() {
   const t = useT();
   const colors = useColors();
   return (
-    <Pressable
-      onPress={() => router.push('/radios' as never)}
-      className="flex-row items-center gap-3 border-b border-border px-4 py-2 active:bg-surface-alt"
+    <LinkPressable
+      href="/radios"
+      className="flex-row items-center gap-3 border-b border-border px-4 py-2 web:hover:bg-surface-alt active:bg-surface-alt"
     >
       <View className="h-14 w-14 items-center justify-center rounded-lg bg-primary/15">
         <Ionicon name="radio" size={26} color={colors.primary} />
@@ -114,7 +115,7 @@ function RadioRow() {
         <Text className="text-sm text-muted">{t('radio.tabSubtitle')}</Text>
       </View>
       <IconButton name="chevron-forward" size={18} accessibilityLabel={t('home.playlists.open')} />
-    </Pressable>
+    </LinkPressable>
   );
 }
 
@@ -210,9 +211,9 @@ export default function Playlists() {
         renderItem={({ item }) => {
           const source = autoPlaylistSource(t, item.autoPlaylistKind);
           return (
-            <Pressable
-              onPress={() => router.push(`/playlist/${item.id}`)}
-              className="flex-row items-center gap-3 px-4 py-2 active:bg-surface-alt"
+            <LinkPressable
+              href={`/playlist/${item.id}`}
+              className="flex-row items-center gap-3 px-4 py-2 web:hover:bg-surface-alt active:bg-surface-alt"
             >
               <PlaylistCover coverArt={item.coverArt} covers={item.coverArts ?? []} size={56} rounded="rounded-lg" fallbackIcon="list" />
               <View className="flex-1">
@@ -224,7 +225,7 @@ export default function Playlists() {
                   {source ? ` · ${source}` : ''}
                 </Text>
               </View>
-            </Pressable>
+            </LinkPressable>
           );
         }}
         contentContainerStyle={{ paddingBottom: 16 }}

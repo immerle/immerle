@@ -1,5 +1,6 @@
-import { Pressable, ScrollView, Text, View } from 'react-native';
-import { router, usePathname } from 'expo-router';
+import { ScrollView, Text, View } from 'react-native';
+import { usePathname } from 'expo-router';
+import { LinkPressable } from './LinkPressable';
 import { useAuth } from '../auth/store';
 import { Ionicon } from './Ionicon';
 import { ADMIN_LINKS, AdminLink } from '../nav/adminLinks';
@@ -38,7 +39,7 @@ export function AdminSidebar() {
             color={l.color}
             title={t(l.titleKey)}
             active={pathname === l.href}
-            onPress={() => router.push(l.href as never)}
+            href={l.href}
           />
         ))}
       </ScrollView>
@@ -51,19 +52,19 @@ function Row({
   color,
   title,
   active,
-  onPress,
+  href,
 }: {
   icon: string;
   color: string;
   title: string;
   active: boolean;
-  onPress: () => void;
+  href: string;
 }) {
   return (
-    <Pressable
-      onPress={onPress}
+    <LinkPressable
+      href={href}
       accessibilityLabel={title}
-      className={`flex-row items-center gap-3 rounded-lg px-2.5 py-2 ${active ? 'bg-surface-alt' : ''} active:bg-surface-alt`}
+      className={`flex-row items-center gap-3 rounded-lg px-2.5 py-2 ${active ? 'bg-surface-alt' : ''} web:hover:bg-surface-alt active:bg-surface-alt`}
     >
       <View className="h-9 w-9 items-center justify-center rounded-xl" style={{ backgroundColor: color + '22' }}>
         <Ionicon name={icon} size={18} color={color} />
@@ -71,6 +72,6 @@ function Row({
       <Text numberOfLines={1} className={`flex-1 text-sm font-medium ${active ? 'text-primary' : 'text-foreground'}`}>
         {title}
       </Text>
-    </Pressable>
+    </LinkPressable>
   );
 }

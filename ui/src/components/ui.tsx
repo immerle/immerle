@@ -45,7 +45,7 @@ interface ButtonProps extends PressableProps {
 const variantClasses: Record<ButtonVariant, { bg: string; text: string }> = {
   primary: { bg: 'bg-primary active:scale-95', text: 'text-primary-foreground' },
   secondary: { bg: 'border border-border bg-transparent active:scale-95', text: 'text-foreground' },
-  ghost: { bg: 'bg-transparent active:opacity-60', text: 'text-muted' },
+  ghost: { bg: 'bg-transparent web:hover:opacity-80 active:opacity-60', text: 'text-muted' },
   danger: { bg: 'bg-danger active:scale-95', text: 'text-white' },
 };
 
@@ -115,7 +115,7 @@ export function IconButton({
   name: string;
   size?: number;
   color?: string;
-  onPress?: () => void;
+  onPress?: (event?: unknown) => void;
   hitSlop?: number;
   accessibilityLabel?: string;
   disabled?: boolean;
@@ -129,7 +129,7 @@ export function IconButton({
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled }}
       accessibilityLabel={accessibilityLabel}
-      className={disabled ? 'opacity-40' : 'active:opacity-60'}
+      className={disabled ? 'opacity-40' : 'web:hover:opacity-80 active:opacity-60'}
     >
       <Ionicon name={name} size={size} color={color ?? colors.foreground} />
     </Pressable>
@@ -212,7 +212,7 @@ export function Chip({
       onPress={onPress}
       accessibilityRole="button"
       aria-pressed={active}
-      className={`flex-row items-center gap-1.5 self-start rounded-full ${size === 'sm' ? 'px-3 py-1.5' : 'px-4 py-2'} active:opacity-80 ${
+      className={`flex-row items-center gap-1.5 self-start rounded-full ${size === 'sm' ? 'px-3 py-1.5' : 'px-4 py-2'} web:hover:opacity-80 active:opacity-80 ${
         active ? 'bg-primary' : 'bg-surface-alt'
       }`}
     >
@@ -313,7 +313,7 @@ export function Select<T extends string>({
     <>
       <Pressable
         onPress={() => setOpen(true)}
-        className="flex-row items-center justify-between rounded-xl border border-border bg-surface-alt px-3 py-2.5 active:opacity-70"
+        className="flex-row items-center justify-between rounded-xl border border-border bg-surface-alt px-3 py-2.5 web:hover:opacity-80 active:opacity-70"
       >
         <Text className="text-base text-foreground">{current?.label ?? value}</Text>
         <Ionicon name="chevron-down" size={18} color={colors.muted} />
@@ -333,7 +333,7 @@ export function Select<T extends string>({
                       onChange(o.value);
                       setOpen(false);
                     }}
-                    className={`flex-row items-center justify-between px-4 py-3 ${i > 0 ? 'border-t border-border' : ''} ${active ? 'bg-primary/10' : 'active:bg-surface-alt'}`}
+                    className={`flex-row items-center justify-between px-4 py-3 ${i > 0 ? 'border-t border-border' : ''} ${active ? 'bg-primary/10' : 'web:hover:bg-surface-alt active:bg-surface-alt'}`}
                   >
                     <Text className={`text-base ${active ? 'font-semibold text-primary' : 'text-foreground'}`}>{o.label}</Text>
                     {active ? <Ionicon name="checkmark" size={18} color={colors.primary} /> : null}

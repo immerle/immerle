@@ -36,7 +36,7 @@ export function MobileHeader() {
       className="flex-row items-center justify-between border-b border-border bg-background px-4"
       style={{ paddingTop: insets.top, height: 52 + insets.top }}
     >
-      <Pressable onPress={() => go('/')} accessibilityRole="button" accessibilityLabel="Immerle" className="flex-row items-center gap-2 active:opacity-70">
+      <Pressable onPress={() => go('/')} accessibilityRole="button" accessibilityLabel="Immerle" className="flex-row items-center gap-2 web:hover:opacity-80 active:opacity-70">
         <Image source={require('../../assets/logo.png')} style={{ height: 28, width: 28 * (480 / 391) }} resizeMode="contain" />
         <Text className="text-lg font-bold text-[#333333] dark:text-white">Immerle</Text>
       </Pressable>
@@ -47,7 +47,7 @@ export function MobileHeader() {
           onPress={() => setMenu(true)}
           accessibilityRole="button"
           accessibilityLabel={t('components.topbar.accountMenu')}
-          className="ml-1 h-9 w-9 items-center justify-center rounded-full bg-primary active:opacity-80"
+          className="ml-1 h-9 w-9 items-center justify-center rounded-full bg-primary web:hover:opacity-80 active:opacity-80"
         >
           <Text className="text-sm font-bold text-primary-foreground">{initial}</Text>
         </Pressable>
@@ -80,7 +80,7 @@ export function MobileHeader() {
 function MenuItem({ icon, label, onPress, tone = 'default' }: { icon: string; label: string; onPress: () => void; tone?: 'default' | 'danger' }) {
   const colors = useColors();
   return (
-    <Pressable onPress={onPress} className="flex-row items-center gap-3 px-4 py-3 active:bg-surface-alt">
+    <Pressable onPress={onPress} className="flex-row items-center gap-3 px-4 py-3 web:hover:bg-surface-alt active:bg-surface-alt">
       <Ionicon name={icon} size={18} color={tone === 'danger' ? colors.danger : colors.foreground} />
       <Text className={`text-sm ${tone === 'danger' ? 'text-danger' : 'text-foreground'}`}>{label}</Text>
     </Pressable>

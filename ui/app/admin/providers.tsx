@@ -82,7 +82,7 @@ export default function AdminProviders() {
                     <Pressable
                       onPress={() => setBehaviourOpen(true)}
                       accessibilityLabel={t('admin.providers.behaviour')}
-                      className="h-9 w-9 items-center justify-center rounded-full bg-surface-alt active:opacity-70"
+                      className="h-9 w-9 items-center justify-center rounded-full bg-surface-alt web:hover:opacity-80 active:opacity-70"
                     >
                       <Ionicon name="settings-outline" size={18} color={colors.foreground} />
                     </Pressable>
@@ -361,7 +361,7 @@ function ProviderCard({
           onPress={onEdit}
           disabled={disabledEdit}
           accessibilityLabel={t('admin.providers.settings')}
-          className={`h-9 w-9 items-center justify-center rounded-full bg-surface-alt ${disabledEdit ? 'opacity-40' : 'active:opacity-70'}`}
+          className={`h-9 w-9 items-center justify-center rounded-full bg-surface-alt ${disabledEdit ? 'opacity-40' : 'web:hover:opacity-80 active:opacity-70'}`}
         >
           <Ionicon name="settings-outline" size={18} color={colors.foreground} />
         </Pressable>
@@ -376,7 +376,7 @@ function ArrowButton({ icon, onPress, disabled }: { icon: string; onPress?: () =
     <Pressable
       onPress={onPress}
       disabled={disabled}
-      className={`h-7 w-7 items-center justify-center rounded-lg border border-border ${disabled ? 'opacity-30' : 'active:bg-surface-alt'}`}
+      className={`h-7 w-7 items-center justify-center rounded-lg border border-border ${disabled ? 'opacity-30' : 'web:hover:bg-surface-alt active:bg-surface-alt'}`}
     >
       <Ionicon name={icon} size={16} color={colors.foreground} />
     </Pressable>
@@ -467,7 +467,7 @@ function JsonConfigField({ value, onChangeText }: { value: string; onChangeText:
         <Pressable
           onPress={() => onChangeText(JSON.stringify(JSON.parse(value), null, 2))}
           disabled={!!error || !value.trim()}
-          className={`rounded-lg px-2 py-1 ${error || !value.trim() ? 'opacity-40' : 'bg-surface-alt active:opacity-70'}`}
+          className={`rounded-lg px-2 py-1 ${error || !value.trim() ? 'opacity-40' : 'bg-surface-alt web:hover:opacity-80 active:opacity-70'}`}
         >
           <Text className="text-xs text-foreground">{t('admin.providers.configFormat')}</Text>
         </Pressable>

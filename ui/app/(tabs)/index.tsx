@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { LinkPressable } from '../../src/components/LinkPressable';
 import { useAlbumList, useStarred } from '../../src/query/library';
 import { useCustomPlaylists, useDiscoverPlaylists } from '../../src/query/playlists';
 import { useConcerts, useDismissConcert } from '../../src/query/concerts';
@@ -23,13 +23,13 @@ import { autoPlaylistName } from '../../src/i18n/autoPlaylists';
 const TILE = 150;
 
 /** Shortcut chip: background close to the page (subtle surface tint), icon/label in the accent color. */
-function ShortcutChip({ icon, label, onPress }: { icon: string; label: string; onPress: () => void }) {
+function ShortcutChip({ icon, label, href }: { icon: string; label: string; href: string }) {
   const colors = useColors();
   return (
-    <Pressable onPress={onPress} className="flex-row items-center gap-2 rounded-full bg-surface-alt px-4 py-2 active:opacity-70">
+    <LinkPressable href={href} className="flex-row items-center gap-2 rounded-full bg-surface-alt px-4 py-2 web:hover:opacity-80 active:opacity-70">
       <Ionicon name={icon} size={16} color={colors.foreground} />
       <Text className="text-sm font-semibold text-foreground">{label}</Text>
-    </Pressable>
+    </LinkPressable>
   );
 }
 
@@ -44,15 +44,15 @@ function QuickAccessRow() {
 
   return (
     <ScrollRow showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingLeft: 12, paddingRight: 16 }}>
-      <ShortcutChip icon="heart" label={t('home.playlists.likedTracks')} onPress={() => router.push('/liked' as never)} />
-      <ShortcutChip icon="cloud-upload" label={t('components.sidebar.localSongs')} onPress={() => router.push('/local' as never)} />
+      <ShortcutChip icon="heart" label={t('home.playlists.likedTracks')} href="/liked" />
+      <ShortcutChip icon="cloud-upload" label={t('components.sidebar.localSongs')} href="/local" />
       {canHallOfFame ? (
-        <ShortcutChip icon="trophy" label={t('components.sidebar.hallOfFame')} onPress={() => router.push('/halloffame' as never)} />
+        <ShortcutChip icon="trophy" label={t('components.sidebar.hallOfFame')} href="/halloffame" />
       ) : null}
       {canSmart ? (
-        <ShortcutChip icon="sparkles" label={t('smart.title')} onPress={() => router.push('/smart-playlists' as never)} />
+        <ShortcutChip icon="sparkles" label={t('smart.title')} href="/smart-playlists" />
       ) : null}
-      {canRadio ? <ShortcutChip icon="radio" label={t('radio.title')} onPress={() => router.push('/radios' as never)} /> : null}
+      {canRadio ? <ShortcutChip icon="radio" label={t('radio.title')} href="/radios" /> : null}
     </ScrollRow>
   );
 }
@@ -138,7 +138,7 @@ function OfflineTracksRow() {
       <SectionHeader title={t('home.home.availableOffline')} />
       <ScrollRow showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }}>
         {list.map((e, i) => (
-          <Pressable key={e.id} onPress={() => play(i)} style={{ width: TILE }} className="mr-3 active:opacity-70">
+          <Pressable key={e.id} onPress={() => play(i)} style={{ width: TILE }} className="mr-3 web:hover:opacity-80 active:opacity-70">
             <CoverArt coverArt={e.coverArt} size={TILE} rounded="rounded-xl" />
             <Text numberOfLines={1} className="mt-2 text-sm font-semibold text-foreground">
               {e.title}
@@ -164,7 +164,7 @@ function OfflineAlbumsRow() {
       <SectionHeader title={t('home.home.offlineAlbums')} />
       <ScrollRow showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }}>
         {albums.map((a) => (
-          <Pressable key={a.id} onPress={() => router.push(`/album/${a.id}` as never)} style={{ width: TILE }} className="mr-3 active:opacity-70">
+          <LinkPressable key={a.id} href={`/album/${a.id}`} style={{ width: TILE }} className="mr-3 web:hover:opacity-80 active:opacity-70">
             <CoverArt coverArt={a.coverArt} size={TILE} rounded="rounded-xl" />
             <Text numberOfLines={1} className="mt-2 text-sm font-semibold text-foreground">
               {a.name}
@@ -172,7 +172,7 @@ function OfflineAlbumsRow() {
             <Text numberOfLines={1} className="text-xs text-muted">
               {a.artist}
             </Text>
-          </Pressable>
+          </LinkPressable>
         ))}
       </ScrollRow>
     </View>
@@ -189,7 +189,7 @@ function OfflinePlaylistsRow() {
       <SectionHeader title={t('home.home.offlinePlaylists')} />
       <ScrollRow showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }}>
         {playlists.map((p) => (
-          <Pressable key={p.id} onPress={() => router.push(`/playlist/${p.id}` as never)} style={{ width: TILE }} className="mr-3 active:opacity-70">
+          <LinkPressable key={p.id} href={`/playlist/${p.id}`} style={{ width: TILE }} className="mr-3 web:hover:opacity-80 active:opacity-70">
             <PlaylistCover coverArt={p.coverArt} covers={[]} size={TILE} rounded="rounded-xl" fallbackIcon="list" />
             <Text numberOfLines={1} className="mt-2 text-sm font-semibold text-foreground">
               {p.name}
@@ -197,7 +197,7 @@ function OfflinePlaylistsRow() {
             <Text numberOfLines={1} className="text-xs text-muted">
               {t('media.playlist.trackCount', { count: p.songs.length })}
             </Text>
-          </Pressable>
+          </LinkPressable>
         ))}
       </ScrollRow>
     </View>
@@ -218,7 +218,7 @@ function CustomPlaylistsRow({ title, playlists }: { title: string; playlists: Pl
       <SectionHeader title={title} />
       <ScrollRow showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }}>
         {nonEmpty.map((p) => (
-          <Pressable key={p.id} onPress={() => router.push(`/playlist/${p.id}` as never)} style={{ width: TILE }} className="mr-3 active:opacity-70">
+          <LinkPressable key={p.id} href={`/playlist/${p.id}`} style={{ width: TILE }} className="mr-3 web:hover:opacity-80 active:opacity-70">
             <PlaylistCover coverArt={p.coverArt} covers={p.coverArts ?? []} size={TILE} rounded="rounded-xl" fallbackIcon="list" />
             <Text numberOfLines={1} className="mt-2 text-sm font-semibold text-foreground">
               {autoPlaylistName(t, p.autoPlaylistKind, p.name)}
@@ -226,7 +226,7 @@ function CustomPlaylistsRow({ title, playlists }: { title: string; playlists: Pl
             <Text numberOfLines={1} className="text-xs text-muted">
               {t('media.playlist.trackCount', { count: p.songCount ?? 0 })}
             </Text>
-          </Pressable>
+          </LinkPressable>
         ))}
       </ScrollRow>
     </View>

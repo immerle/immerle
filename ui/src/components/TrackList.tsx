@@ -1,9 +1,14 @@
 import { useCallback } from 'react';
+import { Platform, useWindowDimensions } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { Song } from '../api/subsonic/types';
 import { TrackRow } from './TrackRow';
 import { usePlayer } from '../audio/store';
 import { useTrackMenu } from './trackMenu';
+import { anchorOf } from '../utils/menuAnchor';
+
+/** Room for an album column beside the sidebar. */
+const COLUMNS_MIN_WIDTH = 1000;
 
 interface TrackListProps {
   songs: Song[];
@@ -51,6 +56,9 @@ export function TrackList({
   const current = usePlayer((s) => (s.index >= 0 ? s.songs[s.index]?.id : undefined));
   const openMenu = useTrackMenu((s) => s.open);
 
+  // An album's own page needs no album column.
+  const columns = useWindowDimensions().width >= COLUMNS_MIN_WIDTH && Platform.OS === 'web' && showArtwork;
+
   const renderItem = useCallback(
     ({ item, index }: { item: Song; index: number }) => (
       <TrackRow
@@ -59,10 +67,11 @@ export function TrackList({
         showArtwork={showArtwork}
         rank={showRank ? index + 1 : undefined}
         onPress={() => (item.unresolved ? onPlayUnresolved?.(item, index) : playSongs(songs, index, playlistId))}
-        onMore={() => openMenu(item, onEditTrack ? { onEdit: onEditTrack } : undefined)}
+        columns={columns}
+        onMore={(e) => openMenu(item, { onEdit: onEditTrack, anchor: anchorOf(e) })}
       />
     ),
-    [songs, current, showArtwork, showRank, playSongs, openMenu, onEditTrack, onPlayUnresolved, playlistId],
+    [songs, current, columns, showArtwork, showRank, playSongs, openMenu, onEditTrack, onPlayUnresolved, playlistId],
   );
 
   return (

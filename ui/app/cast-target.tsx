@@ -45,7 +45,7 @@ export default function CastTarget() {
 function CastRow({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   const colors = useColors();
   return (
-    <Pressable onPress={onPress} className="flex-row items-center gap-3 px-4 py-3.5 active:bg-surface-alt">
+    <Pressable onPress={onPress} className="flex-row items-center gap-3 px-4 py-3.5 web:hover:bg-surface-alt active:bg-surface-alt">
       <Text className="flex-1 text-base text-foreground" numberOfLines={1}>
         {label}
       </Text>
