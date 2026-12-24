@@ -15,6 +15,10 @@ i18n.enableFallback = true;
 i18n.defaultLocale = 'en';
 i18n.locale = getLocales()[0]?.languageCode ?? 'en';
 
+// Counts may be preformatted ("1.2k"), which is always plural.
+i18n.pluralization.register('en', (_i18n, count) => [Number(count) === 1 ? 'one' : 'other']);
+i18n.pluralization.register('fr', (_i18n, count) => [Number(count) < 2 ? 'one' : 'other']);
+
 /** Translate a key, e.g. `t('errors.not_found')`. Thin bound re-export. */
 export const t = i18n.t.bind(i18n);
 

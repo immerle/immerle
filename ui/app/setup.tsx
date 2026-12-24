@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Redirect, router } from 'expo-router';
 import { getSetupStatus, initSetup, SetupFieldError } from '../src/api/setup';
@@ -29,14 +29,10 @@ type FieldKey = 'setupToken' | 'username' | 'displayName' | 'password' | 'confir
 export default function Setup() {
   const t = useT();
   const colors = useColors();
-  const [phase, setPhase] = useState<Phase>('url');
+  const [phase, setPhase] = useState<Phase>(() => (useSelfServer.getState().url ? 'loading' : 'url'));
   // Pre-fill with the origin when this app is served by its own Immerle binary.
   const selfUrl = useSelfServer((s) => s.url);
   const [serverUrl, setServerUrl] = useState(() => useSelfServer.getState().url ?? '');
-  // Self-probe resolves async, after landing on /setup; fill in without clobbering user input.
-  useEffect(() => {
-    if (selfUrl) setServerUrl((cur) => cur || selfUrl);
-  }, [selfUrl]);
   const [tokenRequired, setTokenRequired] = useState(false);
   const [reveal, setReveal] = useState(false);
 
@@ -53,21 +49,13 @@ export default function Setup() {
   const [createdUser, setCreatedUser] = useState('');
   const authed = useAuth((s) => s.status) === 'authenticated';
 
-  // Already signed in: setup is first-run only, send them into the app.
-  if (authed) return <Redirect href="/(tabs)" />;
-
-  const set = (key: FieldKey, v: string) => setValues((s) => ({ ...s, [key]: v }));
-
-  const normalizedUrl = serverUrl ? normalizeServerUrl(serverUrl) : '';
-  const insecure = isInsecure(normalizedUrl);
-
   // --- status probe (state machine entry) ---
-  const probe = async () => {
-    if (!serverUrl.trim()) return;
+  const probe = async (url = serverUrl) => {
+    if (!url.trim()) return;
     setPhase('loading');
     setGlobalError(null);
     try {
-      const status = await getSetupStatus(serverUrl);
+      const status = await getSetupStatus(url);
       if (status.initialized) {
         setPhase('done');
         return;
@@ -79,13 +67,31 @@ export default function Setup() {
     }
   };
 
+  // Served by its own server: the address is known, go straight to the account
+  // form. The self-probe may resolve after landing here.
+  const probeSelf = useEffectEvent((url: string) => {
+    setServerUrl(url);
+    void probe(url);
+  });
+  useEffect(() => {
+    if (selfUrl) probeSelf(selfUrl);
+  }, [selfUrl]);
+
+  // Already signed in: setup is first-run only, send them into the app.
+  if (authed) return <Redirect href="/(tabs)" />;
+
+  const set = (key: FieldKey, v: string) => setValues((s) => ({ ...s, [key]: v }));
+
+  const normalizedUrl = serverUrl ? normalizeServerUrl(serverUrl) : '';
+  const insecure = isInsecure(normalizedUrl);
+
   // --- client validation (mirrors the server) ---
   const validate = (): Partial<Record<FieldKey, string>> => {
     const e: Partial<Record<FieldKey, string>> = {};
     if (tokenRequired && !values.setupToken.trim()) e.setupToken = t('auth.setup.errTokenRequired');
     if (!USERNAME_RE.test(values.username.trim()))
-      e.username = t('auth.setup.usernameHelp');
-    if (values.password.length < 8) e.password = t('auth.setup.passwordHelp');
+      e.username = t('auth.setup.errUsername');
+    if (values.password.length < 8) e.password = t('auth.setup.errPasswordShort');
     if (values.confirm !== values.password) e.confirm = t('auth.setup.errPasswordMismatch');
     if (values.email.trim() && !EMAIL_RE.test(values.email.trim()))
       e.email = t('auth.setup.errEmailInvalid');
@@ -170,7 +176,7 @@ export default function Setup() {
             <Loading label={t('auth.setup.contacting')} />
           ) : phase === 'error' ? (
             <View className="gap-3">
-              <ErrorState message={t('auth.setup.contactError')} onRetry={probe} />
+              <ErrorState message={t('auth.setup.contactError')} onRetry={() => void probe()} />
               <Button title={t('auth.setup.changeAddress')} variant="secondary" onPress={() => setPhase('url')} />
             </View>
           ) : phase === 'success' ? (
@@ -189,10 +195,10 @@ export default function Setup() {
                 inputMode="url"
                 value={serverUrl}
                 onChangeText={setServerUrl}
-                onSubmitEditing={probe}
+                onSubmitEditing={() => void probe()}
                 help={t('auth.setup.serverAddressHelp')}
               />
-              <Button title={t('auth.setup.continue')} icon="arrow-forward" disabled={!serverUrl.trim()} onPress={probe} />
+              <Button title={t('auth.setup.continue')} icon="arrow-forward" disabled={!serverUrl.trim()} onPress={() => void probe()} />
             </View>
           ) : (
             // phase === 'form'
@@ -223,7 +229,6 @@ export default function Setup() {
               <Field
                 label={t('auth.setup.usernameLabel')}
                 icon="person-outline"
-                placeholder="admin"
                 autoCapitalize="none"
                 autoCorrect={false}
                 autoComplete="username"
@@ -245,7 +250,6 @@ export default function Setup() {
               <Field
                 label={t('auth.setup.passwordLabel')}
                 icon="lock-closed-outline"
-                placeholder="••••••••"
                 secureTextEntry={!reveal}
                 autoComplete="new-password"
                 value={values.password}
@@ -267,7 +271,6 @@ export default function Setup() {
               <Field
                 label={t('auth.setup.confirmLabel')}
                 icon="lock-closed-outline"
-                placeholder="••••••••"
                 secureTextEntry={!reveal}
                 autoComplete="new-password"
                 value={values.confirm}
@@ -289,9 +292,11 @@ export default function Setup() {
               />
 
               <Button title={t('auth.setup.createAdmin')} icon="shield-checkmark" onPress={submit} />
-              <Pressable onPress={() => setPhase('url')} className="items-center py-1 active:opacity-60">
-                <Text className="text-sm text-muted">{t('auth.setup.changeServerAddress')}</Text>
-              </Pressable>
+              {selfUrl ? null : (
+                <Pressable onPress={() => setPhase('url')} className="items-center py-1 active:opacity-60">
+                  <Text className="text-sm text-muted">{t('auth.setup.changeServerAddress')}</Text>
+                </Pressable>
+              )}
             </View>
           )}
     </AuthShell>

@@ -11,6 +11,10 @@ import { PlaylistImport } from '../src/api/immerleApi';
 import { useT } from '../src/i18n/store';
 
 const SOURCE_LABELS: Record<string, string> = { spotify: 'Spotify', deezer: 'Deezer' };
+const REF_EXAMPLES: Record<string, string> = {
+  spotify: 'https://open.spotify.com/playlist/…',
+  deezer: 'https://www.deezer.com/playlist/…',
+};
 const label = (s?: string) => (s ? SOURCE_LABELS[s] ?? s : '');
 
 const statusTone = (s?: string): 'success' | 'danger' | 'primary' =>
@@ -81,7 +85,7 @@ export default function ImportScreen() {
             </View>
             <Field
               label={t('tools.import.refLabel')}
-              placeholder="https://open.spotify.com/playlist/…"
+              placeholder={REF_EXAMPLES[source]}
               autoCapitalize="none"
               autoCorrect={false}
               value={ref}

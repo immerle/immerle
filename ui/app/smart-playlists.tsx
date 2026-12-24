@@ -9,6 +9,7 @@ import { Ionicon } from '../src/components/Ionicon';
 import { SmartPlaylist } from '../src/api/immerle/types';
 import { useColors } from '../src/theme/colors';
 import { useT } from '../src/i18n/store';
+import { confirm } from '../src/utils/confirm';
 
 /**
  * Rule-based "smart" playlists: dynamic playlists that re-resolve to tracks
@@ -77,7 +78,7 @@ export default function SmartPlaylists() {
                   </Text>
                 </Pressable>
                 <IconButton name="play" color={colors.foreground} onPress={() => play(item.id)} accessibilityLabel={t('smart.play')} />
-                <IconButton name="trash-outline" color={colors.danger} onPress={() => remove.mutate(item.id)} accessibilityLabel={t('smart.delete')} />
+                <IconButton name="trash-outline" color={colors.danger} onPress={() => confirm({ title: t('smart.deleteTitle'), message: item.name, confirmLabel: t('smart.delete'), onConfirm: () => remove.mutate(item.id) })} accessibilityLabel={t('smart.delete')} />
               </View>
             )}
             contentContainerStyle={{ paddingVertical: 8 }}

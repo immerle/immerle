@@ -26,6 +26,7 @@
     "relative": { "now": "just now", "minute": "{{count}} min", "hour": "{{count}} h", "day": "{{count}} d", "week": "{{count}} wk", "month": "{{count}} mo", "year": { "one": "{{count}} year", "other": "{{count}} years" } }
   },
   "smart": {
+    "deleteTitle": "Delete this smart playlist?",
     "title": "Smart playlists",
     "tabSubtitle": "Rule-based, auto-updating",
     "new": "New",
@@ -33,11 +34,11 @@
     "editTitle": "Edit smart playlist",
     "editSubtitle": "Tracks update automatically from your rules",
     "unavailableTitle": "Smart playlists unavailable",
-    "unavailableSubtitle": "This server has them disabled.",
+    "unavailableSubtitle": "This version of the app has them turned off.",
     "loadError": "Couldn't load smart playlists.",
     "emptyTitle": "No smart playlists",
     "emptySubtitle": "Create one to auto-collect tracks by rules.",
-    "conditionCount": "{{count}} rule(s)",
+    "conditionCount": { "one": "{{count}} rule", "other": "{{count}} rules" },
     "untitled": "Untitled",
     "name": "Name",
     "namePlaceholder": "e.g. Heavy rotation",
@@ -56,7 +57,7 @@
     "orderAsc": "Ascending",
     "orderDesc": "Descending",
     "preview": "Preview",
-    "previewCount": "{{count}} tracks",
+    "previewCount": { "one": "{{count}} track", "other": "{{count}} tracks" },
     "play": "Play",
     "save": "Save",
     "delete": "Delete",
@@ -77,7 +78,7 @@
     "emptyTitle": "No stations",
     "emptySubtitle": "Ask an admin to add some.",
     "favorites": "Favorites",
-    "stationCount": "{{count}} stations",
+    "stationCount": { "one": "{{count}} station", "other": "{{count}} stations" },
     "noFavorites": "No favorites yet",
     "noFavoritesSubtitle": "Tap the heart on a station to add it here.",
     "like": "Add to favorites",
@@ -116,7 +117,7 @@
     "topTracks": "Top tracks",
     "topArtists": "Top artists",
     "topGenres": "Top genres",
-    "playsShort": "{{count}} plays",
+    "playsShort": { "one": "{{count}} play", "other": "{{count}} plays" },
     "month": { "jan": "J", "feb": "F", "mar": "M", "apr": "A", "may": "M", "jun": "J", "jul": "J", "aug": "A", "sep": "S", "oct": "O", "nov": "N", "dec": "D" }
   },
   "bandcamp": {
@@ -145,7 +146,7 @@
   "offline": {
     "title": "Offline downloads",
     "subtitle": "Tracks saved on this device",
-    "summary": "{{count}} tracks · {{size}}",
+    "summary": { "one": "{{count}} track · {{size}}", "other": "{{count}} tracks · {{size}}" },
     "emptyTitle": "No downloads yet",
     "emptySubtitle": "Use the ··· menu on a track to download it for offline playback.",
     "clearAll": "Remove all downloads",
@@ -207,6 +208,8 @@
     "logout": "Log out"
   },
   "errors": {
+    "server_unreachable": "The server did not answer. Check its address and your connection.",
+    "invalid_credentials": "Wrong username or password.",
     "unknown": "Something went wrong.",
     "internal": "Server error. Please try again.",
     "validation": "Some fields are invalid.",
@@ -277,16 +280,18 @@
       "submit": "Sign in"
     },
     "setup": {
+      "errPasswordShort": "This password is too short: 8 characters minimum.",
+      "errUsername": "Enter a username using only letters, digits, dots, dashes and underscores.",
       "subtitleUrl": "Initial server setup",
       "subtitleForm": "Create the administrator account",
-      "haveAccount": "I already have an account — Sign in",
+      "haveAccount": "I already have an account",
       "contacting": "Contacting the server…",
       "contactError": "Could not reach the server.",
       "changeAddress": "Change address",
       "serverAddressLabel": "Server address",
       "serverAddressHelp": "The app will check whether this server requires initial setup.",
       "continue": "Continue",
-      "insecureWarning": "⚠ Unencrypted connection — the password will travel in clear text. Use HTTPS.",
+      "insecureWarning": "This connection is not encrypted: your password can be read on the network. Use HTTPS if you can.",
       "tokenLabel": "Setup token",
       "tokenPlaceholder": "Token shown at server startup",
       "tokenHelp": "Token shown in the server logs (or the data/setup-token file).",
@@ -310,7 +315,7 @@
       "errTokenRequired": "Token required.",
       "errPasswordMismatch": "Passwords do not match.",
       "errEmailInvalid": "Invalid email format.",
-      "errNetwork": "Network error — check the connection to the server.",
+      "errNetwork": "Network error. Check the connection to the server.",
       "errFieldInvalid": "Invalid field.",
       "errCreateFailed": "Creation failed. Try again."
     }
@@ -348,7 +353,7 @@
     "playlists": {
       "title": "Playlists",
       "likedTracks": "Liked tracks",
-      "likedSubtitle": "{{count}} tracks · liked",
+      "likedSubtitle": { "one": "{{count}} liked track", "other": "{{count}} liked tracks" },
       "open": "Open",
       "publicPlaylists": "Public playlists",
       "newPlaylist": "New playlist",
@@ -357,7 +362,7 @@
       "loadError": "Couldn't load playlists.",
       "empty": "No playlists",
       "emptySubtitle": "Create one with the + button.",
-      "trackCount": "{{count}} tracks"
+      "trackCount": { "one": "{{count}} track", "other": "{{count}} tracks" }
     },
     "admin": {
       "restricted": "Access denied",
@@ -488,7 +493,7 @@
       "you": "You",
       "statPlays": "Plays",
       "statHours": "Hours",
-      "statPlaylists": "Playlists",
+      "statPlaylists": "Public playlists",
       "hallOfFame": "Hall of Fame",
       "seeAll": "See all ({{count}})",
       "recentPlays": "Recent plays",
@@ -513,7 +518,7 @@
       "emptyTitle": "No public playlists",
       "emptySubtitle": "Nothing to discover for now.",
       "subscribeHint": "Subscribe to add a playlist to your library (read-only).",
-      "byOwner": "by {{owner}} · {{count}} tracks",
+      "byOwner": { "one": "by {{owner}} · {{count}} track", "other": "by {{owner}} · {{count}} tracks" },
       "subscribed": "Subscribed",
       "subscribe": "Subscribe"
     }
@@ -606,7 +611,7 @@
     },
     "settings": {
       "title": "Settings",
-      "headerSubtitle": "Runtime configuration of the instance",
+      "headerSubtitle": "Server configuration",
       "loadError": "Could not load the settings.",
       "restartTranscode": "Transcoding",
       "restartScanWatch": "Library watching",
@@ -639,10 +644,10 @@
       "profiles": "Profiles",
       "cleanupDescription": "Purges downloaded files older than {{days}} days, every {{hours}} h.",
       "autoSweep": "Automatic sweep",
-      "removedCount": "{{count}} removed",
+      "removedCount": { "one": "{{count}} removed", "other": "{{count}} removed" },
       "runCleanup": "Run cleanup now",
       "chartsDescription": "Public playlists synced weekly from worldwide Spotify charts (top tracks by country).",
-      "chartsSyncedCount": "{{count}} synced",
+      "chartsSyncedCount": { "one": "{{count}} synced", "other": "{{count}} synced" },
       "runChartsSync": "Sync charts now",
       "concertsTitle": "Concert discovery",
       "concertsDescription": "Matches each user's top-listened artists against every source below, once daily, in the country below — the same country for the whole instance.",
@@ -655,7 +660,7 @@
       "keyConfigured": "Configured — leave blank to keep it",
       "keyNotConfigured": "Not set",
       "concertsKeysHelp": "Keys are write-only: never shown again once saved.",
-      "concertsSyncedCount": "{{count}} new matches",
+      "concertsSyncedCount": { "one": "{{count}} new match", "other": "{{count}} new matches" },
       "runConcertsSync": "Sync concerts now",
       "lastFmTitle": "Last.fm",
       "lastFmSubtitle": "Scrobbling app credentials",
@@ -690,7 +695,7 @@
       "sonicWorkersHelp": "More is faster but uses more CPU. 1 is a good fit for a Raspberry Pi.",
       "sonicUnavailable": "ffmpeg was not found (see Transcoding), audio analysis can't run.",
       "sonicProgress": "{{analyzed}} / {{total}} tracks analyzed",
-      "sonicFailed": "{{count}} could not be analyzed",
+      "sonicFailed": { "one": "{{count}} could not be analyzed", "other": "{{count}} could not be analyzed" },
       "sonicFeatures": "Features",
       "sonicRadio": "Track radio",
       "sonicNeedsAnalysis": "Needs the analysis",
@@ -725,7 +730,7 @@
       "deleteConfirmTitle": "Delete this user?",
       "cancel": "Cancel",
       "delete": "Delete",
-      "accountCount": "{{count}} account(s)",
+      "accountCount": { "one": "{{count}} account", "other": "{{count}} accounts" },
       "newUser": "New user",
       "usernameLabel": "Username",
       "displayNameLabel": "Display name (optional)",
@@ -748,12 +753,12 @@
       "search": "Find duplicates",
       "loadError": "Could not load the duplicates.",
       "none": "No duplicates found.",
-      "groupCount": "{{count}} group(s) of duplicates",
+      "groupCount": { "one": "{{count}} group of duplicates", "other": "{{count}} groups of duplicates" },
       "keep": "Keep"
     },
     "tracks": {
       "title": "Tracks",
-      "trackCount": "{{count}} track(s)",
+      "trackCount": { "one": "{{count}} track", "other": "{{count}} tracks" },
       "searchLabel": "Search",
       "searchPlaceholder": "Title, artist or album",
       "loadError": "Could not load the tracks.",
@@ -786,7 +791,7 @@
       "idleDescription": "Run a scan to detect new files or rebuild the full index.",
       "full": "Full scan",
       "autoScan": "Automatic scan",
-      "intervalLabel": "Scan interval (s, 0 = never)",
+      "intervalLabel": "Scan interval (minutes, 0 = never)",
       "watchFiles": "Watch files continuously",
       "restart": "Restart",
       "restartNotice": "Restart the instance to apply watching.",
@@ -814,7 +819,7 @@
     "album": {
       "notFound": "Album not found.",
       "label": "Album",
-      "trackCount": "{{count}} tracks",
+      "trackCount": { "one": "{{count}} track", "other": "{{count}} tracks" },
       "play": "Play album",
       "shuffle": "Shuffle",
       "radio": "Start radio"
@@ -822,7 +827,7 @@
     "artist": {
       "notFound": "Artist not found.",
       "label": "Artist",
-      "albumCount": "{{count}} albums",
+      "albumCount": { "one": "{{count}} album", "other": "{{count}} albums" },
       "play": "Play artist",
       "shuffle": "Shuffle",
       "radio": "Start radio",
@@ -844,7 +849,7 @@
       "deleteMessage": "“{{name}}” will be deleted.",
       "deleteConfirm": "Delete",
       "namePlaceholder": "Playlist name",
-      "trackCount": "{{count}} tracks",
+      "trackCount": { "one": "{{count}} track", "other": "{{count}} tracks" },
       "subscriptionBadge": "Subscription",
       "publicBadge": "Public",
       "edit": "Edit",
@@ -853,7 +858,7 @@
       "play": "Play playlist",
       "autoDj": "Play with Auto-DJ",
       "publicToggle": "Public playlist",
-      "publicHint": "Visible in “Public playlists”; opt-in subscription.",
+      "publicHint": "Visible in “Public playlists”. Others can choose to follow it.",
       "reorderHandle": "Drag to reorder",
       "collaborator": "Collaborator",
       "usernamePlaceholder": "Username",
@@ -912,7 +917,7 @@
     },
     "hallOfFame": {
       "title": "Hall of Fame",
-      "trackCount": "{{count}} tracks",
+      "trackCount": { "one": "{{count}} track", "other": "{{count}} tracks" },
       "loadError": "Unable to load your Hall of Fame.",
       "empty": "Your Hall of Fame is empty",
       "emptySubtitle": "Add tracks from a track's menu.",
@@ -926,7 +931,7 @@
     },
     "liked": {
       "title": "Liked tracks",
-      "trackCount": "{{count}} tracks",
+      "trackCount": { "one": "{{count}} track", "other": "{{count}} tracks" },
       "shuffle": "Shuffle",
       "play": "Play liked tracks",
       "loadError": "Unable to load liked tracks.",
@@ -966,7 +971,7 @@
     },
     "local": {
       "title": "Local music",
-      "trackCount": "{{count}} tracks",
+      "trackCount": { "one": "{{count}} track", "other": "{{count}} tracks" },
       "play": "Play local music",
       "loadError": "Could not load your local music.",
       "empty": "No local music yet",
@@ -1006,8 +1011,8 @@
       "statusError": "Error",
       "matchedCount": "{{matched}}/{{total}} found",
       "doubtfulCount": "{{count}} doubtful",
-      "missingCount": "{{count}} missing",
-      "failedCount": "{{count}} failed"
+      "missingCount": { "one": "{{count}} missing", "other": "{{count}} missing" },
+      "failedCount": { "one": "{{count}} failed", "other": "{{count}} failed" }
     },
     "importDetail": {
       "notFound": "Import not found.",
