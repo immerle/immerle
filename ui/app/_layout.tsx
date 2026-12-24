@@ -16,6 +16,7 @@ import { useSearchUI } from '../src/search/store';
 import { useDownloads } from '../src/offline/store';
 import { useOfflineCatalog } from '../src/offline/catalog';
 import { TrackMenu } from '../src/components/trackMenu';
+import { ConfirmHost } from '../src/components/ConfirmHost';
 import { ToastHost } from '../src/components/Toast';
 import { PlayerBar } from '../src/components/PlayerBar';
 import { TopBar } from '../src/components/TopBar';
@@ -173,6 +174,7 @@ export default function RootLayout() {
           <TrackMenu />
           <SearchOverlay />
           {!wide ? <MobileDrawer /> : null}
+          <ConfirmHost />
           <ToastHost />
           </AccentScope>
         </QueryClientProvider>

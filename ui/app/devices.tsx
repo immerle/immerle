@@ -1,4 +1,4 @@
-import { Alert, Platform, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { useDevices, useTokenMutations } from '../src/query/account';
 import { Badge, Card, EmptyState, ErrorState, IconButton, Loading } from '../src/components/ui';
@@ -7,6 +7,7 @@ import { Ionicon } from '../src/components/Ionicon';
 import { APITokenView } from '../src/api/immerleApi';
 import { useColors } from '../src/theme/colors';
 import { useT } from '../src/i18n/store';
+import { confirm } from '../src/utils/confirm';
 
 /**
  * App-login sessions (`isDevice` tokens from GET /tokens, see useDevices), with
@@ -17,15 +18,13 @@ export default function Devices() {
   const q = useDevices();
   const { revoke } = useTokenMutations();
 
-  const confirmRevoke = (id: string, label: string) => {
-    const doIt = () => revoke.mutate(id);
-    if (Platform.OS === 'web') doIt();
-    else
-      Alert.alert(t('tools.devices.revokeConfirmTitle'), label, [
-        { text: t('tools.devices.cancel'), style: 'cancel' },
-        { text: t('tools.devices.revoke'), style: 'destructive', onPress: doIt },
-      ]);
-  };
+  const confirmRevoke = (id: string, label: string) =>
+    confirm({
+      title: t('tools.devices.revokeConfirmTitle'),
+      message: label,
+      confirmLabel: t('tools.devices.revoke'),
+      onConfirm: () => revoke.mutate(id),
+    });
 
   return (
     <>

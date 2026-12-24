@@ -767,6 +767,7 @@
       "delete": "Supprimer",
       "cancel": "Annuler",
       "deleteConfirmTitle": "Supprimer ce morceau ?",
+      "deleteConfirmMessage": "« {{title}} » sera supprimé, avec son fichier audio sur le serveur. Cette action est définitive.",
       "prev": "Précédent",
       "next": "Suivant",
       "range": "{{from}}–{{to}} sur {{total}}"
@@ -1166,6 +1167,9 @@
       "download": "Télécharger hors-ligne",
       "downloading": "Téléchargement…",
       "removeDownload": "Retirer le téléchargement"
+    },
+    "confirm": {
+      "cancel": "Annuler"
     },
     "search": {
       "searchTitle": "Rechercher",

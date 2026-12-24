@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, Platform, Pressable, Switch, Text, View } from 'react-native';
+import { Platform, Pressable, Switch, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import {
@@ -19,6 +19,7 @@ import { Ionicon } from '../../src/components/Ionicon';
 import { formatBytes, formatCount, formatDuration } from '../../src/utils/format';
 import { useColors } from '../../src/theme/colors';
 import { useT } from '../../src/i18n/store';
+import { confirm } from '../../src/utils/confirm';
 
 const PAGE_SIZE = 50;
 
@@ -233,15 +234,13 @@ function DuplicatesCard() {
 
   if (!client?.isFeatureEnabled('sonicDuplicates')) return null;
 
-  const confirmDelete = (track: Song) => {
-    const doDelete = () => remove.mutate(track.id);
-    if (Platform.OS === 'web') doDelete();
-    else
-      Alert.alert(t('admin.tracks.deleteConfirmTitle'), track.title, [
-        { text: t('admin.tracks.cancel'), style: 'cancel' },
-        { text: t('admin.tracks.delete'), style: 'destructive', onPress: doDelete },
-      ]);
-  };
+  const confirmDelete = (track: Song) =>
+    confirm({
+      title: t('admin.tracks.deleteConfirmTitle'),
+      message: t('admin.tracks.deleteConfirmMessage', { title: track.title }),
+      confirmLabel: t('admin.tracks.delete'),
+      onConfirm: () => remove.mutate(track.id),
+    });
 
   return (
     <Card className="gap-3">
@@ -336,15 +335,13 @@ function TrackRow({
     uploadCover.mutate({ id: track.id, uri: asset.uri, mime: asset.mimeType ?? 'image/jpeg' });
   };
 
-  const confirmDelete = () => {
-    const doDelete = () => remove.mutate(track.id);
-    if (Platform.OS === 'web') doDelete();
-    else
-      Alert.alert(t('admin.tracks.deleteConfirmTitle'), track.title, [
-        { text: t('admin.tracks.cancel'), style: 'cancel' },
-        { text: t('admin.tracks.delete'), style: 'destructive', onPress: doDelete },
-      ]);
-  };
+  const confirmDelete = () =>
+    confirm({
+      title: t('admin.tracks.deleteConfirmTitle'),
+      message: t('admin.tracks.deleteConfirmMessage', { title: track.title }),
+      confirmLabel: t('admin.tracks.delete'),
+      onConfirm: () => remove.mutate(track.id),
+    });
 
   return (
     <View className={first ? '' : 'border-t border-border'}>
