@@ -8,7 +8,7 @@ import { CoverArt } from '../../src/components/CoverArt';
 import { HeroBackdrop } from '../../src/components/HeroBackdrop';
 import { TrackList } from '../../src/components/TrackList';
 import { ErrorState, IconButton, Skeleton } from '../../src/components/ui';
-import { PlayButton } from '../../src/components/PlayButton';
+import { ContextPlayButton } from '../../src/components/ContextPlayButton';
 import { DownloadButton } from '../../src/components/DownloadButton';
 import { usePlayer } from '../../src/audio/store';
 import { useStartRadio } from '../../src/query/sonic';
@@ -126,7 +126,7 @@ export default function AlbumDetail() {
       </HeroBackdrop>
 
       <View className="flex-row items-center gap-5 px-4 py-4">
-        <PlayButton onPress={playAll} size={56} accessibilityLabel={t('media.album.play')} />
+        <ContextPlayButton songs={songs} onStart={playAll} accessibilityLabel={t('media.album.play')} />
         <IconButton name="shuffle" size={26} color={shuffleOn ? colors.primary : colors.muted} onPress={shuffle} accessibilityLabel={t('media.album.shuffle')} />
         {radio.available ? (
           <IconButton name="radio-outline" size={26} color={colors.muted} onPress={() => void radio.start([album.id])} accessibilityLabel={t('media.album.radio')} />

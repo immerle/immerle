@@ -12,6 +12,7 @@ import { queryClient } from '../src/query/queryClient';
 import { useAuth } from '../src/auth/store';
 import { useTheme } from '../src/theme/store';
 import { usePlayer } from '../src/audio/store';
+import { usePlayerShortcuts } from '../src/audio/shortcuts';
 import { useSearchUI } from '../src/search/store';
 import { useDownloads } from '../src/offline/store';
 import { useOfflineCatalog } from '../src/offline/catalog';
@@ -43,6 +44,7 @@ import { installRouterKeyStripper } from '../src/utils/routerKey';
 export default function RootLayout() {
   const t = useT();
   const locale = useLocale((s) => s.preference);
+  usePlayerShortcuts();
   const { colorScheme } = useColorScheme();
   const { width } = useWindowDimensions();
   const pathname = usePathname();

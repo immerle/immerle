@@ -23,6 +23,7 @@ import { queryClient } from '../query/queryClient';
 import { invalidateCatalog } from '../query/keys';
 import { Song } from '../api/subsonic/types';
 import { formatDuration } from '../utils/format';
+import { sliderKeyboardProps } from '../utils/sliderKeys';
 import { useColors } from '../theme/colors';
 import { WIDE_BREAKPOINT } from '../theme/layout';
 import { useT } from '../i18n/store';
@@ -92,7 +93,7 @@ function IdleBar() {
         <Text className="text-sm text-muted">{t('components.player.nothingPlaying')}</Text>
       </View>
       <View className="flex-[1.5] items-center">
-        <PlayButton size={40} />
+        <PlayButton size={40} disabled />
       </View>
       <View className="flex-1 flex-row items-center justify-end gap-3">
         <OfflineIndicator />
@@ -248,6 +249,15 @@ function WideBar({ song, status, position, duration }: BarProps) {
           <Text className="w-10 text-right text-[11px] text-muted">{formatDuration(shown)}</Text>
           <Slider
             style={{ flex: 1, opacity: seekDisabled ? 0.4 : song.remote ? 0.7 : 1 }}
+            {...sliderKeyboardProps({
+              label: t('components.player.seek'),
+              value: shown,
+              max: duration > 0 ? duration : 1,
+              step: 5,
+              valueText: t('components.player.seekValue', { position: formatDuration(shown), duration: formatDuration(duration) }),
+              onChange: (v) => void seekTo(v),
+              disabled: seekDisabled,
+            })}
             disabled={seekDisabled}
             minimumValue={0}
             maximumValue={duration > 0 ? duration : 1}
@@ -314,7 +324,14 @@ function VolumeBar({ volume, onChange }: { volume: number; onChange: (v: number)
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       style={{ width: 96, height: 16, justifyContent: 'center' }}
       accessibilityRole="adjustable"
-      accessibilityLabel={t('components.player.volume')}
+      {...sliderKeyboardProps({
+        label: t('components.player.volume'),
+        value: volume * 100,
+        max: 100,
+        step: 5,
+        valueText: `${Math.round(volume * 100)} %`,
+        onChange: (v) => onChange(v / 100),
+      })}
       onStartShouldSetResponder={() => true}
       onMoveShouldSetResponder={() => true}
       onResponderGrant={(e) => apply(e.nativeEvent.locationX)}

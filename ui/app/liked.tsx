@@ -3,7 +3,7 @@ import { Stack } from 'expo-router';
 import { useStarred } from '../src/query/library';
 import { TrackList } from '../src/components/TrackList';
 import { LikedCover } from '../src/components/LikedCover';
-import { PlayButton } from '../src/components/PlayButton';
+import { ContextPlayButton } from '../src/components/ContextPlayButton';
 import { EmptyState, ErrorState, IconButton, Loading } from '../src/components/ui';
 import { usePlayer } from '../src/audio/store';
 import { formatDuration } from '../src/utils/format';
@@ -37,9 +37,9 @@ export default function Liked() {
           onPress={() => playShuffled(songs)}
           accessibilityLabel={t('media.liked.shuffle')}
         />
-        <PlayButton
-          onPress={() => songs.length && playSongs(songs, 0)}
-          size={56}
+        <ContextPlayButton
+          songs={songs}
+          onStart={() => playSongs(songs, 0)}
           accessibilityLabel={t('media.liked.play')}
         />
       </View>

@@ -20,6 +20,7 @@ export default function Queue() {
   const skipTo = usePlayer((s) => s.skipTo);
   const move = usePlayer((s) => s.move);
   const removeAt = usePlayer((s) => s.removeAt);
+  const clearUpcoming = usePlayer((s) => s.clearUpcoming);
   const autoDj = useAutoDj();
 
   if (songs.length === 0) {
@@ -34,10 +35,15 @@ export default function Queue() {
         estimatedItemSize={64}
         extraData={index}
         ListHeaderComponent={
-          autoDj.available && songs.length - index > 2 ? (
-            <View className="flex-row items-center justify-between gap-3 px-3 pb-1 pt-3">
-              <Text className="flex-1 text-sm text-muted">{t('media.queue.autoDjHint')}</Text>
-              <Button title={t('media.queue.autoDj')} icon="pulse-outline" variant="secondary" size="sm" loading={autoDj.busy} onPress={() => void autoDj.reorderQueue()} />
+          songs.length - index > 1 ? (
+            <View className="flex-row flex-wrap items-center justify-end gap-2 px-3 pb-1 pt-3">
+              {autoDj.available && songs.length - index > 2 ? (
+                <>
+                  <Text className="flex-1 text-sm text-muted">{t('media.queue.autoDjHint')}</Text>
+                  <Button title={t('media.queue.autoDj')} icon="pulse-outline" variant="secondary" size="sm" loading={autoDj.busy} onPress={() => void autoDj.reorderQueue()} />
+                </>
+              ) : null}
+              <Button title={t('media.queue.clear')} variant="secondary" size="sm" onPress={() => void clearUpcoming()} />
             </View>
           ) : null
         }
@@ -56,9 +62,9 @@ export default function Queue() {
                   </Text>
                 </View>
               </Pressable>
-              <IconButton name="chevron-up" size={20} color={colors.muted} onPress={() => i > 0 && move(i, i - 1)} />
-              <IconButton name="chevron-down" size={20} color={colors.muted} onPress={() => i < songs.length - 1 && move(i, i + 1)} />
-              <IconButton name="remove-circle" size={20} color={colors.danger} onPress={() => removeAt(i)} />
+              <IconButton name="chevron-up" size={20} color={colors.muted} disabled={i === 0} accessibilityLabel={t('media.queue.moveUp', { title: item.title })} onPress={() => move(i, i - 1)} />
+              <IconButton name="chevron-down" size={20} color={colors.muted} disabled={i === songs.length - 1} accessibilityLabel={t('media.queue.moveDown', { title: item.title })} onPress={() => move(i, i + 1)} />
+              <IconButton name="close" size={20} color={colors.muted} accessibilityLabel={t('media.queue.remove', { title: item.title })} onPress={() => removeAt(i)} />
             </View>
           );
         }}
