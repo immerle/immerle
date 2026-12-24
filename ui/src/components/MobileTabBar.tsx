@@ -14,7 +14,7 @@ type BottomTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tab
 const ICONS: Record<string, { on: string; off: string }> = {
   index: { on: 'home', off: 'home-outline' },
   search: { on: 'search', off: 'search-outline' },
-  playlists: { on: 'list', off: 'list-outline' },
+  playlists: { on: 'library', off: 'library-outline' },
   social: { on: 'people', off: 'people-outline' },
   admin: { on: 'shield-checkmark', off: 'shield-checkmark-outline' },
   settings: { on: 'settings', off: 'settings-outline' },

@@ -7,6 +7,7 @@ import { PlaylistCover } from './PlaylistCover';
 import { LikedCover } from './LikedCover';
 import { LocalCover } from './LocalCover';
 import { Ionicon } from './Ionicon';
+import { LibraryNav } from './LibraryNav';
 import { IconButton, Field, Button } from './ui';
 import { useUI } from '../stores/ui';
 import { Playlist } from '../api/subsonic/types';
@@ -102,6 +103,8 @@ export function LibrarySidebar() {
         </View>
       ) : null}
 
+      {!collapsed ? <LibraryNav /> : null}
+
       {/* Local filter + sort (no API calls) */}
       {!collapsed ? (
         <View className="flex-row items-center gap-2 px-3 pb-2">
@@ -137,7 +140,7 @@ export function LibrarySidebar() {
           />
           <View
             className="rounded-xl border border-border bg-surface py-1"
-            style={{ position: 'absolute', right: 12, top: 96, width: 200, zIndex: 20 }}
+            style={{ position: 'absolute', right: 12, top: 140, width: 200, zIndex: 20 }}
           >
             <Text className="px-3 py-1 text-xs font-medium text-muted">{t('components.sidebar.sortBy')}</Text>
             {SORTS.map((s) => (

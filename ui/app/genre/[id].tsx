@@ -1,8 +1,9 @@
-import { View } from 'react-native';
+import { Text, useWindowDimensions, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useSongsByGenre } from '../../src/query/library';
 import { TrackList } from '../../src/components/TrackList';
 import { EmptyState, ErrorState, Loading } from '../../src/components/ui';
+import { WIDE_BREAKPOINT } from '../../src/theme/layout';
 import { useT } from '../../src/i18n/store';
 import { useWebTitle } from '../../src/utils/documentTitle';
 
@@ -10,6 +11,7 @@ import { useWebTitle } from '../../src/utils/documentTitle';
 export default function GenreDetail() {
   const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
+  const wide = useWindowDimensions().width >= WIDE_BREAKPOINT;
   const genre = decodeURIComponent(id ?? '');
   const q = useSongsByGenre(genre);
   useWebTitle(genre);
@@ -25,7 +27,10 @@ export default function GenreDetail() {
         ) : !q.data?.length ? (
           <EmptyState title={t('media.genre.empty')} />
         ) : (
-          <TrackList songs={q.data} refreshing={q.isRefetching} onRefresh={q.refetch} />
+          <TrackList
+            songs={q.data}
+            header={wide ? <Text className="px-4 pb-2 pt-5 text-3xl font-bold tracking-tight text-foreground">{genre}</Text> : undefined}
+            refreshing={q.isRefetching} onRefresh={q.refetch} />
         )}
       </View>
     </>

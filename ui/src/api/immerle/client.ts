@@ -1,4 +1,6 @@
 import {
+  Artist,
+  Genre,
   Album,
   AlbumWithSongs,
   ArtistWithAlbums,
@@ -26,6 +28,8 @@ import {
   toSong,
   toStarred,
   toSubsonicUser,
+  toArtist,
+  toGenre,
 } from './catalog';
 import {
   ActivityEventView,
@@ -323,6 +327,18 @@ export class ImmerleClient {
     });
     if (error) throw apiErr(error, 'browse.albumList', response);
     return data.albums.map(toAlbum);
+  }
+
+  async getArtists(signal?: AbortSignal): Promise<Artist[]> {
+    const { data, error, response } = await this.api.GET('/artists', { signal });
+    if (error) throw apiErr(error, 'browse.artists', response);
+    return data.artists.map(toArtist);
+  }
+
+  async getGenres(signal?: AbortSignal): Promise<Genre[]> {
+    const { data, error, response } = await this.api.GET('/genres', { signal });
+    if (error) throw apiErr(error, 'browse.genres', response);
+    return data.genres.map(toGenre);
   }
 
   async getSongsByGenre(genre: string, count = 200, signal?: AbortSignal): Promise<Song[]> {
