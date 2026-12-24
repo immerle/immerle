@@ -25,6 +25,21 @@
     "bytes": { "b": "o", "kb": "Ko", "mb": "Mo", "gb": "Go", "tb": "To" },
     "relative": { "now": "à l'instant", "minute": "{{count}} min", "hour": "{{count}} h", "day": "{{count}} j", "week": "{{count}} sem", "month": "{{count}} mois", "year": { "one": "{{count}} an", "other": "{{count}} ans" } }
   },
+  "library": {
+    "albums": "Albums",
+    "artists": "Artistes",
+    "genres": "Genres",
+    "loadError": "Impossible de charger votre bibliothèque.",
+    "empty": "Rien ici pour l'instant",
+    "emptySubtitle": "Votre musique apparaît ici une fois scannée par le serveur.",
+    "noGenres": "Aucun de vos fichiers n'indique de genre.",
+    "filterArtists": "Filtrer les artistes",
+    "sort": {
+      "alphabeticalByName": "Par titre",
+      "alphabeticalByArtist": "Par artiste",
+      "newest": "Ajoutés récemment"
+    }
+  },
   "smart": {
     "deleteTitle": "Supprimer cette playlist intelligente ?",
     "title": "Playlists intelligentes",

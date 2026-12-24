@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useAuth } from '../auth/store';
 import { qk } from './keys';
 
@@ -29,6 +29,30 @@ export function useAlbumList(type: string, genre?: string) {
     enabled: !!client,
     queryFn: () => client!.getAlbumList(type, { size: 100, genre }),
   });
+}
+
+const ALBUM_PAGE = 60;
+
+/** Every album of the library, a page at a time. */
+export function useAllAlbums(type: 'alphabeticalByName' | 'alphabeticalByArtist' | 'newest') {
+  const client = useAuth((s) => s.client);
+  return useInfiniteQuery({
+    queryKey: qk.allAlbums(type),
+    enabled: !!client,
+    initialPageParam: 0,
+    queryFn: ({ pageParam, signal }) => client!.getAlbumList(type, { size: ALBUM_PAGE, offset: pageParam }, signal),
+    getNextPageParam: (last, pages) => (last.length < ALBUM_PAGE ? undefined : pages.length * ALBUM_PAGE),
+  });
+}
+
+export function useArtists() {
+  const client = useAuth((s) => s.client);
+  return useQuery({ queryKey: qk.artists, enabled: !!client, queryFn: ({ signal }) => client!.getArtists(signal) });
+}
+
+export function useGenres() {
+  const client = useAuth((s) => s.client);
+  return useQuery({ queryKey: qk.genres, enabled: !!client, queryFn: ({ signal }) => client!.getGenres(signal) });
 }
 
 export function useSongsByGenre(genre: string) {

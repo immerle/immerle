@@ -198,18 +198,21 @@ export function Chip({
   active,
   onPress,
   icon,
+  size = 'md',
 }: {
   label: string;
   active?: boolean;
   onPress?: () => void;
   icon?: string;
+  size?: 'sm' | 'md';
 }) {
   const colors = useColors();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      className={`flex-row items-center gap-1.5 self-start rounded-full px-4 py-2 active:opacity-80 ${
+      aria-pressed={active}
+      className={`flex-row items-center gap-1.5 self-start rounded-full ${size === 'sm' ? 'px-3 py-1.5' : 'px-4 py-2'} active:opacity-80 ${
         active ? 'bg-primary' : 'bg-surface-alt'
       }`}
     >
@@ -217,7 +220,7 @@ export function Chip({
         <Ionicon name={icon} size={15} color={active ? colors.primaryForeground : colors.foreground} />
       ) : null}
       <Text
-        className={`text-sm font-semibold ${active ? 'text-primary-foreground' : 'text-foreground'}`}
+        className={`font-semibold ${size === 'sm' ? 'text-[13px]' : 'text-sm'} ${active ? 'text-primary-foreground' : 'text-foreground'}`}
       >
         {label}
       </Text>

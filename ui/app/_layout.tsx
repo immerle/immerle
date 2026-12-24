@@ -151,6 +151,7 @@ export default function RootLayout() {
                   <Stack.Screen name="album/[id]" options={{ title: t('media.album.label'), headerShown: !wide }} />
                   <Stack.Screen name="artist/[id]" options={{ title: t('media.artist.label'), headerShown: !wide }} />
                   <Stack.Screen name="profile/[username]" options={{ title: t('settings.profile'), headerShown: !wide }} />
+                  <Stack.Screen name="library/[section]" options={{ headerShown: !wide }} />
                   <Stack.Screen name="genre/[id]" options={{ title: t('navigation.genre'), headerShown: !wide }} />
                   <Stack.Screen name="playlist/[id]" options={{ title: t('components.sidebar.playlist'), headerShown: !wide }} />
                   <Stack.Screen name="liked" options={{ title: t('components.sidebar.likedSongs'), headerShown: !wide }} />

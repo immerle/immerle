@@ -8,6 +8,7 @@ import { useStarred } from '../../src/query/library';
 import { useAuth } from '../../src/auth/store';
 import { PlaylistCover } from '../../src/components/PlaylistCover';
 import { LikedCover } from '../../src/components/LikedCover';
+import { LibraryNav } from '../../src/components/LibraryNav';
 import { LocalCover } from '../../src/components/LocalCover';
 import { HallOfFameCover } from '../../src/components/HallOfFameCover';
 import { Button, EmptyState, ErrorState, Field, Loading } from '../../src/components/ui';
@@ -146,7 +147,7 @@ export default function Playlists() {
   return (
     <SafeAreaView edges={['top']} className="flex-1 bg-background">
       <View className="flex-row items-center justify-between px-4 pb-1 pt-3">
-        <Text className="text-3xl font-bold text-foreground">{t('home.playlists.title')}</Text>
+        <Text className="text-3xl font-bold text-foreground">{t('components.sidebar.library')}</Text>
         <View className="flex-row items-center gap-3">
           {canDiscover ? (
             <IconButton
@@ -166,6 +167,8 @@ export default function Playlists() {
           />
         </View>
       </View>
+
+      <LibraryNav withPlaylists />
 
       {creating ? (
         <View className="gap-2 px-4 py-2">

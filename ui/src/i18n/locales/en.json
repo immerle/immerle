@@ -25,6 +25,21 @@
     "bytes": { "b": "B", "kb": "KB", "mb": "MB", "gb": "GB", "tb": "TB" },
     "relative": { "now": "just now", "minute": "{{count}} min", "hour": "{{count}} h", "day": "{{count}} d", "week": "{{count}} wk", "month": "{{count}} mo", "year": { "one": "{{count}} year", "other": "{{count}} years" } }
   },
+  "library": {
+    "albums": "Albums",
+    "artists": "Artists",
+    "genres": "Genres",
+    "loadError": "Could not load your library.",
+    "empty": "Nothing here yet",
+    "emptySubtitle": "Your music shows up here once the server has scanned it.",
+    "noGenres": "None of your files has a genre tag.",
+    "filterArtists": "Filter artists",
+    "sort": {
+      "alphabeticalByName": "By title",
+      "alphabeticalByArtist": "By artist",
+      "newest": "Recently added"
+    }
+  },
   "smart": {
     "deleteTitle": "Delete this smart playlist?",
     "title": "Smart playlists",
