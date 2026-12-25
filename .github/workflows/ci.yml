@@ -147,6 +147,25 @@ jobs:
       - name: Build web bundle
         run: npm run export:web
 
+  # The Docs workflow only runs on main: build here too, so a pull request cannot break the deployment.
+  docs:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: docs
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0 # the sitemap dates pages from git
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: docs/package-lock.json
+      - run: npm ci
+      - name: Build
+        run: npm run build
+
   security:
     runs-on: ubuntu-latest
     steps:
