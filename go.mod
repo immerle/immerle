@@ -22,7 +22,7 @@ require (
 	github.com/swaggo/http-swagger/v2 v2.0.2
 	golang.org/x/image v0.49.0
 	golang.org/x/sync v0.25.0
-	golang.org/x/term v0.48.0
+	golang.org/x/term v0.49.0
 	golang.org/x/text v0.45.0
 	gopkg.in/yaml.v3 v3.0.1
 	modernc.org/sqlite v1.60.1
