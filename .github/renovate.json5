@@ -62,18 +62,6 @@
       enabled: false,
     },
     {
-      // gray-matter calls yaml.safeLoad, removed in js-yaml 4. Renovate resolves this override against the
-      // js-yaml 4 in the lock file and reports a patch update, so match the current range, not the update type.
-      matchFileNames: [
-        'docs/package.json',
-      ],
-      matchPackageNames: [
-        'js-yaml',
-      ],
-      matchCurrentValue: '/^\\^3\\./',
-      enabled: false,
-    },
-    {
       matchUpdateTypes: [
         'major',
       ],
