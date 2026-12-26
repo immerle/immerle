@@ -14,6 +14,7 @@ import { useColors } from '../../src/theme/colors';
 import { WIDE_BREAKPOINT } from '../../src/theme/layout';
 import { useT } from '../../src/i18n/store';
 import { useWebTitle } from '../../src/utils/documentTitle';
+import { text } from '../../src/theme/text';
 
 const GAP = 16;
 
@@ -32,7 +33,7 @@ export default function Library() {
       <Stack.Screen options={{ title: wide ? title : t('components.sidebar.library') }} />
       <View className="flex-1 bg-background">
         {/* On desktop these live in the sidebar. */}
-        {wide ? <Text {...heading(1)} className="px-4 pb-2 pt-5 text-3xl font-bold tracking-tight text-foreground">{title}</Text> : <LibraryNav withPlaylists />}
+        {wide ? <Text {...heading(1)} className={`px-4 pb-2 pt-5 ${text.page}`}>{title}</Text> : <LibraryNav withPlaylists />}
         {section === 'albums' ? <Albums /> : section === 'artists' ? <Artists /> : <Genres />}
       </View>
     </>

@@ -26,6 +26,7 @@ import { useColors } from '../../src/theme/colors';
 import { Album, Playlist, Song } from '../../src/api/subsonic/types';
 import { useT } from '../../src/i18n/store';
 import { autoPlaylistName } from '../../src/i18n/autoPlaylists';
+import { text } from '../../src/theme/text';
 
 const TILE = 150;
 /** Random picks are an aside: smaller than what the listener chose. */
@@ -75,7 +76,7 @@ function OfflineBanner({ onRetry, retrying }: { onRetry: () => void; retrying: b
     <View className="px-4 pb-2 pt-2">
       <Card className="flex-row items-center gap-3">
         <Ionicon name="cloud-offline-outline" size={22} color={colors.muted} />
-        <Text className="flex-1 text-base font-semibold text-foreground">{t('home.home.offlineTitle')}</Text>
+        <Text className={`flex-1 ${text.card}`}>{t('home.home.offlineTitle')}</Text>
         <Button title={t('home.home.retry')} variant="secondary" size="sm" loading={retrying} onPress={onRetry} />
       </Card>
     </View>
@@ -294,7 +295,7 @@ export default function Home() {
         ) : loading ? (
           <Skeleton radius={0} style={{ height: resumeHeroHeight(wide) }} />
         ) : (
-          <Text {...heading(1)} className="px-4 pb-1 pt-4 text-3xl font-bold tracking-tight text-foreground">{greeting}</Text>
+          <Text {...heading(1)} className={`px-4 pb-1 pt-4 ${text.page}`}>{greeting}</Text>
         )}
 
         <View className="pb-2 pt-3">

@@ -116,7 +116,7 @@ export function SearchOverlay() {
       <View pointerEvents="box-none" className="items-center">
         <View
           pointerEvents="auto"
-          className="mt-2 w-full max-w-[600px] overflow-hidden rounded-2xl border border-border bg-surface"
+          className="mt-2 w-full max-w-[600px] overflow-hidden rounded-xl border border-border bg-surface"
           style={{
             // Concrete px cap (not '80%'): the parent has auto height, so a
             // percentage maxHeight doesn't resolve on web and the inner

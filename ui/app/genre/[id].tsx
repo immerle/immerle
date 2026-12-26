@@ -7,6 +7,7 @@ import { EmptyState, ErrorState, Loading } from '../../src/components/ui';
 import { WIDE_BREAKPOINT } from '../../src/theme/layout';
 import { useT } from '../../src/i18n/store';
 import { useWebTitle } from '../../src/utils/documentTitle';
+import { text } from '../../src/theme/text';
 
 /** Genre detail: a virtualized list of songs tagged with the genre. */
 export default function GenreDetail() {
@@ -30,7 +31,7 @@ export default function GenreDetail() {
         ) : (
           <TrackList
             songs={q.data}
-            header={wide ? <Text {...heading(1)} className="px-4 pb-2 pt-5 text-3xl font-bold tracking-tight text-foreground">{genre}</Text> : undefined}
+            header={wide ? <Text {...heading(1)} className={`px-4 pb-2 pt-5 ${text.page}`}>{genre}</Text> : undefined}
             refreshing={q.isRefetching} onRefresh={q.refetch} />
         )}
       </View>

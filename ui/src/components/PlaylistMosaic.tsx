@@ -12,7 +12,7 @@ import { useColors } from '../theme/colors';
 export function PlaylistMosaic({
   covers,
   size,
-  rounded = 'rounded-2xl',
+  rounded = 'rounded-xl',
   fallbackIcon = 'list',
 }: {
   covers: (string | undefined)[];

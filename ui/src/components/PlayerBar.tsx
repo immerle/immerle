@@ -29,6 +29,7 @@ import { useColors } from '../theme/colors';
 import { WIDE_BREAKPOINT } from '../theme/layout';
 import { useT } from '../i18n/store';
 import { autoPlaylistName } from '../i18n/autoPlaylists';
+import { text } from '../theme/text';
 
 // Routes where the docked bar should not appear (its own full-screen surfaces,
 // and pre-auth screens).
@@ -447,7 +448,7 @@ function AddToPlaylistButton({ song, disabled }: { song: Song; disabled?: boolea
           {anchor ? (
             <View
               style={{ position: 'absolute', left: Math.max(8, anchor.x - 110), bottom: screenH - anchor.y + 8, width: 272 }}
-              className="overflow-hidden rounded-2xl border border-border bg-surface"
+              className="overflow-hidden rounded-xl border border-border bg-surface"
             >
               <Pressable onPress={(e) => e.stopPropagation()}>
                 <Text className="px-4 pb-1 pt-3 text-xs font-medium text-muted">
@@ -483,9 +484,9 @@ function AddToPlaylistButton({ song, disabled }: { song: Song; disabled?: boolea
       {/* Create popin */}
       <Modal transparent visible={createOpen} animationType="fade" onRequestClose={() => setCreateOpen(false)}>
         <Pressable className="flex-1 items-center justify-center bg-black/60 px-6" onPress={() => setCreateOpen(false)}>
-          <Pressable className="w-full max-w-[400px] gap-3 rounded-2xl bg-surface p-5" onPress={(e) => e.stopPropagation()}>
+          <Pressable className="w-full max-w-[400px] gap-3 rounded-xl bg-surface p-5" onPress={(e) => e.stopPropagation()}>
             <View className="flex-row items-center justify-between">
-              <Text className="text-lg font-bold tracking-tight text-foreground">{t('components.player.newPlaylist')}</Text>
+              <Text className={text.dialog}>{t('components.player.newPlaylist')}</Text>
               <IconButton name="close" color={colors.muted} onPress={() => setCreateOpen(false)} accessibilityLabel={t('components.player.close')} />
             </View>
             <Field placeholder={t('components.player.playlistNamePlaceholder')} autoFocus value={newName} onChangeText={setNewName} onSubmitEditing={createAndAdd} />
@@ -605,7 +606,7 @@ export function CastButton({ active, disabled }: { active?: boolean; disabled?: 
           {anchor ? (
             <View
               style={{ position: 'absolute', left: Math.max(8, anchor.x - 180), bottom: screenH - anchor.y + 8, width: 240 }}
-              className="overflow-hidden rounded-2xl border border-border bg-surface"
+              className="overflow-hidden rounded-xl border border-border bg-surface"
             >
               <Pressable onPress={(e) => e.stopPropagation()}>
                 <Text className="px-4 pb-1 pt-3 text-xs font-medium text-muted">

@@ -2,6 +2,7 @@ import { Modal, Pressable, Text, View } from 'react-native';
 import { useConfirm } from '../stores/confirm';
 import { Button } from './ui';
 import { useT } from '../i18n/store';
+import { text } from '../theme/text';
 
 /** Global confirmation dialog (web). Render once at the app root. */
 export function ConfirmHost() {
@@ -20,10 +21,10 @@ export function ConfirmHost() {
           role="alertdialog"
           aria-label={request.title}
           tabIndex={-1}
-          className="w-full max-w-sm cursor-default gap-2 rounded-2xl border border-border bg-surface p-5"
+          className="w-full max-w-sm cursor-default gap-2 rounded-xl border border-border bg-surface p-5"
           onPress={(e) => e.stopPropagation()}
         >
-          <Text className="text-lg font-bold text-foreground">{request.title}</Text>
+          <Text className={text.dialog}>{request.title}</Text>
           {request.message ? <Text className="text-sm text-muted">{request.message}</Text> : null}
           <View className="flex-row justify-end gap-2 pt-3">
             <Button title={t('components.confirm.cancel')} variant="secondary" size="sm" onPress={() => settle(false)} />

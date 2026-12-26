@@ -10,6 +10,7 @@ import { PublicPlaylistView } from '../src/api/immerleApi';
 import { formatCount } from '../src/utils/format';
 import { useT } from '../src/i18n/store';
 import { autoPlaylistName } from '../src/i18n/autoPlaylists';
+import { text } from '../src/theme/text';
 
 /**
  * Discover public playlists. Subscribing adds a read-only copy to your library;
@@ -61,9 +62,9 @@ export default function Discover() {
                   href={`/playlist/${item.id}`}
                   className="flex-row items-center gap-3 px-4 py-2 web:hover:bg-surface-alt active:bg-surface-alt"
                 >
-                  <PlaylistCover coverArt={item.coverArt} covers={item.coverArts ?? []} size={52} rounded="rounded-lg" fallbackIcon="list" />
+                  <PlaylistCover coverArt={item.coverArt} covers={item.coverArts ?? []} size={52} rounded="rounded-md" fallbackIcon="list" />
                   <View className="flex-1">
-                    <Text numberOfLines={1} className="text-base font-semibold text-foreground">
+                    <Text numberOfLines={1} className={text.card}>
                       {autoPlaylistName(t, item.autoPlaylistKind, item.name)}
                     </Text>
                     <Text numberOfLines={1} className="text-sm text-muted">

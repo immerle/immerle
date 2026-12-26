@@ -13,6 +13,7 @@ import { useColors } from '../../src/theme/colors';
 import { useT } from '../../src/i18n/store';
 import { useWebTitle } from '../../src/utils/documentTitle';
 import { confirm } from '../../src/utils/confirm';
+import { text } from '../../src/theme/text';
 
 /**
  * Active Jam session. The host's playback drives everyone: the host controls
@@ -96,13 +97,13 @@ export default function Jam() {
 
           {song ? (
             <>
-              <CoverArt coverArt={song.coverArt} size={180} rounded="rounded-2xl" />
-              <Text numberOfLines={1} className="text-xl font-bold text-foreground">{song.title}</Text>
+              <CoverArt coverArt={song.coverArt} size={180} rounded="rounded-xl" />
+              <Text numberOfLines={1} className={text.section}>{song.title}</Text>
               <Text numberOfLines={1} className="text-sm text-muted">{song.artist}</Text>
             </>
           ) : (
             <View className="items-center gap-2 py-6">
-              <View className="h-44 w-44 items-center justify-center rounded-2xl bg-surface-alt">
+              <View className="h-44 w-44 items-center justify-center rounded-xl bg-surface-alt">
                 <Ionicon name="musical-notes" size={48} color={colors.muted} />
               </View>
               <Text className="text-center text-sm text-muted">
@@ -127,7 +128,7 @@ export default function Jam() {
           )}
         </Card>
 
-        <Text className="px-1 pb-2 pt-5 text-lg font-bold text-foreground">
+        <Text className={`px-1 pb-2 pt-5 ${text.dialog}`}>
           {t('social.jamScreen.participants', { count: participants.length })}
         </Text>
         <View className="gap-2">

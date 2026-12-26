@@ -16,24 +16,8 @@ import { ActivityEventView, UserSummaryView } from '../../src/api/immerleApi';
 import { useColors } from '../../src/theme/colors';
 import { formatRelativeTime } from '../../src/utils/format';
 import { useT } from '../../src/i18n/store';
-
-/** Per-activity icon + accent colour, used for the timeline chips. */
-function activityStyle(type?: string): { icon: string; color: string } {
-  switch (type) {
-    case 'listen':
-    case 'scrobble':
-      return { icon: 'musical-notes', color: '#22c55e' };
-    case 'playlist':
-    case 'add':
-      return { icon: 'list', color: '#3b82f6' };
-    case 'like':
-    case 'star':
-    case 'favorite':
-      return { icon: 'heart', color: '#f43f5e' };
-    default:
-      return { icon: 'sparkles', color: '#a78bfa' };
-  }
-}
+import { activityStyle } from '../../src/theme/activity';
+import { text } from '../../src/theme/text';
 
 function activityVerb(e: ActivityEventView, t: (key: string) => string): string {
   switch (e.type) {
@@ -120,7 +104,7 @@ export default function Social() {
   return (
     <SafeAreaView edges={['top']} className="flex-1 bg-background">
       <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
-        <Text {...heading(1)} className="px-4 pb-2 pt-3 text-3xl font-bold tracking-tight text-foreground">Social</Text>
+        <Text {...heading(1)} className={`px-4 pb-2 pt-3 ${text.page}`}>Social</Text>
 
         {client.has('jam') ? (
           <View className="px-4 pt-1">
@@ -218,11 +202,11 @@ export default function Social() {
           onPress={() => setJoinOpen(false)}
         >
           <Pressable
-            className="w-full max-w-[420px] gap-3 rounded-2xl bg-surface p-5"
+            className="w-full max-w-[420px] gap-3 rounded-xl bg-surface p-5"
             onPress={(e) => e.stopPropagation()}
           >
             <View className="flex-row items-center justify-between">
-              <Text className="text-lg font-bold tracking-tight text-foreground">{t('social.joinModal.title')}</Text>
+              <Text className={text.dialog}>{t('social.joinModal.title')}</Text>
               <Pressable accessibilityRole="button" onPress={() => setJoinOpen(false)} accessibilityLabel={t('social.common.close')}>
                 <Ionicon name="close" size={22} color={colors.muted} />
               </Pressable>

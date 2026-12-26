@@ -9,6 +9,7 @@ import { PlaylistMosaic } from '../src/components/PlaylistMosaic';
 import { Ionicon } from '../src/components/Ionicon';
 import { PlaylistImport } from '../src/api/immerleApi';
 import { useT } from '../src/i18n/store';
+import { text } from '../src/theme/text';
 
 const SOURCE_LABELS: Record<string, string> = { spotify: 'Spotify', deezer: 'Deezer' };
 const REF_EXAMPLES: Record<string, string> = {
@@ -55,7 +56,7 @@ export default function ImportScreen() {
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
-      <AdminScroll header={<AdminHeader color="#13b541" title={t('tools.import.title')} subtitle={t('tools.import.subtitle')} />}>
+      <AdminScroll header={<AdminHeader title={t('tools.import.title')} subtitle={t('tools.import.subtitle')} />}>
         {sources.isLoading ? (
           <Loading />
         ) : !configured.length ? (
@@ -66,7 +67,7 @@ export default function ImportScreen() {
           />
         ) : (
           <Card className="gap-3">
-            <CardTitle icon="cloud-download" color="#13b541" title={t('tools.import.newImport')} />
+            <CardTitle icon="cloud-download" title={t('tools.import.newImport')} />
             <View className="flex-row flex-wrap gap-2">
               {(sources.data ?? []).map((s) => {
                 const active = source === s.name;
@@ -134,10 +135,10 @@ function ImportRow({ imp, covers, onPress }: { imp: PlaylistImport; covers: stri
   return (
     <Pressable onPress={onPress} className="web:hover:brightness-hover active:opacity-80">
       <Card className="flex-row items-center gap-3">
-        <PlaylistMosaic covers={covers} size={52} rounded="rounded-lg" fallbackIcon="cloud-download" />
+        <PlaylistMosaic covers={covers} size={52} rounded="rounded-md" fallbackIcon="cloud-download" />
         <View className="flex-1 gap-1">
           <View className="flex-row items-center gap-2">
-            <Text className="flex-1 text-base font-semibold text-foreground" numberOfLines={1}>
+            <Text className={`flex-1 ${text.card}`} numberOfLines={1}>
               {name}
             </Text>
             <Badge label={STATUS_LABELS[imp.status ?? ''] ?? imp.status ?? ''} tone={statusTone(imp.status)} />

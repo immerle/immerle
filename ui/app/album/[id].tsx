@@ -19,6 +19,7 @@ import { useColors } from '../../src/theme/colors';
 import { formatDuration } from '../../src/utils/format';
 import { useT } from '../../src/i18n/store';
 import { useWebTitle } from '../../src/utils/documentTitle';
+import { text } from '../../src/theme/text';
 
 /** Album detail: an immersive Spotify-style hero + virtualized track list. */
 export default function AlbumDetail() {
@@ -84,7 +85,7 @@ export default function AlbumDetail() {
           <View className={wide ? 'min-w-0 flex-1' : 'items-center'}>
             <Text {...heading(1)}
               numberOfLines={2}
-              className={`font-extrabold tracking-tight text-white ${wide ? 'text-5xl' : 'text-center text-3xl'}`}
+              className={wide ? text.heroWide : `text-center ${text.hero}`}
             >
               {album.name}
             </Text>

@@ -27,7 +27,7 @@ export function AdminSidebar() {
   return (
     <View role="navigation" aria-label={t('home.admin.title')} style={{ width: WIDTH }} className="border-r border-border bg-surface">
       <View className="flex-row items-center gap-2 px-4 py-3">
-        <Ionicon name="shield-checkmark" size={20} color={colors.primary} />
+        <Ionicon name="shield-checkmark" size={20} color={colors.muted} />
         <Text className="text-base font-bold text-foreground">{t('home.admin.title')}</Text>
       </View>
 
@@ -36,7 +36,6 @@ export function AdminSidebar() {
           <Row
             key={l.href}
             icon={l.icon}
-            color={l.color}
             title={t(l.titleKey)}
             active={pathname === l.href}
             href={l.href}
@@ -49,25 +48,22 @@ export function AdminSidebar() {
 
 function Row({
   icon,
-  color,
   title,
   active,
   href,
 }: {
   icon: string;
-  color: string;
   title: string;
   active: boolean;
   href: string;
 }) {
+  const colors = useColors();
   return (
     <LinkPressable
       href={href}
-      className={`flex-row items-center gap-3 rounded-lg px-2.5 py-2 ${active ? 'bg-surface-alt' : ''} web:hover:bg-surface-alt active:bg-surface-alt`}
+      className={`flex-row items-center gap-3 rounded-md px-3 py-2.5 ${active ? 'bg-surface-alt' : ''} web:hover:bg-surface-alt active:bg-surface-alt`}
     >
-      <View className="h-9 w-9 items-center justify-center rounded-xl" style={{ backgroundColor: color + '22' }}>
-        <Ionicon name={icon} size={18} color={color} />
-      </View>
+      <Ionicon name={icon} size={20} color={active ? colors.primary : colors.muted} />
       <Text numberOfLines={1} className={`flex-1 text-sm font-medium ${active ? 'text-primary' : 'text-foreground'}`}>
         {title}
       </Text>

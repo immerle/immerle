@@ -1,4 +1,4 @@
-import { Pressable, Switch, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { Button, Card, EmptyState } from '../src/components/ui';
 import { AdminHeader, AdminScroll } from '../src/components/AdminUI';
@@ -10,6 +10,8 @@ import { Song } from '../src/api/subsonic/types';
 import { formatBytes } from '../src/utils/format';
 import { useColors } from '../src/theme/colors';
 import { useT } from '../src/i18n/store';
+import { text } from '../src/theme/text';
+import { Switch } from '../src/components/Switch';
 
 /** An offline entry carries enough to play it (the URL is resolved locally). */
 function toSong(e: OfflineEntry): Song {
@@ -45,7 +47,6 @@ export default function Offline() {
       <AdminScroll
         header={
           <AdminHeader
-            color={colors.primary}
             title={t('offline.title')}
             subtitle={list.length ? t('offline.summary', { count: list.length, size: formatBytes(totalSize) }) : t('offline.subtitle')}
           />
@@ -63,7 +64,7 @@ export default function Offline() {
 
         <Card className="flex-row items-center justify-between">
           <Text className="flex-1 pr-2 text-base text-foreground">{t('offline.wifiOnly')}</Text>
-          <Switch accessibilityLabel={t('offline.wifiOnly')} value={wifiOnly} onValueChange={setWifiOnly} trackColor={{ true: colors.primary, false: colors.border }} />
+          <Switch accessibilityLabel={t('offline.wifiOnly')} value={wifiOnly} onValueChange={setWifiOnly} />
         </Card>
 
         {!list.length ? (
@@ -75,7 +76,7 @@ export default function Offline() {
                 <Pressable className="flex-1 flex-row items-center gap-3 web:hover:brightness-hover active:opacity-70" onPress={() => play(e)}>
                   <CoverArt coverArt={e.coverArt} size={48} rounded="rounded-md" />
                   <View className="flex-1">
-                    <Text numberOfLines={1} className="text-base font-semibold text-foreground">
+                    <Text numberOfLines={1} className={text.card}>
                       {e.title}
                     </Text>
                     <Text numberOfLines={1} className="text-sm text-muted">
@@ -86,7 +87,7 @@ export default function Offline() {
                 </Pressable>
                 <Pressable accessibilityRole="button"
                   accessibilityLabel={t('offline.remove')}
-                  className="h-9 w-9 items-center justify-center rounded-lg web:hover:bg-surface-alt active:bg-surface-alt"
+                  className="h-9 w-9 items-center justify-center rounded-md web:hover:bg-surface-alt active:bg-surface-alt"
                   onPress={() => void remove(e.id)}
                 >
                   <Ionicon name="trash-outline" size={20} color={colors.danger} />

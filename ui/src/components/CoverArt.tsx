@@ -26,7 +26,7 @@ interface CoverArtProps {
  * so re-rendering large lists doesn't refetch. Builds the authenticated URL
  * from a coverArt id via the live client when `url` isn't supplied.
  */
-export function CoverArt({ coverArt, url, size, rounded = 'rounded-lg', fallbackIcon = 'musical-notes', fallbackName }: CoverArtProps) {
+export function CoverArt({ coverArt, url, size, rounded = 'rounded-md', fallbackIcon = 'musical-notes', fallbackName }: CoverArtProps) {
   const colors = useColors();
   const resolved = useCoverUrl(coverArt, size);
   const source = url ?? resolved;

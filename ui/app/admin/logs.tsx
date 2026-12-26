@@ -72,7 +72,6 @@ export default function AdminLogs() {
     <AdminScroll
       header={
         <AdminHeader
-          color="#64748b"
           title={t('admin.logs.title')}
           subtitle={t('admin.logs.headerSubtitle')}
           trailing={

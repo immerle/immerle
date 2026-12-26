@@ -1,5 +1,5 @@
 import { ReactNode, useEffect, useState } from 'react';
-import { Pressable, Switch, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import {
   useChartsSyncMutation,
@@ -19,12 +19,14 @@ import { useLastFmAdmin, useUpdateLastFmAdminConfig } from '../../src/query/last
 import { useAuth } from '../../src/auth/store';
 import { RuntimeSettings, RuntimeSettingsPatch } from '../../src/api/immerleApi';
 import { Badge, Button, Card, ErrorState, Field, Loading, Select } from '../../src/components/ui';
-import { AdminHeader, AdminScroll } from '../../src/components/AdminUI';
+import { AdminHeader, AdminScroll, IconTile } from '../../src/components/AdminUI';
 import { Ionicon } from '../../src/components/Ionicon';
 import { useColors } from '../../src/theme/colors';
 import { useT } from '../../src/i18n/store';
 import { COUNTRIES } from '../../src/utils/countries';
 import { concertProviderNames, concertProviderApplies } from '../../src/utils/concertProviders';
+import { text } from '../../src/theme/text';
+import { Switch } from '../../src/components/Switch';
 
 const num = (s: string) => {
   const n = Number(s);
@@ -58,7 +60,6 @@ const GROUPS: { titleKey: string; keys: SectionKey[] }[] = [
 interface Section {
   key: SectionKey;
   icon: string;
-  color: string;
   title: string;
   subtitle: string;
 }
@@ -100,6 +101,7 @@ export default function AdminSettings() {
   ];
   const client = useAuth((s) => s.client);
   const q = useSettings();
+  const colors = useColors();
   const update = useUpdateSettings();
   const cleanup = useCleanup();
   const cleanupM = useCleanupMutations();
@@ -137,18 +139,18 @@ export default function AdminSettings() {
   // Skiddle aren't available everywhere — see CONCERT_PROVIDERS), so this
   // list is built here, not as a static top-level const.
   const SECTIONS: Section[] = [
-    { key: 'auth', icon: 'key', color: '#3b82f6', title: t('admin.settings.authTitle'), subtitle: t('admin.settings.authSubtitle') },
-    { key: 'ldap', icon: 'people-circle', color: '#22c55e', title: t('admin.settings.ldapTitle'), subtitle: t('admin.settings.ldapSubtitle') },
-    { key: 'server', icon: 'server', color: '#0ea5e9', title: t('admin.settings.serverTitle'), subtitle: t('admin.settings.serverSubtitle') },
-    { key: 'transcode', icon: 'film', color: '#a855f7', title: t('admin.settings.transcodeTitle'), subtitle: t('admin.settings.transcodeSubtitle') },
-    { key: 'cleanup', icon: 'trash-bin', color: '#ef4444', title: t('admin.settings.cleanupTitle'), subtitle: t('admin.settings.cleanupSubtitle') },
-    { key: 'charts', icon: 'trending-up', color: '#13b541', title: t('admin.settings.chartsTitle'), subtitle: t('admin.settings.chartsSubtitle') },
-    { key: 'concerts', icon: 'megaphone', color: '#ec4899', title: t('admin.settings.concertsTitle'), subtitle: concertProviderNames(concertsCountry) || t('admin.settings.countryNotSet') },
-    { key: 'lastfm', icon: 'disc', color: '#eab308', title: t('admin.settings.lastFmTitle'), subtitle: t('admin.settings.lastFmSubtitle') },
-    { key: 'logs', icon: 'document-text', color: '#f59e0b', title: t('admin.settings.logsTitle'), subtitle: t('admin.settings.logsSubtitle') },
-    { key: 'sonic', icon: 'pulse', color: '#14b8a6', title: t('admin.settings.sonicTitle'), subtitle: t('admin.settings.sonicSubtitle') },
-    { key: 'discover', icon: 'compass', color: '#6366f1', title: t('admin.settings.discoverTitle'), subtitle: t('admin.settings.discoverSubtitle') },
-    { key: 'features', icon: 'sparkles', color: '#8b5cf6', title: t('admin.settings.featuresTitle'), subtitle: t('admin.settings.featuresSubtitle') },
+    { key: 'auth', icon: 'key', title: t('admin.settings.authTitle'), subtitle: t('admin.settings.authSubtitle') },
+    { key: 'ldap', icon: 'people-circle', title: t('admin.settings.ldapTitle'), subtitle: t('admin.settings.ldapSubtitle') },
+    { key: 'server', icon: 'server', title: t('admin.settings.serverTitle'), subtitle: t('admin.settings.serverSubtitle') },
+    { key: 'transcode', icon: 'film', title: t('admin.settings.transcodeTitle'), subtitle: t('admin.settings.transcodeSubtitle') },
+    { key: 'cleanup', icon: 'trash-bin', title: t('admin.settings.cleanupTitle'), subtitle: t('admin.settings.cleanupSubtitle') },
+    { key: 'charts', icon: 'trending-up', title: t('admin.settings.chartsTitle'), subtitle: t('admin.settings.chartsSubtitle') },
+    { key: 'concerts', icon: 'megaphone', title: t('admin.settings.concertsTitle'), subtitle: concertProviderNames(concertsCountry) || t('admin.settings.countryNotSet') },
+    { key: 'lastfm', icon: 'disc', title: t('admin.settings.lastFmTitle'), subtitle: t('admin.settings.lastFmSubtitle') },
+    { key: 'logs', icon: 'document-text', title: t('admin.settings.logsTitle'), subtitle: t('admin.settings.logsSubtitle') },
+    { key: 'sonic', icon: 'pulse', title: t('admin.settings.sonicTitle'), subtitle: t('admin.settings.sonicSubtitle') },
+    { key: 'discover', icon: 'compass', title: t('admin.settings.discoverTitle'), subtitle: t('admin.settings.discoverSubtitle') },
+    { key: 'features', icon: 'sparkles', title: t('admin.settings.featuresTitle'), subtitle: t('admin.settings.featuresSubtitle') },
   ];
 
   useEffect(() => {
@@ -193,12 +195,12 @@ export default function AdminSettings() {
     <>
       <Stack.Screen options={{ headerShown: false }} />
       <AdminScroll
-        header={<AdminHeader color="#0ea5e9" title={t('admin.settings.title')} subtitle={t('admin.settings.headerSubtitle')} />}
+        header={<AdminHeader title={t('admin.settings.title')} subtitle={t('admin.settings.headerSubtitle')} />}
       >
         {pending.length ? (
-          <View className="gap-1.5 rounded-2xl border border-danger/40 bg-danger/10 p-4">
+          <View className="gap-1.5 rounded-xl border border-danger/40 bg-danger/10 p-4">
             <View className="flex-row items-center gap-2">
-              <Ionicon name="warning" size={18} color="#ef4444" />
+              <Ionicon name="warning" size={18} color={colors.danger} />
               <Text className="text-sm font-semibold text-foreground">{t('admin.settings.restartRequired')}</Text>
             </View>
             <Text className="text-xs text-muted">
@@ -583,11 +585,9 @@ function SettingSection({
         accessibilityState={{ expanded: open }}
         className="flex-row items-center gap-3 web:hover:brightness-hover active:opacity-70"
       >
-        <View className="h-10 w-10 items-center justify-center rounded-xl" style={{ backgroundColor: section.color + '22' }}>
-          <Ionicon name={section.icon} size={20} color={section.color} />
-        </View>
+        <IconTile icon={section.icon} />
         <View className="flex-1">
-          <Text className="text-base font-semibold text-foreground">{section.title}</Text>
+          <Text className={text.card}>{section.title}</Text>
           <Text className="text-xs text-muted">{section.subtitle}</Text>
         </View>
         <Ionicon name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.muted} />
@@ -598,14 +598,13 @@ function SettingSection({
 }
 
 function ToggleRow({ label, hint, value, onChange }: { label: string; hint?: string; value: boolean; onChange: (v: boolean) => void }) {
-  const colors = useColors();
   return (
     <View className="flex-row items-center justify-between rounded-xl bg-surface-alt px-3 py-2">
       <View className="flex-1 flex-row items-center gap-2 pr-2">
         <Text className="text-sm text-foreground">{label}</Text>
         {hint ? <Badge label={hint} tone="default" /> : null}
       </View>
-      <Switch accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ true: colors.primary, false: colors.border }} />
+      <Switch accessibilityLabel={label} value={value} onValueChange={onChange} />
     </View>
   );
 }

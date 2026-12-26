@@ -19,6 +19,7 @@ import { formatCount } from '../../src/utils/format';
 import { useColors } from '../../src/theme/colors';
 import { useT } from '../../src/i18n/store';
 import { autoPlaylistName, autoPlaylistSource } from '../../src/i18n/autoPlaylists';
+import { text } from '../../src/theme/text';
 
 /** Pinned virtual playlist of starred songs — always shown first. */
 function LikedRow() {
@@ -32,7 +33,7 @@ function LikedRow() {
     >
       <PlumageCover area="liked" size={56} rounded={8} />
       <View className="flex-1">
-        <Text className="text-base font-semibold text-foreground">{t('home.playlists.likedTracks')}</Text>
+        <Text className={text.card}>{t('home.playlists.likedTracks')}</Text>
         <Text className="text-sm text-muted">{t('home.playlists.likedSubtitle', { count: formatCount(count) })}</Text>
       </View>
       <IconButton name="chevron-forward" size={18} accessibilityLabel={t('home.playlists.open')} />
@@ -50,7 +51,7 @@ function LocalRow() {
     >
       <PlumageCover area="local" size={56} rounded={8} />
       <View className="flex-1">
-        <Text className="text-base font-semibold text-foreground">{t('components.sidebar.localSongs')}</Text>
+        <Text className={text.card}>{t('components.sidebar.localSongs')}</Text>
         <Text className="text-sm text-muted">{t('components.sidebar.playlist')}</Text>
       </View>
       <IconButton name="chevron-forward" size={18} accessibilityLabel={t('home.playlists.open')} />
@@ -67,11 +68,11 @@ function SmartRow() {
       href="/smart-playlists"
       className="flex-row items-center gap-3 border-b border-border px-4 py-2 web:hover:bg-surface-alt active:bg-surface-alt"
     >
-      <View className="h-14 w-14 items-center justify-center rounded-lg bg-primary/15">
+      <View className="h-14 w-14 items-center justify-center rounded-md bg-primary/15">
         <Ionicon name="sparkles" size={26} color={colors.primary} />
       </View>
       <View className="flex-1">
-        <Text className="text-base font-semibold text-foreground">{t('smart.title')}</Text>
+        <Text className={text.card}>{t('smart.title')}</Text>
         <Text className="text-sm text-muted">{t('smart.tabSubtitle')}</Text>
       </View>
       <IconButton name="chevron-forward" size={18} accessibilityLabel={t('home.playlists.open')} />
@@ -89,7 +90,7 @@ function HallOfFameRow() {
     >
       <PlumageCover area="hallOfFame" size={56} rounded={8} />
       <View className="flex-1">
-        <Text className="text-base font-semibold text-foreground">{t('components.sidebar.hallOfFame')}</Text>
+        <Text className={text.card}>{t('components.sidebar.hallOfFame')}</Text>
         <Text className="text-sm text-muted">{t('components.sidebar.playlist')}</Text>
       </View>
       <IconButton name="chevron-forward" size={18} accessibilityLabel={t('home.playlists.open')} />
@@ -107,7 +108,7 @@ function RadioRow() {
     >
       <PlumageCover area="radio" size={56} rounded={8} />
       <View className="flex-1">
-        <Text className="text-base font-semibold text-foreground">{t('radio.title')}</Text>
+        <Text className={text.card}>{t('radio.title')}</Text>
         <Text className="text-sm text-muted">{t('radio.tabSubtitle')}</Text>
       </View>
       <IconButton name="chevron-forward" size={18} accessibilityLabel={t('home.playlists.open')} />
@@ -144,7 +145,7 @@ export default function Playlists() {
   return (
     <SafeAreaView edges={['top']} className="flex-1 bg-background">
       <View className="flex-row items-center justify-between px-4 pb-1 pt-3">
-        <Text {...heading(1)} className="text-3xl font-bold text-foreground">{t('components.sidebar.library')}</Text>
+        <Text {...heading(1)} className={text.page}>{t('components.sidebar.library')}</Text>
         <View className="flex-row items-center gap-3">
           {canDiscover ? (
             <IconButton
@@ -211,9 +212,9 @@ export default function Playlists() {
               href={`/playlist/${item.id}`}
               className="flex-row items-center gap-3 px-4 py-2 web:hover:bg-surface-alt active:bg-surface-alt"
             >
-              <PlaylistCover coverArt={item.coverArt} covers={item.coverArts ?? []} size={56} rounded="rounded-lg" fallbackIcon="list" />
+              <PlaylistCover coverArt={item.coverArt} covers={item.coverArts ?? []} size={56} rounded="rounded-md" fallbackIcon="list" />
               <View className="flex-1">
-                <Text numberOfLines={1} className="text-base font-semibold text-foreground">
+                <Text numberOfLines={1} className={text.card}>
                   {autoPlaylistName(t, item.autoPlaylistKind, item.name)}
                 </Text>
                 <Text className="text-sm text-muted">

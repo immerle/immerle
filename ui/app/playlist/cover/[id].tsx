@@ -116,7 +116,7 @@ export default function PlaylistCoverEditor() {
         }}
       />
       <ScrollView className="flex-1 bg-background" contentContainerStyle={{ padding: 16, gap: 16, alignItems: 'center' }}>
-        <View style={{ width: P, height: P }} className="overflow-hidden rounded-2xl">
+        <View style={{ width: P, height: P }} className="overflow-hidden rounded-xl">
           {mode === 'image' && bgUri ? (
             <Image source={{ uri: bgUri }} style={{ width: P, height: P }} resizeMode="cover" />
           ) : mode === 'gradient' ? (

@@ -3,6 +3,7 @@ import { Text, useWindowDimensions, View } from 'react-native';
 import { heading } from '../utils/heading';
 import { HeroBackdrop } from './HeroBackdrop';
 import { WIDE_BREAKPOINT } from '../theme/layout';
+import { text } from '../theme/text';
 
 /**
  * Top of a playlist-like page. On desktop it matches the album page: cover on
@@ -40,7 +41,7 @@ export function MediaHeader({
             <View className="rounded-md shadow-2xl">{cover(196)}</View>
             <View className="min-w-0 flex-1">
               {titleField ?? (
-                <Text {...heading(1)} numberOfLines={2} className="text-5xl font-extrabold tracking-tight text-white">
+                <Text {...heading(1)} numberOfLines={2} className={text.heroWide}>
                   {title}
                 </Text>
               )}

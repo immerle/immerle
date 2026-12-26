@@ -19,6 +19,7 @@ import { areaColor } from '../src/theme/plumage';
 import { useColors } from '../src/theme/colors';
 import { useT } from '../src/i18n/store';
 import { useWebTitle } from '../src/utils/documentTitle';
+import { text } from '../src/theme/text';
 
 /**
  * Hall of Fame: a user's personal top-tracks ranking, its own entity (not a
@@ -112,7 +113,7 @@ export default function HallOfFameScreen() {
           <View className={wide ? 'min-w-0' : 'items-center'}>
             <Text {...heading(1)}
               numberOfLines={2}
-              className={`font-extrabold tracking-tight text-white ${wide ? 'text-5xl' : 'text-center text-3xl'}`}
+              className={wide ? text.heroWide : `text-center ${text.hero}`}
             >
               {t('media.hallOfFame.title')}
             </Text>
@@ -198,8 +199,8 @@ export default function HallOfFameScreen() {
 
       <Modal visible={!!noteFor} transparent animationType="fade" onRequestClose={() => setNoteFor(null)}>
         <View className="flex-1 items-center justify-center bg-black/60 px-6">
-          <View className="w-full max-w-sm gap-3 rounded-2xl bg-surface p-4">
-            <Text className="text-base font-semibold text-foreground">{noteFor?.title}</Text>
+          <View className="w-full max-w-sm gap-3 rounded-xl bg-surface p-4">
+            <Text className={text.card}>{noteFor?.title}</Text>
             <Field value={noteDraft} onChangeText={setNoteDraft} placeholder={t('media.hallOfFame.notePlaceholder')} multiline />
             <View className="flex-row gap-2">
               <View className="flex-1">

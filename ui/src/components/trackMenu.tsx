@@ -21,6 +21,7 @@ import { useToast } from '../stores/toast';
 import { tError } from '../i18n';
 import { MenuAnchor, placeMenu } from '../utils/menuAnchor';
 import { WIDE_BREAKPOINT } from '../theme/layout';
+import { text } from '../theme/text';
 
 const MENU_WIDTH = 300;
 
@@ -118,7 +119,7 @@ export function TrackMenu() {
           <View className="flex-row items-center gap-3 border-b border-border px-5 pb-3">
             <CoverArt coverArt={song.coverArt} size={48} rounded="rounded-md" />
             <View className="flex-1">
-              <Text numberOfLines={1} className="text-base font-semibold text-foreground">
+              <Text numberOfLines={1} className={text.card}>
                 {song.title}
               </Text>
               <Text numberOfLines={1} className="text-sm text-muted">

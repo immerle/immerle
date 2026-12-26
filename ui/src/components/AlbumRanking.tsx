@@ -20,7 +20,7 @@ export function AlbumRanking({ albums }: { albums: Album[] }) {
             <LinkPressable
               key={album.id}
               href={`/album/${album.id}`}
-              className="flex-row items-center gap-3 rounded-lg px-2 py-1.5 web:hover:bg-surface-alt active:bg-surface-alt"
+              className="flex-row items-center gap-3 rounded-md px-2 py-1.5 web:hover:bg-surface-alt active:bg-surface-alt"
             >
               <Text className="w-6 text-center text-base font-bold text-muted" style={{ fontVariant: ['tabular-nums'] }}>
                 {c * PER_COLUMN + i + 1}

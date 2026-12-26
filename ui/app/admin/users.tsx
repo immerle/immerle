@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, Switch, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { useUsers, useUserMutations } from '../../src/query/admin';
 import { SubsonicUser } from '../../src/api/subsonic/types';
@@ -10,6 +10,8 @@ import { Ionicon } from '../../src/components/Ionicon';
 import { useColors } from '../../src/theme/colors';
 import { useT } from '../../src/i18n/store';
 import { confirm } from '../../src/utils/confirm';
+import { text } from '../../src/theme/text';
+import { Switch } from '../../src/components/Switch';
 
 /** Admin users: list, create, toggle admin role, reset password, delete. */
 export default function AdminUsers() {
@@ -83,7 +85,6 @@ export default function AdminUsers() {
         <AdminScroll
           header={
             <AdminHeader
-              color="#3b82f6"
               title={t('admin.users.title')}
               subtitle={t('admin.users.accountCount', { count: users.length })}
               trailing={
@@ -99,14 +100,14 @@ export default function AdminUsers() {
         >
           {showCreate ? (
             <Card className="gap-3">
-              <CardTitle icon="person-add" color="#3b82f6" title={t('admin.users.newUser')} />
+              <CardTitle icon="person-add" title={t('admin.users.newUser')} />
               <Field label={t('admin.users.usernameLabel')} placeholder={t('examples.username')} autoCapitalize="none" value={form.username} onChangeText={(v) => setForm({ ...form, username: v })} />
               <Field label={t('admin.users.displayNameLabel')} placeholder={t('examples.displayName')} value={form.displayName} onChangeText={(v) => setForm({ ...form, displayName: v })} />
               <Field label={t('admin.users.passwordLabel')} secureTextEntry value={form.password} onChangeText={(v) => setForm({ ...form, password: v })} />
               <Field label={t('admin.users.emailLabel')} keyboardType="email-address" autoCapitalize="none" value={form.email} onChangeText={(v) => setForm({ ...form, email: v })} />
               <View className="flex-row items-center justify-between rounded-xl bg-surface-alt px-3 py-2">
                 <Text className="text-sm text-foreground">{t('admin.users.administrator')}</Text>
-                <Switch accessibilityLabel={t('admin.users.administrator')} value={form.admin} onValueChange={(v) => setForm({ ...form, admin: v })} trackColor={{ true: colors.primary, false: colors.border }} />
+                <Switch accessibilityLabel={t('admin.users.administrator')} value={form.admin} onValueChange={(v) => setForm({ ...form, admin: v })} />
               </View>
               <Button title={t('admin.users.createUser')} icon="checkmark" loading={create.isPending} onPress={submitCreate} />
             </Card>
@@ -187,7 +188,7 @@ function UserRow({
         <Avatar name={shownName} username={user.username} size={40} />
         <View className="flex-1">
           <View className="flex-row items-center gap-2">
-            <Text className="text-base font-semibold text-foreground">{shownName}</Text>
+            <Text className={text.card}>{shownName}</Text>
             {isAdmin ? <Badge label={t('admin.users.adminBadge')} tone="success" /> : null}
           </View>
           <Text className="text-xs text-muted" numberOfLines={1}>
@@ -208,7 +209,7 @@ function UserRow({
 
           <View className="flex-row items-center justify-between rounded-xl bg-surface-alt px-3 py-2">
             <Text className="text-sm text-foreground">{t('admin.users.adminRole')}</Text>
-            <Switch accessibilityLabel={t('admin.users.adminRole')} value={isAdmin} onValueChange={onToggleAdmin} trackColor={{ true: colors.primary, false: colors.border }} />
+            <Switch accessibilityLabel={t('admin.users.adminRole')} value={isAdmin} onValueChange={onToggleAdmin} />
           </View>
 
           {resetting ? (
