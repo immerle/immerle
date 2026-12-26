@@ -9,11 +9,13 @@ import { useTrackMenu } from './trackMenu';
 import { anchorOf } from '../utils/menuAnchor';
 
 /** Room for an album column beside the sidebar. */
-const COLUMNS_MIN_WIDTH = 1000;
+export const COLUMNS_MIN_WIDTH = 1000;
 
 interface TrackListProps {
   songs: Song[];
   showArtwork?: boolean;
+  /** See TrackRow: the artist not to repeat on every row. */
+  hideArtist?: string;
   /** Header rendered above the list (e.g. album hero). */
   header?: React.ReactElement;
   /** Footer (e.g. bottom padding for the mini-player). */
@@ -44,6 +46,7 @@ interface TrackListProps {
 export function TrackList({
   songs,
   showArtwork = true,
+  hideArtist,
   header,
   footer,
   refreshing,
@@ -69,10 +72,11 @@ export function TrackList({
         rank={showRank ? index + 1 : undefined}
         onPress={() => (item.unresolved ? onPlayUnresolved?.(item, index) : playSongs(songs, index, playlistId))}
         columns={columns}
+        hideArtist={hideArtist}
         onMore={(e) => openMenu(item, { onEdit: onEditTrack, anchor: anchorOf(e) })}
       />
     ),
-    [songs, current, columns, showArtwork, showRank, playSongs, openMenu, onEditTrack, onPlayUnresolved, playlistId],
+    [songs, current, columns, showArtwork, hideArtist, showRank, playSongs, openMenu, onEditTrack, onPlayUnresolved, playlistId],
   );
 
   return (

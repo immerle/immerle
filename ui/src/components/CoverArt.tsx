@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Image } from 'expo-image';
-import { PixelRatio, View } from 'react-native';
+import { PixelRatio, Text, View } from 'react-native';
+import { initials } from './Avatar';
 import { Ionicon } from './Ionicon';
 import { useColors } from '../theme/colors';
 import { useAuth } from '../auth/store';
@@ -16,6 +17,8 @@ interface CoverArtProps {
   rounded?: string;
   /** Icon shown when there is no artwork. */
   fallbackIcon?: string;
+  /** Without artwork, shows this name's initials instead of the icon. */
+  fallbackName?: string;
 }
 
 /**
@@ -23,7 +26,7 @@ interface CoverArtProps {
  * so re-rendering large lists doesn't refetch. Builds the authenticated URL
  * from a coverArt id via the live client when `url` isn't supplied.
  */
-export function CoverArt({ coverArt, url, size, rounded = 'rounded-lg', fallbackIcon = 'musical-notes' }: CoverArtProps) {
+export function CoverArt({ coverArt, url, size, rounded = 'rounded-lg', fallbackIcon = 'musical-notes', fallbackName }: CoverArtProps) {
   const colors = useColors();
   const resolved = useCoverUrl(coverArt, size);
   const source = url ?? resolved;
@@ -32,6 +35,13 @@ export function CoverArt({ coverArt, url, size, rounded = 'rounded-lg', fallback
   const [failed, setFailed] = useState<string>();
 
   if (!source || source === failed) {
+    if (fallbackName) {
+      return (
+        <View aria-hidden className={`items-center justify-center bg-surface-alt ${rounded}`} style={{ width: size, height: size }}>
+          <Text className="font-bold text-muted" style={{ fontSize: Math.round(size * 0.34) }}>{initials(fallbackName) || '?'}</Text>
+        </View>
+      );
+    }
     return (
       <View
         className={`items-center justify-center bg-surface-alt ${rounded}`}

@@ -128,7 +128,7 @@ function Artists() {
               style={{ paddingLeft: GAP, width: grid.itemWidth + GAP }}
               className="mb-5 web:hover:brightness-hover active:opacity-70"
             >
-              <CoverArt coverArt={item.coverArt} size={grid.itemWidth} rounded="rounded-full" fallbackIcon="person" />
+              <CoverArt coverArt={item.coverArt} size={grid.itemWidth} rounded="rounded-full" fallbackIcon="person" fallbackName={item.name} />
               <Text numberOfLines={1} className="mt-2 text-center text-sm font-semibold text-foreground">{item.name}</Text>
               <Text numberOfLines={1} className="text-center text-xs text-muted">{t('media.artist.albumCount', { count: item.albumCount ?? 0 })}</Text>
             </LinkPressable>

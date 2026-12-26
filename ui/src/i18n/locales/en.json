@@ -855,6 +855,7 @@
       "play": "Play artist",
       "shuffle": "Shuffle",
       "radio": "Start radio",
+      "topSongs": "Most played",
       "discography": "Discography"
     },
     "genre": {

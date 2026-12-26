@@ -192,7 +192,7 @@ function SearchHitRow({ hit, onPress, onMore }: { hit: SearchHit; onPress: () =>
     case 'artist':
       return (
         <LinkPressable href={`/artist/${hit.artist.id}`} onPress={onPress} className="flex-row items-center gap-3 px-4 py-2 web:hover:bg-surface-alt active:bg-surface-alt">
-          <CoverArt coverArt={hit.artist.coverArt} url={hit.artist.artistImageUrl} size={44} rounded="rounded-full" fallbackIcon="person" />
+          <CoverArt coverArt={hit.artist.coverArt} url={hit.artist.artistImageUrl} size={44} rounded="rounded-full" fallbackIcon="person" fallbackName={hit.artist.name} />
           <View className="flex-1">
             <Text numberOfLines={1} className="text-base font-medium text-foreground">
               {hit.artist.name}

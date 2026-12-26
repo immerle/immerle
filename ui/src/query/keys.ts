@@ -4,6 +4,7 @@ import type { QueryClient } from '@tanstack/react-query';
 export const qk = {
   ping: ['ping'] as const,
   artist: (id: string) => ['artist', id] as const,
+  artistTopSongs: (id: string) => ['artist', id, 'topSongs'] as const,
   album: (id: string) => ['album', id] as const,
   albumList: (type: string, genre?: string) => ['albumList', type, genre ?? null] as const,
   allAlbums: (type: string) => ['albumList', 'all', type] as const,

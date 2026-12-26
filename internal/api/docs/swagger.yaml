@@ -5975,6 +5975,41 @@ paths:
       summary: Favorite an artist
       tags:
       - favorites
+  /artists/{id}/top-songs:
+    get:
+      description: Returns the artist's tracks ranked by the caller's own play count.
+        Tracks never played come last, with no playCount.
+      parameters:
+      - description: Artist id
+        in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      - description: Maximum number of songs
+        in: query
+        name: count
+        schema:
+          default: 10
+          type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/immerle.songListView'
+          description: OK
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/immerle.errorResponse'
+          description: Unauthorized
+      security:
+      - BearerAuth: []
+      summary: List an artist's top songs
+      tags:
+      - catalog
   /auth/sessions:
     post:
       description: 'Authenticates with username + password (or Subsonic token auth)

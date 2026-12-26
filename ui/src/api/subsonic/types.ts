@@ -76,6 +76,8 @@ export interface Song {
   transcodedSuffix?: string;
   duration?: number;
   bitRate?: number;
+  /** How many times this account played it. */
+  playCount?: number;
   path?: string;
   albumId?: string;
   artistId?: string;

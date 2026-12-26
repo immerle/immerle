@@ -26,6 +26,7 @@ import (
 func (h *Handler) catalogRoutes(r, admin chi.Router) {
 	r.Get("/artists", h.handleListArtists)
 	r.Get("/artists/{id}", h.handleGetArtist)
+	r.Get("/artists/{id}/top-songs", h.handleArtistTopSongs)
 	r.Get("/albums", h.handleListAlbums)
 	r.Get("/albums/{id}", h.handleGetAlbum)
 	r.Get("/songs", h.handleSongsByGenre)
@@ -271,6 +272,23 @@ func (h *Handler) handleGetArtist(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeResource(w, http.StatusOK, toArtistView(res.Artist, res.Annotation, albumEntriesToView(res.Albums)))
+}
+
+// handleArtistTopSongs returns an artist's tracks, most played first.
+//
+// @Summary      List an artist's top songs
+// @Description  Returns the artist's tracks ranked by the caller's own play count. Tracks never played come last, with no playCount.
+// @Tags         catalog
+// @Security     BearerAuth
+// @Produce      json
+// @Param        id     path   string  true   "Artist id"
+// @Param        count  query  int     false  "Maximum number of songs"  default(10)
+// @Success      200  {object}  songListView
+// @Failure      401  {object}  errorResponse
+// @Router       /artists/{id}/top-songs [get]
+func (h *Handler) handleArtistTopSongs(w http.ResponseWriter, r *http.Request) {
+	tracks := h.Services.Library.ArtistTopSongs(r.Context(), userFrom(r.Context()).ID, pathParam(r, "id"), intQuery(r, "count", 10))
+	writeResource(w, http.StatusOK, songList(trackEntriesToSongViews(tracks)))
 }
 
 // handleGetAlbum returns one album with its merged tracklist.
