@@ -117,7 +117,7 @@ export default function AlbumDetail() {
     <>
       <Stack.Screen options={{ headerShown: false }} />
       <View className="flex-1 bg-background">
-        <TrackList songs={songs} showArtwork={false} header={Header} refreshing={q.isRefetching} onRefresh={q.refetch} />
+        <TrackList songs={songs} showArtwork={false} hideArtist={album.artist} header={Header} refreshing={q.isRefetching} onRefresh={q.refetch} />
       </View>
     </>
   );

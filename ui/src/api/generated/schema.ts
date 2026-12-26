@@ -4199,6 +4199,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/artists/{id}/top-songs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List an artist's top songs
+         * @description Returns the artist's tracks ranked by the caller's own play count. Tracks never played come last, with no playCount.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Maximum number of songs */
+                    count?: number;
+                };
+                header?: never;
+                path: {
+                    /** @description Artist id */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.songListView"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/sessions": {
         parameters: {
             query?: never;

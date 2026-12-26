@@ -1,22 +1,27 @@
 import { useState } from 'react';
-import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { heading } from '../../src/utils/heading';
-import { useArtist } from '../../src/query/library';
+import { useArtist, useArtistTopSongs } from '../../src/query/library';
 import { useAuth } from '../../src/auth/store';
 import { HeroBackdrop } from '../../src/components/HeroBackdrop';
+import { TrackRow } from '../../src/components/TrackRow';
+import { COLUMNS_MIN_WIDTH } from '../../src/components/TrackList';
+import { useTrackMenu } from '../../src/components/trackMenu';
 import { AlbumCard } from '../../src/components/AlbumCard';
 import { ErrorState, IconButton, Loading } from '../../src/components/ui';
 import { PlayButton } from '../../src/components/PlayButton';
 import { usePlayer } from '../../src/audio/store';
 import { useStartRadio } from '../../src/query/sonic';
 import { Song } from '../../src/api/subsonic/types';
+import { useContentWidth } from '../../src/theme/useContentWidth';
+import { anchorOf } from '../../src/utils/menuAnchor';
 import { useColors } from '../../src/theme/colors';
 import { useT } from '../../src/i18n/store';
 import { useWebTitle } from '../../src/utils/documentTitle';
 
-/** Artist detail: immersive hero + discography grid, with play/shuffle. */
+/** Artist detail: immersive hero, the listener's most played tracks, then the discography. */
 export default function ArtistDetail() {
   const t = useT();
   const colors = useColors();
@@ -25,6 +30,10 @@ export default function ArtistDetail() {
   const insets = useSafeAreaInsets();
   const client = useAuth((s) => s.client);
   const q = useArtist(id);
+  const { data: topSongs = [] } = useArtistTopSongs(id);
+  const current = usePlayer((s) => (s.index >= 0 ? s.songs[s.index]?.id : undefined));
+  const openMenu = useTrackMenu((s) => s.open);
+  const columns = useContentWidth() >= COLUMNS_MIN_WIDTH && Platform.OS === 'web';
   const playSongs = usePlayer((s) => s.playSongs);
   const playShuffled = usePlayer((s) => s.playShuffled);
   const shuffleOn = usePlayer((s) => s.shuffle);
@@ -114,6 +123,23 @@ export default function ArtistDetail() {
             <IconButton name="radio-outline" size={26} color={colors.muted} onPress={() => void radio.start([artist.id])} accessibilityLabel={t('media.artist.radio')} />
           ) : null}
         </View>
+
+        {topSongs.length ? (
+          <View className="pb-6">
+            <Text {...heading(2)} className="px-4 pb-1 pt-2 text-xl font-bold tracking-tight text-foreground">{t('media.artist.topSongs')}</Text>
+            {topSongs.map((song, i) => (
+              <TrackRow
+                key={song.id}
+                song={song}
+                active={song.id === current}
+                hideArtist={artist.name}
+                columns={columns}
+                onPress={() => void playSongs(topSongs, i)}
+                onMore={(e) => openMenu(song, { anchor: anchorOf(e) })}
+              />
+            ))}
+          </View>
+        ) : null}
 
         <Text {...heading(2)} className="px-4 pb-2 text-xl font-bold tracking-tight text-foreground">{t('media.artist.discography')}</Text>
         <View className="flex-row flex-wrap" style={{ paddingHorizontal: gap / 2 }}>

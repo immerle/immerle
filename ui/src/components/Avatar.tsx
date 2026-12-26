@@ -10,6 +10,17 @@ export function avatarColor(username: string): string {
   return FEATHERS[h % FEATHERS.length];
 }
 
+/** The first letters of a name's first two words. */
+export function initials(name: string): string {
+  return name
+    .split(/\s+/)
+    .map((word) => [...word].find((c) => /[\p{L}\p{N}]/u.test(c)))
+    .filter(Boolean)
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+}
+
 /**
  * A member's initial on their color. `username` picks the color, so that it
  * survives a change of display name.

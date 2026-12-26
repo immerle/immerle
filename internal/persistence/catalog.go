@@ -85,12 +85,18 @@ func (r *CatalogRepo) GetArtist(ctx context.Context, id string) (models.Artist, 
 	return a, nil
 }
 
+// artistCoverColumn is an artist's cover art id, or their latest album's when
+// they have no photo. An album without a cover id is served by its own id (see
+// CoverService.resolveOriginal).
+const artistCoverColumn = `COALESCE(NULLIF(a.cover_art, ''), (SELECT COALESCE(NULLIF(cal.cover_art, ''), cal.id)
+	FROM albums cal WHERE cal.artist_id = a.id ORDER BY cal.year DESC, cal.id LIMIT 1), '')`
+
 // ListArtists returns all artists with album counts ordered by name.
 func (r *CatalogRepo) ListArtists(ctx context.Context) ([]models.Artist, error) {
 	// album_count is a correlated subquery column; melody passes raw select
 	// columns through verbatim, so the generated SQL is identical.
 	rows, err := r.bquery(ctx, r.mel.New("artists a").Select(
-		"a.id", "a.name", "a.sort_name", "a.mbid", "a.cover_art", "a.created_at",
+		"a.id", "a.name", "a.sort_name", "a.mbid", artistCoverColumn+" AS cover_art", "a.created_at",
 		"(SELECT COUNT(*) FROM albums al WHERE al.artist_id = a.id) AS album_count",
 	).OrderBy("a.name", ""))
 	if err != nil {
@@ -905,7 +911,7 @@ func (r *CatalogRepo) Search(ctx context.Context, q string, artistCount, albumCo
 	var artists []models.Artist
 	if artistCount > 0 {
 		artRows, err := r.query(ctx, `
-			SELECT a.id, a.name, a.sort_name, a.mbid, a.cover_art, a.created_at,
+			SELECT a.id, a.name, a.sort_name, a.mbid, `+artistCoverColumn+`, a.created_at,
 			       (SELECT COUNT(*) FROM albums al WHERE al.artist_id = a.id)
 			FROM artists a WHERE LOWER(a.name) LIKE ? ORDER BY a.name LIMIT ?`, like, artistCount)
 		if err != nil {

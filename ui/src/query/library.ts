@@ -13,6 +13,17 @@ export function useArtist(id: string) {
   });
 }
 
+/** The artist's tracks this account played most. Empty until one was played. */
+export function useArtistTopSongs(id: string) {
+  const client = useAuth((s) => s.client);
+  return useQuery({
+    queryKey: qk.artistTopSongs(id),
+    enabled: !!client && !!id,
+    queryFn: () => client!.getArtistTopSongs(id, 5),
+    select: (songs) => songs.filter((s) => s.playCount),
+  });
+}
+
 export function useAlbum(id: string) {
   const client = useAuth((s) => s.client);
   return useQuery({

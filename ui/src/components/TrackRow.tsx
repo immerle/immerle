@@ -42,6 +42,8 @@ interface TrackRowProps {
   onPress: () => void;
   /** Receives the event, to place the menu (see anchorOf). */
   onMore?: (event?: unknown) => void;
+  /** An album page already names its artist: a track repeats it only when it differs. */
+  hideArtist?: string;
   /** Desktop lists: an album column, and names that link to their page. */
   columns?: boolean;
 }
@@ -59,6 +61,7 @@ export const TrackRow = memo(function TrackRow({
   typeLabel,
   onPress,
   onMore,
+  hideArtist,
   columns,
 }: TrackRowProps) {
   const colors = useColors();
@@ -69,7 +72,7 @@ export const TrackRow = memo(function TrackRow({
       onPress={onPress}
       onLongPress={onMore ? () => onMore() : undefined}
       {...contextMenu(onMore)}
-      className="group flex-row items-center gap-3 px-4 py-2 web:hover:bg-surface-alt active:bg-surface-alt"
+      className="group min-h-[52px] flex-row items-center gap-3 px-4 py-2 web:hover:bg-surface-alt active:bg-surface-alt"
     >
       {rank ? (
         <View className="w-6 items-center">
@@ -112,12 +115,14 @@ export const TrackRow = memo(function TrackRow({
         >
           {song.title}
         </Text>
-        <Text numberOfLines={1} className="text-sm text-muted">
-          {typeLabel ? `${typeLabel} · ` : ''}
-          <TextLink href={columns && song.artistId ? `/artist/${song.artistId}` : undefined}>
-            {song.artist || t('components.trackRow.unknownArtist')}
-          </TextLink>
-        </Text>
+        {hideArtist && hideArtist === song.artist ? null : (
+          <Text numberOfLines={1} className="text-sm text-muted">
+            {typeLabel ? `${typeLabel} · ` : ''}
+            <TextLink href={columns && song.artistId ? `/artist/${song.artistId}` : undefined}>
+              {song.artist || t('components.trackRow.unknownArtist')}
+            </TextLink>
+          </Text>
+        )}
         {song.comment ? <CommentQuote comment={song.comment} className="text-xs italic text-muted" /> : null}
       </View>
       {columns ? (

@@ -341,6 +341,13 @@ export class ImmerleClient {
     return data.genres.map(toGenre);
   }
 
+  /** An artist's tracks, the ones this account played most first. */
+  async getArtistTopSongs(id: string, count = 10, signal?: AbortSignal): Promise<Song[]> {
+    const { data, error, response } = await this.api.GET('/artists/{id}/top-songs', { params: { path: { id }, query: { count } }, signal });
+    if (error) throw apiErr(error, 'browse.artistTopSongs', response);
+    return data.songs.map(toSong);
+  }
+
   async getSongsByGenre(genre: string, count = 200, signal?: AbortSignal): Promise<Song[]> {
     const { data, error, response } = await this.api.GET('/songs', { params: { query: { genre, count } }, signal });
     if (error) throw apiErr(error, 'browse.songsByGenre', response);
