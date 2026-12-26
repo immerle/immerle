@@ -159,7 +159,7 @@ export default function Profile() {
             <SectionHeader title={t('social.profile.recentPlays')} />
             <ScrollRow showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: 16 }}>
               {recentPlays.map((s, i) => (
-                <Pressable key={`${s.id}-${i}`} onPress={() => playSongs(recentPlays, i)} className="w-28 web:hover:opacity-80 active:opacity-70">
+                <Pressable key={`${s.id}-${i}`} onPress={() => playSongs(recentPlays, i)} className="w-28 web:hover:brightness-hover active:opacity-70">
                   <CoverArt coverArt={s.coverArt} size={112} rounded="rounded-lg" />
                   <Text numberOfLines={1} className="pt-1.5 text-sm font-medium text-foreground">
                     {s.title}
@@ -275,7 +275,7 @@ function PlaylistRow({ playlist, onPress }: { playlist: ProfilePlaylistView; onP
   const t = useT();
   const songCount = playlist.songCount ?? 0;
   return (
-    <Pressable onPress={onPress} className="web:hover:opacity-80 active:opacity-70">
+    <Pressable onPress={onPress} className="web:hover:brightness-hover active:opacity-70">
       <Card className="flex-row items-center gap-3">
         <PlaylistCover coverArt={playlist.coverArt} covers={playlist.coverArts ?? []} size={44} rounded="rounded-lg" fallbackIcon="musical-notes" />
         <View className="flex-1">

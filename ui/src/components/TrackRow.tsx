@@ -4,9 +4,11 @@ import { Song } from '../api/subsonic/types';
 import { CommentQuote } from './CommentQuote';
 import { CoverArt } from './CoverArt';
 import { Ionicon } from './Ionicon';
+import { PlayingBars } from './PlayingBars';
 import { TextLink } from './LinkPressable';
 import { IconButton } from './ui';
 import { useDownloads } from '../offline/store';
+import { HAS_MOUSE } from '../utils/pointer';
 import { formatDuration } from '../utils/format';
 import { useColors } from '../theme/colors';
 import { useT } from '../i18n/store';
@@ -67,7 +69,7 @@ export const TrackRow = memo(function TrackRow({
       onPress={onPress}
       onLongPress={onMore ? () => onMore() : undefined}
       {...contextMenu(onMore)}
-      className="flex-row items-center gap-3 px-4 py-2 web:hover:bg-surface-alt active:bg-surface-alt"
+      className="group flex-row items-center gap-3 px-4 py-2 web:hover:bg-surface-alt active:bg-surface-alt"
     >
       {rank ? (
         <View className="w-6 items-center">
@@ -77,12 +79,30 @@ export const TrackRow = memo(function TrackRow({
         </View>
       ) : null}
       {showArtwork ? (
-        <CoverArt coverArt={song.coverArt} size={48} rounded="rounded-md" />
+        <View className="overflow-hidden rounded-md">
+          <CoverArt coverArt={song.coverArt} size={48} rounded="rounded-md" />
+          {active || HAS_MOUSE ? (
+            <View className={`absolute inset-0 items-center justify-center bg-black/60 ${active ? '' : 'opacity-0 group-hover:opacity-100'}`}>
+              {active ? <PlayingBars color="#ffffff" /> : <Ionicon name="play" size={20} color="#ffffff" />}
+            </View>
+          ) : null}
+        </View>
       ) : (
         <View className="w-7 items-center">
-          <Text className={`text-sm ${active ? 'text-primary' : 'text-muted'}`} style={{ fontVariant: ['tabular-nums'] }}>
-            {number ?? song.track ?? '•'}
-          </Text>
+          {active ? (
+            <PlayingBars color={colors.primary} />
+          ) : (
+            <>
+              <Text className={`text-sm text-muted ${HAS_MOUSE ? 'group-hover:opacity-0' : ''}`} style={{ fontVariant: ['tabular-nums'] }}>
+                {number ?? song.track ?? '•'}
+              </Text>
+              {HAS_MOUSE ? (
+                <View className="absolute inset-0 items-center justify-center opacity-0 group-hover:opacity-100">
+                  <Ionicon name="play" size={16} color={colors.foreground} />
+                </View>
+              ) : null}
+            </>
+          )}
         </View>
       )}
       <View className="flex-1">
@@ -114,13 +134,15 @@ export const TrackRow = memo(function TrackRow({
       ) : null}
       <Text className="text-xs text-muted" style={{ fontVariant: ['tabular-nums'] }}>{song.unresolved ? '' : formatDuration(song.duration)}</Text>
       {onMore ? (
-        <IconButton
-          name="ellipsis-horizontal"
-          size={20}
-          color={colors.muted}
-          onPress={onMore}
-          accessibilityLabel={t('components.trackRow.moreOptions')}
-        />
+        <View className={HAS_MOUSE ? 'opacity-0 focus-within:opacity-100 group-hover:opacity-100' : ''}>
+          <IconButton
+            name="ellipsis-horizontal"
+            size={20}
+            color={colors.muted}
+            onPress={onMore}
+            accessibilityLabel={t('components.trackRow.moreOptions')}
+          />
+        </View>
       ) : null}
     </Pressable>
   );

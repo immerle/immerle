@@ -581,7 +581,7 @@ function SettingSection({
         onPress={onToggle}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        className="flex-row items-center gap-3 web:hover:opacity-80 active:opacity-70"
+        className="flex-row items-center gap-3 web:hover:brightness-hover active:opacity-70"
       >
         <View className="h-10 w-10 items-center justify-center rounded-xl" style={{ backgroundColor: section.color + '22' }}>
           <Ionicon name={section.icon} size={20} color={section.color} />

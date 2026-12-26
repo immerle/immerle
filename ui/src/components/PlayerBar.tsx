@@ -199,7 +199,7 @@ function WideBar({ song, status, position, duration }: BarProps) {
     <View className="flex-row items-center gap-4 px-4 py-2">
       {/* Left — now playing */}
       <View className="min-w-0 flex-1 flex-row items-center gap-3">
-        <Pressable onPress={() => router.push('/player')} className="web:hover:opacity-80 active:opacity-80">
+        <Pressable onPress={() => router.push('/player')} className="web:hover:brightness-hover active:opacity-80">
           <CoverArt coverArt={song.coverArt} url={song.coverUrl} size={56} rounded="rounded-md" />
         </Pressable>
         <View className="min-w-0 flex-1">
@@ -433,7 +433,7 @@ function AddToPlaylistButton({ song, disabled }: { song: Song; disabled?: boolea
         disabled={disabled}
         accessibilityState={{ disabled: !!disabled }}
         accessibilityLabel={t('components.player.addToPlaylist')}
-        className={`h-8 w-8 items-center justify-center rounded-full border border-border ${disabled ? 'opacity-40' : 'web:hover:opacity-80 active:opacity-70'}`}
+        className={`h-8 w-8 items-center justify-center rounded-full border border-border ${disabled ? 'opacity-40' : 'web:hover:brightness-hover active:opacity-70'}`}
       >
         <Ionicon name="add" size={18} color={colors.foreground} />
       </Pressable>
@@ -591,7 +591,7 @@ export function CastButton({ active, disabled }: { active?: boolean; disabled?: 
         disabled={disabled}
         accessibilityState={{ disabled: !!disabled }}
         accessibilityLabel={t('components.player.cast')}
-        className={`h-8 w-8 items-center justify-center rounded-full ${disabled ? 'opacity-40' : 'web:hover:opacity-80 active:opacity-70'}`}
+        className={`h-8 w-8 items-center justify-center rounded-full ${disabled ? 'opacity-40' : 'web:hover:brightness-hover active:opacity-70'}`}
       >
         <Ionicon name={active ? 'tv' : 'tv-outline'} size={20} color={active ? colors.primary : colors.foreground} />
       </Pressable>

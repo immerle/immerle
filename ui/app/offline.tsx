@@ -72,7 +72,7 @@ export default function Offline() {
           <>
             {list.map((e) => (
               <Card key={e.id} className="flex-row items-center gap-3">
-                <Pressable className="flex-1 flex-row items-center gap-3 web:hover:opacity-80 active:opacity-70" onPress={() => play(e)}>
+                <Pressable className="flex-1 flex-row items-center gap-3 web:hover:brightness-hover active:opacity-70" onPress={() => play(e)}>
                   <CoverArt coverArt={e.coverArt} size={48} rounded="rounded-md" />
                   <View className="flex-1">
                     <Text numberOfLines={1} className="text-base font-semibold text-foreground">

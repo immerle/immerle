@@ -1143,6 +1143,8 @@
       "region": "Player",
       "seek": "Playback position",
       "seekValue": "{{position}} of {{duration}}",
+      "playNamed": "Play {{name}}",
+      "startError": "Could not start playback.",
       "nothingPlaying": "Nothing playing",
       "play": "Play",
       "pause": "Pause",

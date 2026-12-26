@@ -5,9 +5,10 @@ import { PlumageCover } from '../src/components/PlumageCover';
 import { MediaHeader } from '../src/components/MediaHeader';
 import { WIDE_BREAKPOINT } from '../src/theme/layout';
 import { useStarred } from '../src/query/library';
+import { MediaPageSkeleton } from '../src/components/skeletons';
 import { TrackList } from '../src/components/TrackList';
 import { ContextPlayButton } from '../src/components/ContextPlayButton';
-import { EmptyState, ErrorState, IconButton, Loading } from '../src/components/ui';
+import { EmptyState, ErrorState, IconButton } from '../src/components/ui';
 import { usePlayer } from '../src/audio/store';
 import { formatDuration } from '../src/utils/format';
 import { useColors } from '../src/theme/colors';
@@ -52,7 +53,7 @@ export default function Liked() {
       <Stack.Screen options={{ title: t('media.liked.title'), headerShown: !wide }} />
       <View className="flex-1 bg-background">
         {q.isLoading ? (
-          <Loading />
+          <MediaPageSkeleton wide={wide} height={wide ? 300 : 260} cover={wide ? 196 : 180} />
         ) : q.isError ? (
           <ErrorState message={t('media.liked.loadError')} onRetry={q.refetch} />
         ) : songs.length === 0 ? (

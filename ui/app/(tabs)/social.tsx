@@ -138,7 +138,7 @@ export default function Social() {
                     <View className="mt-4 flex-row flex-wrap items-center gap-2">
                       <Pressable
                         onPress={openMyJam}
-                        className="flex-row items-center gap-2 self-start rounded-full bg-[#0a0a0c] px-5 py-2.5 web:hover:opacity-80 active:opacity-80"
+                        className="flex-row items-center gap-2 self-start rounded-full bg-[#0a0a0c] px-5 py-2.5 web:hover:brightness-hover active:opacity-80"
                       >
                         <Ionicon name="radio" size={18} color="#ffffff" />
                         <Text className="font-bold tracking-tight text-white">{t('social.jam.openMine')}</Text>
@@ -155,7 +155,7 @@ export default function Social() {
                       <Pressable
                         onPress={startJam}
                         disabled={jam.create.isPending}
-                        className={`flex-row items-center gap-2 self-start rounded-full bg-[#0a0a0c] px-5 py-2.5 ${jam.create.isPending ? 'opacity-60' : 'web:hover:opacity-80 active:opacity-80'}`}
+                        className={`flex-row items-center gap-2 self-start rounded-full bg-[#0a0a0c] px-5 py-2.5 ${jam.create.isPending ? 'opacity-60' : 'web:hover:brightness-hover active:opacity-80'}`}
                       >
                         <Ionicon name="add" size={18} color="#ffffff" />
                         <Text className="font-bold tracking-tight text-white">{t('social.jam.start')}</Text>

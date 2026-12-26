@@ -94,7 +94,7 @@ export function SearchOverlay() {
                 clearButtonMode="while-editing"
               />
             </View>
-            <Pressable onPress={close} hitSlop={8} className="web:hover:opacity-80 active:opacity-60">
+            <Pressable onPress={close} hitSlop={8} className="web:hover:brightness-hover active:opacity-60">
               <Text className="text-base font-semibold text-primary">{t('components.search.cancel')}</Text>
             </Pressable>
           </View>

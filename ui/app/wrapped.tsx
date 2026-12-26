@@ -24,11 +24,11 @@ export default function WrappedScreen() {
 
   const YearNav = (
     <View className="flex-row items-center justify-center gap-6 py-3">
-      <Pressable disabled={year <= 2000} onPress={() => setYear((y) => y - 1)} className="web:hover:opacity-80 active:opacity-60" style={{ opacity: year <= 2000 ? 0.3 : 1 }}>
+      <Pressable disabled={year <= 2000} onPress={() => setYear((y) => y - 1)} className="web:hover:brightness-hover active:opacity-60" style={{ opacity: year <= 2000 ? 0.3 : 1 }}>
         <Ionicon name="chevron-back" size={24} color={colors.foreground} />
       </Pressable>
       <Text className="text-2xl font-bold text-foreground">{year}</Text>
-      <Pressable disabled={year >= now} onPress={() => setYear((y) => y + 1)} className="web:hover:opacity-80 active:opacity-60" style={{ opacity: year >= now ? 0.3 : 1 }}>
+      <Pressable disabled={year >= now} onPress={() => setYear((y) => y + 1)} className="web:hover:brightness-hover active:opacity-60" style={{ opacity: year >= now ? 0.3 : 1 }}>
         <Ionicon name="chevron-forward" size={24} color={colors.foreground} />
       </Pressable>
     </View>

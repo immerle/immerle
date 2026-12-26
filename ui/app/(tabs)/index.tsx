@@ -13,10 +13,12 @@ import { useDownloads, OfflineEntry } from '../../src/offline/store';
 import { useOfflineCatalog } from '../../src/offline/catalog';
 import { ScrollRow } from '../../src/components/ScrollRow';
 import { AlbumTile } from '../../src/components/AlbumCard';
+import { MediaTile } from '../../src/components/MediaTile';
+import { TileRowsSkeleton } from '../../src/components/skeletons';
 import { CoverArt } from '../../src/components/CoverArt';
 import { PlaylistCover } from '../../src/components/PlaylistCover';
 import { Ionicon } from '../../src/components/Ionicon';
-import { Button, Card, IconButton, Loading, SectionHeader } from '../../src/components/ui';
+import { Button, Card, IconButton, SectionHeader } from '../../src/components/ui';
 import { useColors } from '../../src/theme/colors';
 import { Album, Playlist, Song } from '../../src/api/subsonic/types';
 import { useT } from '../../src/i18n/store';
@@ -28,7 +30,7 @@ const TILE = 150;
 function ShortcutChip({ icon, label, href, color }: { icon: string; label: string; href: string; color?: string }) {
   const colors = useColors();
   return (
-    <LinkPressable href={href} className="flex-row items-center gap-2 rounded-full bg-surface-alt px-4 py-2 web:hover:opacity-80 active:opacity-70">
+    <LinkPressable href={href} className="flex-row items-center gap-2 rounded-full bg-surface-alt px-4 py-2 web:hover:brightness-hover active:opacity-70">
       <Ionicon name={icon} size={16} color={color ?? colors.foreground} />
       <Text className="text-sm font-semibold text-foreground">{label}</Text>
     </LinkPressable>
@@ -140,7 +142,7 @@ function OfflineTracksRow() {
       <SectionHeader title={t('home.home.availableOffline')} />
       <ScrollRow showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }}>
         {list.map((e, i) => (
-          <Pressable key={e.id} onPress={() => play(i)} style={{ width: TILE }} className="mr-3 web:hover:opacity-80 active:opacity-70">
+          <Pressable key={e.id} onPress={() => play(i)} style={{ width: TILE }} className="mr-3 web:hover:brightness-hover active:opacity-70">
             <CoverArt coverArt={e.coverArt} size={TILE} rounded="rounded-xl" />
             <Text numberOfLines={1} className="mt-2 text-sm font-semibold text-foreground">
               {e.title}
@@ -166,7 +168,7 @@ function OfflineAlbumsRow() {
       <SectionHeader title={t('home.home.offlineAlbums')} />
       <ScrollRow showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }}>
         {albums.map((a) => (
-          <LinkPressable key={a.id} href={`/album/${a.id}`} style={{ width: TILE }} className="mr-3 web:hover:opacity-80 active:opacity-70">
+          <LinkPressable key={a.id} href={`/album/${a.id}`} style={{ width: TILE }} className="mr-3 web:hover:brightness-hover active:opacity-70">
             <CoverArt coverArt={a.coverArt} size={TILE} rounded="rounded-xl" />
             <Text numberOfLines={1} className="mt-2 text-sm font-semibold text-foreground">
               {a.name}
@@ -191,7 +193,7 @@ function OfflinePlaylistsRow() {
       <SectionHeader title={t('home.home.offlinePlaylists')} />
       <ScrollRow showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }}>
         {playlists.map((p) => (
-          <LinkPressable key={p.id} href={`/playlist/${p.id}`} style={{ width: TILE }} className="mr-3 web:hover:opacity-80 active:opacity-70">
+          <LinkPressable key={p.id} href={`/playlist/${p.id}`} style={{ width: TILE }} className="mr-3 web:hover:brightness-hover active:opacity-70">
             <PlaylistCover coverArt={p.coverArt} covers={[]} size={TILE} rounded="rounded-xl" fallbackIcon="list" />
             <Text numberOfLines={1} className="mt-2 text-sm font-semibold text-foreground">
               {p.name}
@@ -220,15 +222,16 @@ function CustomPlaylistsRow({ title, playlists }: { title: string; playlists: Pl
       <SectionHeader title={title} />
       <ScrollRow showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }}>
         {nonEmpty.map((p) => (
-          <LinkPressable key={p.id} href={`/playlist/${p.id}`} style={{ width: TILE }} className="mr-3 web:hover:opacity-80 active:opacity-70">
-            <PlaylistCover coverArt={p.coverArt} covers={p.coverArts ?? []} size={TILE} rounded="rounded-xl" fallbackIcon="list" />
-            <Text numberOfLines={1} className="mt-2 text-sm font-semibold text-foreground">
-              {autoPlaylistName(t, p.autoPlaylistKind, p.name)}
-            </Text>
-            <Text numberOfLines={1} className="text-xs text-muted">
-              {t('media.playlist.trackCount', { count: p.songCount ?? 0 })}
-            </Text>
-          </LinkPressable>
+          <MediaTile
+            key={p.id}
+            kind="playlist"
+            id={p.id}
+            size={TILE}
+            className="mr-3"
+            cover={<PlaylistCover coverArt={p.coverArt} covers={p.coverArts ?? []} size={TILE} rounded="rounded-xl" fallbackIcon="list" />}
+            title={autoPlaylistName(t, p.autoPlaylistKind, p.name)}
+            subtitle={t('media.playlist.trackCount', { count: p.songCount ?? 0 })}
+          />
         ))}
       </ScrollRow>
     </View>
@@ -297,7 +300,7 @@ export default function Home() {
             <OfflineTracksRow />
           </>
         ) : loading ? (
-          <Loading />
+          <TileRowsSkeleton size={TILE} />
         ) : (
           <>
             <AlbumRow title={t('home.home.recentlyPlayed')} albums={recentlyPlayed.data} />

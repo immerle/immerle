@@ -8,8 +8,9 @@ import { useAuth } from '../../src/auth/store';
 import { useOfflineCatalog } from '../../src/offline/catalog';
 import { CoverArt } from '../../src/components/CoverArt';
 import { HeroBackdrop } from '../../src/components/HeroBackdrop';
+import { MediaPageSkeleton } from '../../src/components/skeletons';
 import { TrackList } from '../../src/components/TrackList';
-import { ErrorState, IconButton, Skeleton } from '../../src/components/ui';
+import { ErrorState, IconButton } from '../../src/components/ui';
 import { ContextPlayButton } from '../../src/components/ContextPlayButton';
 import { DownloadButton } from '../../src/components/DownloadButton';
 import { usePlayer } from '../../src/audio/store';
@@ -40,33 +41,12 @@ export default function AlbumDetail() {
     return (
       <>
         <Stack.Screen options={{ headerShown: false }} />
-        <View className="flex-1 bg-background">
-          <HeroBackdrop height={wide ? 300 : 360 + insets.top}>
-            {!wide ? (
-              <View className="absolute left-4 z-10" style={{ top: insets.top + 8 }}>
-                <IconButton name="chevron-back" size={24} color="#fff" onPress={() => router.back()} accessibilityLabel={t('components.admin.back')} />
-              </View>
-            ) : null}
-            <View className={`px-4 pb-5 ${wide ? 'flex-row items-end gap-5' : 'items-center gap-3'}`}>
-              <Skeleton style={{ width: wide ? 196 : 150, height: wide ? 196 : 150 }} />
-              <View className={wide ? 'min-w-0 flex-1 gap-2' : 'items-center gap-2'}>
-                <Skeleton style={{ width: wide ? 320 : 220, height: wide ? 44 : 30 }} />
-                <Skeleton style={{ width: wide ? 200 : 160, height: 16 }} />
-              </View>
-            </View>
-          </HeroBackdrop>
-          <View className="gap-4 px-4 py-4">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <View key={i} className="flex-row items-center gap-3">
-                <Skeleton style={{ width: 20, height: 14 }} />
-                <View className="flex-1 gap-2">
-                  <Skeleton style={{ width: '70%', height: 14 }} />
-                  <Skeleton style={{ width: '40%', height: 12 }} />
-                </View>
-              </View>
-            ))}
+        <MediaPageSkeleton wide={wide} height={wide ? 300 : 360 + insets.top} cover={wide ? 196 : 150} artwork={false} />
+        {!wide ? (
+          <View className="absolute left-4 z-10" style={{ top: insets.top + 8 }}>
+            <IconButton name="chevron-back" size={24} color="#fff" onPress={() => router.back()} accessibilityLabel={t('components.admin.back')} />
           </View>
-        </View>
+        ) : null}
       </>
     );
   }

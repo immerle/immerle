@@ -57,7 +57,7 @@ export function MobileTabBar({ state, descriptors, navigation }: BottomTabBarPro
             accessibilityRole="tab"
             accessibilityState={{ selected: focused }}
             accessibilityLabel={label}
-            className="flex-1 items-center gap-1 web:hover:opacity-80 active:opacity-60"
+            className="flex-1 items-center gap-1 web:hover:brightness-hover active:opacity-60"
           >
             <View
               className={`items-center justify-center rounded-full px-5 py-1 ${focused ? 'bg-primary/12' : ''}`}

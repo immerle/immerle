@@ -1143,6 +1143,8 @@
       "region": "Lecteur",
       "seek": "Position de lecture",
       "seekValue": "{{position}} sur {{duration}}",
+      "playNamed": "Écouter {{name}}",
+      "startError": "Impossible de lancer la lecture.",
       "nothingPlaying": "Aucune lecture en cours",
       "play": "Lecture",
       "pause": "Pause",
