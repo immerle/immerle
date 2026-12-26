@@ -15,6 +15,8 @@ import { useAuth } from '../src/auth/store';
 import { useLyrics } from '../src/query/lyrics';
 import { formatDuration } from '../src/utils/format';
 import { sliderKeyboardProps } from '../src/utils/sliderKeys';
+import { useUI } from '../src/stores/ui';
+import { useContentWidth } from '../src/theme/useContentWidth';
 import { WIDE_BREAKPOINT } from '../src/theme/layout';
 import { useColors } from '../src/theme/colors';
 import { useT } from '../src/i18n/store';
@@ -28,9 +30,12 @@ import { useT } from '../src/i18n/store';
 export default function Player() {
   const t = useT();
   const colors = useColors();
-  const { width, height } = useWindowDimensions();
+  const { width: windowWidth, height } = useWindowDimensions();
+  const width = useContentWidth();
+  const queueOpen = useUI((s) => s.queueOpen);
+  const toggleQueue = useUI((s) => s.toggleQueue);
   // Side by side when there is room: the artwork fills the height it is given.
-  const wide = width >= WIDE_BREAKPOINT && width > height;
+  const wide = windowWidth >= WIDE_BREAKPOINT && width > height;
   const song = usePlayer((s) => (s.index >= 0 ? s.songs[s.index] : undefined));
   const status = usePlayer((s) => s.status);
   const position = usePlayer((s) => s.position);
@@ -101,7 +106,12 @@ export default function Player() {
             />
           ) : null}
           <CastButton active={remoteControlled} />
-          <IconButton name="list" size={24} onPress={() => router.push('/queue')} accessibilityLabel={t('media.player.queue')} />
+          <IconButton
+            name="list"
+            size={24}
+            color={windowWidth >= WIDE_BREAKPOINT && queueOpen ? colors.primary : undefined}
+            onPress={() => (windowWidth >= WIDE_BREAKPOINT ? toggleQueue() : router.push('/queue'))}
+            accessibilityLabel={t('media.player.queue')} />
         </View>
       </View>
 

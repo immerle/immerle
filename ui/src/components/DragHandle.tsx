@@ -1,4 +1,4 @@
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { Ionicon } from './Ionicon';
 import { useColors } from '../theme/colors';
@@ -17,10 +17,13 @@ import { useColors } from '../theme/colors';
 export function DragHandle({
   drag,
   disabled,
+  onMove,
   accessibilityLabel,
 }: {
   drag: () => void;
   disabled?: boolean;
+  /** Moves the row one place without dragging: arrow keys on web, adjust gestures with a screen reader. */
+  onMove?: (delta: 1 | -1) => void;
   accessibilityLabel: string;
 }) {
   const colors = useColors();
@@ -31,9 +34,30 @@ export function DragHandle({
 
   return (
     <GestureDetector gesture={gesture}>
-      <View hitSlop={8} accessibilityLabel={accessibilityLabel}>
+      <View hitSlop={8} accessibilityLabel={accessibilityLabel} className="web:cursor-grab" {...moveProps(onMove)}>
         <Ionicon name="reorder-three" size={24} color={colors.muted} />
       </View>
     </GestureDetector>
   );
+}
+
+function moveProps(onMove?: (delta: 1 | -1) => void) {
+  if (!onMove) return null;
+  if (Platform.OS !== 'web') {
+    return {
+      accessible: true,
+      accessibilityRole: 'adjustable' as const,
+      accessibilityActions: [{ name: 'increment' }, { name: 'decrement' }],
+      onAccessibilityAction: (e: { nativeEvent: { actionName: string } }) => onMove(e.nativeEvent.actionName === 'increment' ? 1 : -1),
+    };
+  }
+  return {
+    role: 'button' as const,
+    tabIndex: 0 as const,
+    onKeyDown: (e: { key: string; preventDefault: () => void }) => {
+      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+      e.preventDefault();
+      onMove(e.key === 'ArrowDown' ? 1 : -1);
+    },
+  };
 }

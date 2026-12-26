@@ -9,6 +9,7 @@ import { PlayButton } from './PlayButton';
 import { Ionicon } from './Ionicon';
 import { usePlayer } from '../audio/store';
 import { useAuth } from '../auth/store';
+import { useUI } from '../stores/ui';
 import {
   useAddToPlaylist,
   useCreatePlaylist,
@@ -171,6 +172,8 @@ function WideBar({ song, status, position, duration }: BarProps) {
   const toggleShuffle = usePlayer((s) => s.toggleShuffle);
 
   const isPlaying = status === 'playing';
+  const queueOpen = useUI((s) => s.queueOpen);
+  const toggleQueue = useUI((s) => s.toggleQueue);
   const [scrub, setScrub] = useState<number | null>(null);
   const shown = scrub ?? position;
   // A live radio has no queue, no seeking and no prev/next: grey those out.
@@ -256,7 +259,7 @@ function WideBar({ song, status, position, duration }: BarProps) {
       {/* Right — queue + cast + volume + fullscreen */}
       <View className="flex-1 flex-row items-center justify-end gap-3">
         <OfflineIndicator />
-        <IconButton name="list" size={22} onPress={() => router.push('/queue')} disabled={isRadio} accessibilityLabel={t('components.player.queue')} />
+        <IconButton name="list" size={22} color={queueOpen ? colors.primary : undefined} onPress={toggleQueue} disabled={isRadio} accessibilityLabel={t('components.player.queue')} />
         <CastButton active={remoteControlled} disabled={isRadio} />
         <VolumeControl />
         <IconButton name="expand" size={20} onPress={() => router.push('/player')} accessibilityLabel={t('components.player.fullscreen')} />

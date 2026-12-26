@@ -16,6 +16,7 @@ import { usePlayerShortcuts } from '../src/audio/shortcuts';
 import { useSearchUI } from '../src/search/store';
 import { useDownloads } from '../src/offline/store';
 import { useOfflineCatalog } from '../src/offline/catalog';
+import { QueuePanel } from '../src/components/QueuePanel';
 import { TrackMenu } from '../src/components/trackMenu';
 import { ConfirmHost } from '../src/components/ConfirmHost';
 import { ToastHost } from '../src/components/Toast';
@@ -123,6 +124,8 @@ export default function RootLayout() {
   // except on the immersive full-screen surfaces (player / queue).
   const immersive = pathname === '/player' || pathname === '/queue';
   const showSidebar = wide && authStatus === 'authenticated' && !immersive;
+  const queueOpen = useUI((s) => s.queueOpen);
+  const showQueue = queueOpen && wide && authStatus === 'authenticated' && pathname !== '/queue';
   // Inside the admin section the left rail becomes a page-nav menu instead of
   // the playlist library (immich-style).
   const inAdmin = pathname === '/admin' || pathname.startsWith('/admin/');
@@ -196,6 +199,7 @@ export default function RootLayout() {
                   <Stack.Screen name="discover" options={{ title: t('components.sidebar.publicPlaylists'), headerShown: !wide }} />
                 </Stack>
               </View>
+              {showQueue ? <QueuePanel /> : null}
             </View>
             <View role="region" aria-label={t('components.player.region')}>
               <PlayerBar />
