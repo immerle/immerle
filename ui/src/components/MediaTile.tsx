@@ -32,9 +32,13 @@ export function MediaTile({
 }) {
   return (
     // The button is beside the link, not in it: a link cannot hold a control.
-    <View className={`group ${className}`} style={{ width: size }}>
+    // Named group: a tile sits in a carousel that reacts to hovering too.
+    <View className={`group/tile ${className}`} style={{ width: size }}>
       <LinkPressable href={`/${kind}/${id}`} className="active:opacity-70">
-        {cover}
+        {/* The frame stays still while the cover grows inside it. */}
+        <View className="overflow-hidden rounded-xl">
+          <View className={HAS_MOUSE ? 'transition-transform duration-300 ease-out group-hover/tile:scale-105' : ''}>{cover}</View>
+        </View>
         <Text numberOfLines={1} className="mt-2 text-sm font-semibold text-foreground">
           {title}
         </Text>
@@ -52,7 +56,7 @@ function TilePlayButton({ kind, id, title, offset }: { kind: PlayableKind; id: s
   const { active, playing, toggle } = usePlayFrom(kind, id);
   return (
     <View
-      className={`absolute transition-all duration-150 ${active ? '' : 'translate-y-1 opacity-0 group-hover:translate-y-0 group-hover:opacity-100'}`}
+      className={`absolute transition-all duration-150 ${active ? '' : 'translate-y-1 opacity-0 group-hover/tile:translate-y-0 group-hover/tile:opacity-100'}`}
       style={{ left: offset, top: offset }}
     >
       {/* Out of the tab order: it would double every stop, and Play is on the page itself. */}
