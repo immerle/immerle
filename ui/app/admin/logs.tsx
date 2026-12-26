@@ -60,7 +60,7 @@ export default function AdminLogs() {
   if (Platform.OS !== 'web') {
     return (
       <>
-        <Stack.Screen options={{ title: t('admin.logs.title') }} />
+        <Stack.Screen options={{ title: t('admin.logs.title'), headerShown: true }} />
         <EmptyState icon="desktop-outline" title={t('admin.logs.unsupportedTitle')} subtitle={t('admin.logs.unsupportedSubtitle')} />
       </>
     );

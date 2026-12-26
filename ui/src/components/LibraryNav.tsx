@@ -21,7 +21,7 @@ export function LibraryNav({ withPlaylists = false }: { withPlaylists?: boolean 
       horizontal
       showsHorizontalScrollIndicator={false}
       style={{ flexGrow: 0 }}
-      contentContainerClassName={`gap-2 ${withPlaylists ? 'px-4 py-2' : 'px-3 pb-3'}`}
+      contentContainerClassName={withPlaylists ? 'gap-2 px-4 py-2' : 'gap-1.5 px-3 pb-3'}
     >
       {withPlaylists ? <Chip size="sm" label={t('home.tabs.playlists')} active={pathname === '/playlists'} onPress={() => go('/playlists')} /> : null}
       {LIBRARY_SECTIONS.map((s) => (

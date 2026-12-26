@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Image, Modal, Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Avatar } from './Avatar';
 import { Ionicon } from './Ionicon';
 import { NotificationsBell } from './NotificationsBell';
 import { useAuth } from '../auth/store';
@@ -24,7 +25,6 @@ export function MobileHeader() {
   const [menu, setMenu] = useState(false);
 
   const displayName = displayNameState ?? client?.username ?? '?';
-  const initial = displayName.charAt(0).toUpperCase();
   const hasSocial = client?.has('social') ?? false;
 
   const go = (href: string) => {
@@ -47,9 +47,9 @@ export function MobileHeader() {
           onPress={() => setMenu(true)}
           accessibilityRole="button"
           accessibilityLabel={t('components.topbar.accountMenu')}
-          className="ml-1 h-9 w-9 items-center justify-center rounded-full bg-primary web:hover:opacity-80 active:opacity-80"
+          className="ml-1 h-9 w-9 rounded-full web:hover:opacity-80 active:opacity-80"
         >
-          <Text className="text-sm font-bold text-primary-foreground">{initial}</Text>
+          <Avatar name={displayName} username={client?.username} size={36} />
         </Pressable>
       </View>
 

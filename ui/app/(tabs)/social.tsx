@@ -11,7 +11,7 @@ import { useJam } from '../../src/jam/store';
 import { Button, Card, EmptyState, Field, Loading, SectionHeader } from '../../src/components/ui';
 import { Ionicon } from '../../src/components/Ionicon';
 import { CoverArt } from '../../src/components/CoverArt';
-import { colorFor } from '../../src/components/AdminUI';
+import { Avatar } from '../../src/components/Avatar';
 import { ActivityEventView, UserSummaryView } from '../../src/api/immerleApi';
 import { useColors } from '../../src/theme/colors';
 import { formatRelativeTime } from '../../src/utils/format';
@@ -24,6 +24,7 @@ function activityStyle(type?: string): { icon: string; color: string } {
     case 'scrobble':
       return { icon: 'musical-notes', color: '#22c55e' };
     case 'playlist':
+    case 'add':
       return { icon: 'list', color: '#3b82f6' };
     case 'like':
     case 'star':
@@ -41,12 +42,14 @@ function activityVerb(e: ActivityEventView, t: (key: string) => string): string 
       return t('social.feed.verbListened');
     case 'playlist':
       return t('social.feed.verbPlaylist');
+    case 'add':
+      return t('social.feed.verbCreatedPlaylist');
     case 'like':
     case 'star':
     case 'favorite':
       return t('social.feed.verbLiked');
     default:
-      return e.type ?? t('social.feed.verbDefault');
+      return t('social.feed.verbDefault');
   }
 }
 
@@ -262,16 +265,13 @@ function MemberRow({ user, first, isSelf }: { user: UserSummaryView; first: bool
   const t = useT();
   const colors = useColors();
   const name = user.displayName || user.username || t('social.profile.fallbackName');
-  const accent = colorFor(name);
   return (
     <LinkPressable
       href={`/profile/${isSelf ? 'me' : user.username}`}
       disabled={!user.username}
       className={`flex-row items-center gap-3 px-4 py-2.5 ${first ? '' : 'border-t border-border'} web:hover:bg-surface-alt active:bg-surface-alt`}
     >
-      <View className="h-9 w-9 items-center justify-center rounded-full" style={{ backgroundColor: accent }}>
-        <Text className="text-sm font-bold text-white">{name.charAt(0).toUpperCase()}</Text>
-      </View>
+      <Avatar name={name} username={user.username} size={36} />
       <View className="flex-1">
         <Text className="text-sm font-semibold text-foreground" numberOfLines={1}>
           {name}

@@ -144,8 +144,8 @@ export default function Player() {
             }}
           />
           <View className="flex-row justify-between">
-            <Text className="text-xs text-muted">{formatDuration(shownPosition)}</Text>
-            <Text className="text-xs text-muted">{formatDuration(duration)}</Text>
+            <Text className="text-xs text-muted" style={{ fontVariant: ['tabular-nums'] }}>{formatDuration(shownPosition)}</Text>
+            <Text className="text-xs text-muted" style={{ fontVariant: ['tabular-nums'] }}>{formatDuration(duration)}</Text>
           </View>
           {song.remote ? (
             <Text className="pt-1 text-center text-xs text-muted">{t('media.player.seekUnavailableRemote')}</Text>
