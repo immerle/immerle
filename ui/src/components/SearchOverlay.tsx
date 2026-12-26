@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { searchNav, useSearchUI } from '../search/store';
+import { SEARCH_BAR_ID, searchNav, useSearchUI } from '../search/store';
 import { SearchResults } from './SearchResults';
 import { SearchTypeFilterButton } from './SearchTypeFilter';
 import { Field } from './ui';
@@ -70,6 +70,17 @@ export function SearchOverlay() {
     document.addEventListener('keydown', onKey, true);
     return () => document.removeEventListener('keydown', onKey, true);
   }, [wide, open, activeIndex, setActiveIndex, close]);
+
+  // The backdrop starts under the header, so it misses presses on the header itself.
+  useEffect(() => {
+    if (!wide || !open || typeof document === 'undefined') return;
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target instanceof Element ? e.target : null;
+      if (target?.closest('[role="banner"]') && !target.closest(`#${SEARCH_BAR_ID}`)) close();
+    };
+    document.addEventListener('pointerdown', onPointerDown, true);
+    return () => document.removeEventListener('pointerdown', onPointerDown, true);
+  }, [wide, open, close]);
 
   // --- Mobile: full-screen modal -----------------------------------------
   if (!wide) {
