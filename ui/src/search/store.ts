@@ -4,6 +4,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 const RECENTS_KEY = 'immerle.searchRecents.v1';
 const MAX_RECENTS = 8;
 
+/** Element id of the desktop search bar: a press on it keeps the results open. */
+export const SEARCH_BAR_ID = 'search-bar';
+
 /** Result-type filter for the search results list; 'all' shows every type. */
 export type SearchTypeFilter = 'all' | 'artist' | 'album' | 'song' | 'playlist' | 'radio';
 

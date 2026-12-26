@@ -8,7 +8,7 @@ import { IconButton } from './ui';
 import { NotificationsBell } from './NotificationsBell';
 import { SearchTypeFilterButton } from './SearchTypeFilter';
 import { useAuth } from '../auth/store';
-import { useSearchUI } from '../search/store';
+import { SEARCH_BAR_ID, useSearchUI } from '../search/store';
 import { useColors } from '../theme/colors';
 import { useT } from '../i18n/store';
 
@@ -71,6 +71,7 @@ export function TopBar({ wide }: { wide: boolean }) {
       <View className="flex-1 flex-row items-center justify-center gap-2">
         <CircleButton icon="home" onPress={() => go('/')} active={pathname === '/'} label={t('components.topbar.home')} />
         <View
+          nativeID={SEARCH_BAR_ID}
           className={`max-w-[520px] flex-1 flex-row items-center gap-2 rounded-full border bg-surface-alt px-4 ${
             searchFocused ? 'border-primary' : 'border-transparent'
           }`}
