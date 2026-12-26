@@ -465,6 +465,7 @@
       "someone": "Someone",
       "verbListened": "listened to a track",
       "verbPlaylist": "updated a playlist",
+      "verbCreatedPlaylist": "created a playlist",
       "verbLiked": "liked a track",
       "verbDefault": "did something"
     },

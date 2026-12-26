@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Image } from 'expo-image';
-import { View } from 'react-native';
+import { PixelRatio, View } from 'react-native';
 import { Ionicon } from './Ionicon';
 import { useColors } from '../theme/colors';
 import { useAuth } from '../auth/store';
@@ -17,8 +17,6 @@ interface CoverArtProps {
   /** Icon shown when there is no artwork. */
   fallbackIcon?: string;
 }
-
-const blurhashPlaceholder = 'L6PZfSi_.AyE_3t7t7R**0o#DgR4';
 
 /**
  * Cached cover-art image. expo-image keeps a disk + memory cache keyed by URL,
@@ -47,14 +45,14 @@ export function CoverArt({ coverArt, url, size, rounded = 'rounded-lg', fallback
   return (
     <Image
       source={{ uri: source }}
-      style={{ width: size, height: size }}
+      // The tint shows until the picture is there.
+      style={{ width: size, height: size, backgroundColor: colors.surfaceAlt }}
       className={rounded}
       contentFit="cover"
       // Decorative: the name is always written next to it.
       accessibilityLabel=""
       onError={() => setFailed(source)}
       transition={200}
-      placeholder={{ blurhash: blurhashPlaceholder }}
       cachePolicy="memory-disk"
     />
   );
@@ -66,5 +64,6 @@ function useCoverUrl(coverArt: string | undefined, size: number): string | undef
   // Generator cover URLs embed the locale: rebuild them when the language changes.
   useLocale((s) => s.preference);
   if (!coverArt || !client) return undefined;
-  return client.coverArtUrl(coverArt, size);
+  // `size` is in points: a sharp screen needs more pixels than that.
+  return client.coverArtUrl(coverArt, Math.ceil(size * PixelRatio.get()));
 }

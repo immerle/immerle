@@ -36,6 +36,20 @@ import { WIDE_BREAKPOINT } from '../src/theme/layout';
 import { documentTitle } from '../src/utils/documentTitle';
 import { installRouterKeyStripper } from '../src/utils/routerKey';
 
+const OWN_HEADER = [
+  'admin/federation',
+  'admin/logs',
+  'admin/providers',
+  'admin/radio',
+  'admin/scan',
+  'admin/settings',
+  'admin/users',
+  'halloffame',
+  'halloffame/[username]',
+  'radios/index',
+  'radios/[country]',
+];
+
 /**
  * Root layout: wires global providers (gesture handler, safe area, query
  * client), boots one-time state (theme, persisted session, audio engine), and
@@ -141,6 +155,7 @@ export default function RootLayout() {
                     headerStyle: { backgroundColor: colors.background },
                     headerTitleStyle: { color: colors.foreground },
                     headerTintColor: colors.primary,
+                    headerShadowVisible: false,
                     contentStyle: { backgroundColor: colors.background },
                     // Otherwise the back button falls back to the previous
                     // screen's route name — e.g. the literal "(tabs)" group
@@ -160,6 +175,10 @@ export default function RootLayout() {
                   <Stack.Screen name="library/[section]" options={{ headerShown: !wide }} />
                   <Stack.Screen name="genre/[id]" options={{ title: t('navigation.genre'), headerShown: !wide }} />
                   <Stack.Screen name="playlist/[id]" options={{ title: t('components.sidebar.playlist'), headerShown: !wide }} />
+                  {/* These draw their own header, from the first frame on. */}
+                  {OWN_HEADER.map((name) => (
+                    <Stack.Screen key={name} name={name} options={{ headerShown: false }} />
+                  ))}
                   <Stack.Screen name="liked" options={{ title: t('components.sidebar.likedSongs'), headerShown: !wide }} />
                   <Stack.Screen name="local" options={{ title: t('media.local.title'), headerShown: !wide }} />
                   <Stack.Screen name="jam/[id]" options={{ title: t('navigation.jam'), headerShown: !wide }} />

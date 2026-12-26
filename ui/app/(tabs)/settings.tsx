@@ -10,7 +10,8 @@ import { useAccount, useUpdateAccount } from '../../src/query/account';
 import { useLastFmStatus, useStartLastFmConnect, useFinishLastFmConnect, useDisconnectLastFm } from '../../src/query/lastfm';
 import { QUALITY_PRESETS } from '../../src/audio/quality';
 import { Button, Card, Field, Select } from '../../src/components/ui';
-import { AdminHeader, AdminScroll, CardTitle, colorFor } from '../../src/components/AdminUI';
+import { Avatar } from '../../src/components/Avatar';
+import { AdminHeader, AdminScroll, CardTitle } from '../../src/components/AdminUI';
 import { Ionicon } from '../../src/components/Ionicon';
 import { ACCENT_PRESETS, contrastForeground, DEFAULT_ACCENT, normalizeHex } from '../../src/theme/accent';
 import { useColors } from '../../src/theme/colors';
@@ -103,9 +104,7 @@ export default function Settings() {
     >
       <Card>
         <View className="flex-row items-center gap-3">
-          <View className="h-12 w-12 items-center justify-center rounded-full" style={{ backgroundColor: colorFor(username) }}>
-            <Text className="text-lg font-bold text-white">{displayName.charAt(0).toUpperCase()}</Text>
-          </View>
+          <Avatar name={displayName} username={username} size={48} />
           <View className="flex-1">
             <Text className="text-base font-semibold text-foreground">{displayName}</Text>
             <Text className="text-sm text-muted" numberOfLines={1}>

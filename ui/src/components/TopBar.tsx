@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Image, Modal, Pressable, Text, TextInput, View } from 'react-native';
 import { router, usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Avatar } from './Avatar';
 import { Ionicon } from './Ionicon';
 import { IconButton } from './ui';
 import { NotificationsBell } from './NotificationsBell';
@@ -40,7 +41,6 @@ export function TopBar({ wide }: { wide: boolean }) {
   if (!wide || status !== 'authenticated' || HIDDEN_ROUTES.includes(pathname)) return null;
 
   const displayName = displayNameState ?? client?.username ?? '?';
-  const initial = displayName.charAt(0).toUpperCase();
   const isAdmin = client?.isAdmin ?? false;
   const hasSocial = client?.has('social') ?? false;
 
@@ -107,9 +107,9 @@ export function TopBar({ wide }: { wide: boolean }) {
           onPress={() => setMenu(true)}
           accessibilityRole="button"
           accessibilityLabel={t('components.topbar.accountMenu')}
-          className="h-9 w-9 items-center justify-center rounded-full bg-primary web:hover:opacity-80 active:opacity-80"
+          className="h-9 w-9 rounded-full web:hover:opacity-80 active:opacity-80"
         >
-          <Text className="text-sm font-bold text-primary-foreground">{initial}</Text>
+          <Avatar name={displayName} username={client?.username} size={36} />
         </Pressable>
       </View>
 

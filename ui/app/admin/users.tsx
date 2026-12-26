@@ -4,7 +4,8 @@ import { Stack } from 'expo-router';
 import { useUsers, useUserMutations } from '../../src/query/admin';
 import { SubsonicUser } from '../../src/api/subsonic/types';
 import { Badge, Button, Card, ErrorState, Field, IconButton, Loading } from '../../src/components/ui';
-import { AdminHeader, AdminScroll, CardTitle, colorFor } from '../../src/components/AdminUI';
+import { Avatar } from '../../src/components/Avatar';
+import { AdminHeader, AdminScroll, CardTitle } from '../../src/components/AdminUI';
 import { Ionicon } from '../../src/components/Ionicon';
 import { useColors } from '../../src/theme/colors';
 import { useT } from '../../src/i18n/store';
@@ -183,9 +184,7 @@ function UserRow({
   return (
     <View className={first ? '' : 'border-t border-border'}>
       <Pressable onPress={onToggle} className="flex-row items-center gap-3 px-3 py-2.5 web:hover:bg-surface-alt active:bg-surface-alt">
-        <View className="h-10 w-10 items-center justify-center rounded-full" style={{ backgroundColor: colorFor(shownName) }}>
-          <Text className="text-base font-bold text-white">{shownName.charAt(0).toUpperCase()}</Text>
-        </View>
+        <Avatar name={shownName} username={user.username} size={40} />
         <View className="flex-1">
           <View className="flex-row items-center gap-2">
             <Text className="text-base font-semibold text-foreground">{shownName}</Text>

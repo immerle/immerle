@@ -40,7 +40,7 @@ export default function AdminProviders() {
   if (Platform.OS !== 'web') {
     return (
       <>
-        <Stack.Screen options={{ title: t('admin.providers.title') }} />
+        <Stack.Screen options={{ title: t('admin.providers.title'), headerShown: true }} />
         <EmptyState
           icon="desktop-outline"
           title={t('admin.providers.webOnlyTitle')}

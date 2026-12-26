@@ -79,6 +79,8 @@ export function TrackList({
       data={songs}
       keyExtractor={(item, i) => `${item.id}:${i}`}
       renderItem={renderItem}
+      // Rows are only drawn again when this changes: it follows the active track.
+      extraData={renderItem}
       estimatedItemSize={64}
       ListHeaderComponent={header}
       ListFooterComponent={footer}

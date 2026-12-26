@@ -45,7 +45,7 @@ function QuickAccessRow() {
   const canHallOfFame = useAuth((s) => s.client?.isFeatureEnabled('hallOfFame') ?? false);
 
   return (
-    <ScrollRow showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingLeft: 12, paddingRight: 16 }}>
+    <ScrollRow showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
       <ShortcutChip icon="heart" color={areaColor.liked} label={t('home.playlists.likedTracks')} href="/liked" />
       <ShortcutChip icon="cloud-upload" color={areaColor.local} label={t('components.sidebar.localSongs')} href="/local" />
       {canHallOfFame ? (

@@ -9,7 +9,7 @@ import { Badge, Button, Card, EmptyState, ErrorState, Loading, SectionHeader } f
 import { CoverArt } from '../../src/components/CoverArt';
 import { PlaylistCover } from '../../src/components/PlaylistCover';
 import { TrackRow } from '../../src/components/TrackRow';
-import { colorFor } from '../../src/components/AdminUI';
+import { Avatar, avatarColor } from '../../src/components/Avatar';
 import { Ionicon } from '../../src/components/Ionicon';
 import { usePlayer } from '../../src/audio/store';
 import { useAuth } from '../../src/auth/store';
@@ -113,7 +113,7 @@ export default function Profile() {
   const p = q.data;
   const name = p.user.displayName || p.user.username || t('social.profile.fallbackName');
   const handle = p.user.username ?? '';
-  const accent = colorFor(name);
+  const accent = avatarColor(handle || name);
   const recentPlays = recentPlaySongs(p.activity);
   const otherActivity = p.activity.filter((e) => !isPlayEvent(e));
 
@@ -130,9 +130,7 @@ export default function Profile() {
                 />
                 <View className="gap-3 px-4 pb-6 pt-6">
                   <View className="flex-row items-center gap-4">
-                    <View className="h-20 w-20 items-center justify-center rounded-full" style={{ backgroundColor: accent }}>
-                      <Text className="text-3xl font-bold text-white">{name.charAt(0).toUpperCase()}</Text>
-                    </View>
+                    <Avatar name={name} username={handle} size={80} />
                     <View className="flex-1 gap-1">
                       <Text {...heading(1)} numberOfLines={1} className="text-2xl font-bold tracking-tight text-foreground">
                         {name}

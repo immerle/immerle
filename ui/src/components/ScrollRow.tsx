@@ -16,9 +16,8 @@ import { useT } from '../i18n/store';
 const SCROLL_STEP = 480; // px per arrow tap, roughly one row of tiles
 
 /**
- * ponytail: horizontal ScrollView with edge arrows to scroll left/right on
- * web — touch already scrolls natively on mobile, untouched, arrows only
- * render on web. Mouse-drag scrolling on web was tried and abandoned:
+ * Horizontal ScrollView with edge arrows to scroll left/right on web, shown
+ * while a mouse is over the row: touch already scrolls natively. Mouse-drag scrolling on web was tried and abandoned:
  * blocking the click on whatever Pressable is under the cursor after a real
  * drag kept breaking in new ways (see this file's git history) — arrows
  * sidestep the problem entirely instead of fighting it.
@@ -55,7 +54,7 @@ export function ScrollRow({ children, ...props }: ScrollViewProps) {
   };
 
   return (
-    <View className="relative">
+    <View className="group relative">
       <ScrollView
         ref={ref}
         horizontal
@@ -95,7 +94,7 @@ function Arrow({
       accessibilityRole="button"
       accessibilityLabel={label}
       style={{ top: '50%', marginTop: -18, [side]: 4 }}
-      className="absolute h-9 w-9 items-center justify-center rounded-full bg-surface-alt shadow web:hover:opacity-80 active:opacity-70"
+      className="absolute hidden h-9 w-9 items-center group-hover:flex justify-center rounded-full bg-surface-alt shadow web:hover:opacity-80 active:opacity-70"
     >
       <Ionicon name={icon} size={20} color={colors.foreground} />
     </Pressable>

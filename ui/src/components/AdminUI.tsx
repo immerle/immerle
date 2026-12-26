@@ -131,11 +131,3 @@ export function CardTitle({
     </View>
   );
 }
-
-/** Deterministic vivid colour from a string (stable per username/name). */
-const HUES = ['#3b82f6', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981', '#14b8a6', '#ef4444', '#6366f1'];
-export function colorFor(seed: string): string {
-  let h = 0;
-  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
-  return HUES[h % HUES.length];
-}

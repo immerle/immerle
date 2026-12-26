@@ -15,6 +15,7 @@ import { usePlayer } from '../src/audio/store';
 import { useAuth } from '../src/auth/store';
 import { Song } from '../src/api/subsonic/types';
 import { formatDuration } from '../src/utils/format';
+import { areaColor } from '../src/theme/plumage';
 import { useColors } from '../src/theme/colors';
 import { useT } from '../src/i18n/store';
 import { useWebTitle } from '../src/utils/documentTitle';
@@ -101,7 +102,7 @@ export default function HallOfFameScreen() {
 
   const Header = (
     <View>
-      <HeroBackdrop url={coverUrl} height={wide ? 260 : 300 + insets.top}>
+      <HeroBackdrop url={coverUrl} tint={areaColor.hallOfFame} height={wide ? 260 : 300 + insets.top}>
         {!wide ? (
           <View className="absolute left-4 z-10" style={{ top: insets.top + 8 }}>
             <IconButton name="chevron-back" size={24} color="#fff" onPress={() => router.back()} accessibilityLabel={t('components.admin.back')} />
@@ -115,34 +116,38 @@ export default function HallOfFameScreen() {
             >
               {t('media.hallOfFame.title')}
             </Text>
-            <Text className={`pt-3 text-sm text-white/90 ${wide ? '' : 'text-center'}`}>
-              {t('media.hallOfFame.trackCount', { count: songs.length })} · {formatDuration(totalDuration)}
-            </Text>
+            {songs.length ? (
+              <Text className={`pt-3 text-sm text-white/90 ${wide ? '' : 'text-center'}`}>
+                {t('media.hallOfFame.trackCount', { count: songs.length })} · {formatDuration(totalDuration)}
+              </Text>
+            ) : null}
           </View>
           {songs.length ? <HallOfFamePodium top={songs.slice(0, 3)} onPress={(i) => playSongs(songs, i)} /> : null}
         </View>
       </HeroBackdrop>
 
-      <View className="flex-row items-center justify-between gap-5 px-4 py-4">
-        <PlayButton
-          onPress={() => songs.length && playSongs(songs, 0)}
-          size={56}
-          accessibilityLabel={t('media.hallOfFame.play')}
-        />
-        <View className="flex-row items-center gap-4">
-          {editing ? (
-            <IconButton name="close" size={24} color={colors.muted} onPress={() => setEditing(false)} accessibilityLabel={t('media.hallOfFame.cancel')} />
-          ) : null}
-          <IconButton
-            name={editing ? 'checkmark' : 'create-outline'}
-            size={24}
-            color={colors.primary}
-            disabled={editing && setOrder.isPending}
-            onPress={() => (editing ? save() : setEditing(true))}
-            accessibilityLabel={t(editing ? 'media.hallOfFame.save' : 'media.hallOfFame.edit')}
+      {songs.length ? (
+        <View className="flex-row items-center justify-between gap-5 px-4 py-4">
+          <PlayButton
+            onPress={() => playSongs(songs, 0)}
+            size={56}
+            accessibilityLabel={t('media.hallOfFame.play')}
           />
+          <View className="flex-row items-center gap-4">
+            {editing ? (
+              <IconButton name="close" size={24} color={colors.muted} onPress={() => setEditing(false)} accessibilityLabel={t('media.hallOfFame.cancel')} />
+            ) : null}
+            <IconButton
+              name={editing ? 'checkmark' : 'create-outline'}
+              size={24}
+              color={colors.primary}
+              disabled={editing && setOrder.isPending}
+              onPress={() => (editing ? save() : setEditing(true))}
+              accessibilityLabel={t(editing ? 'media.hallOfFame.save' : 'media.hallOfFame.edit')}
+            />
+          </View>
         </View>
-      </View>
+      ) : null}
     </View>
   );
 

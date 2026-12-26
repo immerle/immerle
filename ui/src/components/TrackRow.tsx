@@ -80,7 +80,7 @@ export const TrackRow = memo(function TrackRow({
         <CoverArt coverArt={song.coverArt} size={48} rounded="rounded-md" />
       ) : (
         <View className="w-7 items-center">
-          <Text className={`text-sm ${active ? 'text-primary' : 'text-muted'}`}>
+          <Text className={`text-sm ${active ? 'text-primary' : 'text-muted'}`} style={{ fontVariant: ['tabular-nums'] }}>
             {number ?? song.track ?? '•'}
           </Text>
         </View>
@@ -112,7 +112,7 @@ export const TrackRow = memo(function TrackRow({
       ) : downloaded ? (
         <Ionicon name="cloud-done" size={15} color={colors.muted} />
       ) : null}
-      <Text className="text-xs text-muted">{song.unresolved ? '' : formatDuration(song.duration)}</Text>
+      <Text className="text-xs text-muted" style={{ fontVariant: ['tabular-nums'] }}>{song.unresolved ? '' : formatDuration(song.duration)}</Text>
       {onMore ? (
         <IconButton
           name="ellipsis-horizontal"

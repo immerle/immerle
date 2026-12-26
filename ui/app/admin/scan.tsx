@@ -356,7 +356,7 @@ function TrackRow({
             {track.artist} · {track.album}
           </Text>
         </View>
-        <Text className="text-xs text-muted">{formatDuration(track.duration)}</Text>
+        <Text className="text-xs text-muted" style={{ fontVariant: ['tabular-nums'] }}>{formatDuration(track.duration)}</Text>
         <Ionicon name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.muted} />
       </Pressable>
 
