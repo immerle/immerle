@@ -16,7 +16,7 @@ describe('locale preference', () => {
     useLocale.getState().setPreference('en');
     expect(translated).toBe('Queue');
     useLocale.getState().setPreference('fr');
-    expect(translated).toBe('File');
+    expect(translated).toBe("File d'attente");
     unsubscribe();
   });
 
