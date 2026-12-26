@@ -132,7 +132,7 @@ function ImportRow({ imp, covers, onPress }: { imp: PlaylistImport; covers: stri
   const pct = total > 0 ? Math.min((matched / total) * 100, 100) : 0;
 
   return (
-    <Pressable onPress={onPress} className="web:hover:opacity-80 active:opacity-80">
+    <Pressable onPress={onPress} className="web:hover:brightness-hover active:opacity-80">
       <Card className="flex-row items-center gap-3">
         <PlaylistMosaic covers={covers} size={52} rounded="rounded-lg" fallbackIcon="cloud-download" />
         <View className="flex-1 gap-1">

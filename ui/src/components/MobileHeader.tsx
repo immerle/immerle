@@ -36,7 +36,7 @@ export function MobileHeader() {
       className="flex-row items-center justify-between border-b border-border bg-background px-4"
       style={{ paddingTop: insets.top, height: 52 + insets.top }}
     >
-      <Pressable onPress={() => go('/')} accessibilityRole="button" accessibilityLabel="Immerle" className="flex-row items-center gap-2 web:hover:opacity-80 active:opacity-70">
+      <Pressable onPress={() => go('/')} accessibilityRole="button" accessibilityLabel="Immerle" className="flex-row items-center gap-2 web:hover:brightness-hover active:opacity-70">
         <Image source={require('../../assets/logo.png')} style={{ height: 28, width: 28 * (480 / 391) }} resizeMode="contain" />
         <Text className="text-lg font-bold text-[#333333] dark:text-white">Immerle</Text>
       </Pressable>
@@ -47,7 +47,7 @@ export function MobileHeader() {
           onPress={() => setMenu(true)}
           accessibilityRole="button"
           accessibilityLabel={t('components.topbar.accountMenu')}
-          className="ml-1 h-9 w-9 rounded-full web:hover:opacity-80 active:opacity-80"
+          className="ml-1 h-9 w-9 rounded-full web:hover:brightness-hover active:opacity-80"
         >
           <Avatar name={displayName} username={client?.username} size={36} />
         </Pressable>

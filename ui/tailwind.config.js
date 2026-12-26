@@ -22,6 +22,10 @@ module.exports = {
         danger: 'rgb(var(--color-danger) / <alpha-value>)',
         success: 'rgb(var(--color-success) / <alpha-value>)',
       },
+      brightness: {
+        // Hovered controls light up on dark and deepen on light (see global.css).
+        hover: 'var(--hover-brightness)',
+      },
       fontFamily: {
         sans: ['System'],
       },

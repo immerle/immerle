@@ -107,7 +107,7 @@ export function TopBar({ wide }: { wide: boolean }) {
           onPress={() => setMenu(true)}
           accessibilityRole="button"
           accessibilityLabel={t('components.topbar.accountMenu')}
-          className="h-9 w-9 rounded-full web:hover:opacity-80 active:opacity-80"
+          className="h-9 w-9 rounded-full web:hover:brightness-hover active:opacity-80"
         >
           <Avatar name={displayName} username={client?.username} size={36} />
         </Pressable>
@@ -162,7 +162,7 @@ function CircleButton({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      className="h-9 w-9 items-center justify-center rounded-full bg-surface-alt web:hover:opacity-80 active:opacity-70"
+      className="h-9 w-9 items-center justify-center rounded-full bg-surface-alt web:hover:brightness-hover active:opacity-70"
     >
       <Ionicon name={icon} size={20} color={active ? colors.foreground : colors.muted} />
     </Pressable>

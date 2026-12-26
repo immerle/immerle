@@ -82,7 +82,7 @@ export default function AdminProviders() {
                     <Pressable accessibilityRole="button"
                       onPress={() => setBehaviourOpen(true)}
                       accessibilityLabel={t('admin.providers.behaviour')}
-                      className="h-9 w-9 items-center justify-center rounded-full bg-surface-alt web:hover:opacity-80 active:opacity-70"
+                      className="h-9 w-9 items-center justify-center rounded-full bg-surface-alt web:hover:brightness-hover active:opacity-70"
                     >
                       <Ionicon name="settings-outline" size={18} color={colors.foreground} />
                     </Pressable>
@@ -363,7 +363,7 @@ function ProviderCard({
           onPress={onEdit}
           disabled={disabledEdit}
           accessibilityLabel={t('admin.providers.settings')}
-          className={`h-9 w-9 items-center justify-center rounded-full bg-surface-alt ${disabledEdit ? 'opacity-40' : 'web:hover:opacity-80 active:opacity-70'}`}
+          className={`h-9 w-9 items-center justify-center rounded-full bg-surface-alt ${disabledEdit ? 'opacity-40' : 'web:hover:brightness-hover active:opacity-70'}`}
         >
           <Ionicon name="settings-outline" size={18} color={colors.foreground} />
         </Pressable>
@@ -469,7 +469,7 @@ function JsonConfigField({ value, onChangeText }: { value: string; onChangeText:
         <Pressable
           onPress={() => onChangeText(JSON.stringify(JSON.parse(value), null, 2))}
           disabled={!!error || !value.trim()}
-          className={`rounded-lg px-2 py-1 ${error || !value.trim() ? 'opacity-40' : 'bg-surface-alt web:hover:opacity-80 active:opacity-70'}`}
+          className={`rounded-lg px-2 py-1 ${error || !value.trim() ? 'opacity-40' : 'bg-surface-alt web:hover:brightness-hover active:opacity-70'}`}
         >
           <Text className="text-xs text-foreground">{t('admin.providers.configFormat')}</Text>
         </Pressable>

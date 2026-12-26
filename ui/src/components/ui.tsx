@@ -20,13 +20,15 @@ import { useT } from '../i18n/store';
 // --- Skeleton ----------------------------------------------------------------
 
 /** Pulsing placeholder box for loading states (Facebook-style content skeleton). */
-export function Skeleton({ className, style }: { className?: string; style?: ViewStyle }) {
+export function Skeleton({ radius = 6, style }: { radius?: number; style?: ViewStyle }) {
+  const colors = useColors();
   const opacity = useSharedValue(0.5);
   useEffect(() => {
     opacity.value = withRepeat(withTiming(1, { duration: 700, easing: Easing.inOut(Easing.ease) }), -1, true);
   }, [opacity]);
   const animatedStyle = useAnimatedStyle(() => ({ opacity: opacity.value }));
-  return <Animated.View style={[animatedStyle, style]} className={`rounded-md bg-surface-alt ${className ?? ''}`} />;
+  // Plain styles: Tailwind classes do not reach an Animated.View.
+  return <Animated.View style={[{ backgroundColor: colors.surfaceAlt, borderRadius: radius }, style, animatedStyle]} />;
 }
 
 // --- Button ----------------------------------------------------------------
@@ -44,10 +46,10 @@ interface ButtonProps extends PressableProps {
 
 // Fully-rounded pills, bold label, a subtle scale on press.
 const variantClasses: Record<ButtonVariant, { bg: string; text: string }> = {
-  primary: { bg: 'bg-primary active:scale-95', text: 'text-primary-foreground' },
-  secondary: { bg: 'border border-border bg-transparent active:scale-95', text: 'text-foreground' },
-  ghost: { bg: 'bg-transparent web:hover:opacity-80 active:opacity-60', text: 'text-muted' },
-  danger: { bg: 'bg-danger active:scale-95', text: 'text-white' },
+  primary: { bg: 'bg-primary web:hover:brightness-110 active:scale-95', text: 'text-primary-foreground' },
+  secondary: { bg: 'border border-border bg-transparent web:hover:bg-surface-alt active:scale-95', text: 'text-foreground' },
+  ghost: { bg: 'bg-transparent web:hover:brightness-hover active:opacity-60', text: 'text-muted' },
+  danger: { bg: 'bg-danger web:hover:brightness-110 active:scale-95', text: 'text-white' },
 };
 
 const sizeClasses: Record<ButtonSize, { pad: string; text: string; icon: number }> = {
@@ -131,7 +133,7 @@ export function IconButton({
       accessibilityState={{ disabled: !!disabled }}
       accessibilityLabel={accessibilityLabel}
       style={{ minWidth: 24, minHeight: 24, alignItems: 'center', justifyContent: 'center' }}
-      className={disabled ? 'opacity-40' : 'web:hover:opacity-80 active:opacity-60'}
+      className={disabled ? 'opacity-40' : 'web:hover:scale-110 web:hover:brightness-hover active:opacity-60'}
     >
       <Ionicon name={name} size={size} color={color ?? colors.foreground} />
     </Pressable>
@@ -215,7 +217,7 @@ export function Chip({
       onPress={onPress}
       accessibilityRole="button"
       aria-pressed={active}
-      className={`flex-row items-center gap-1.5 self-start rounded-full ${size === 'sm' ? 'px-3 py-1.5' : 'px-4 py-2'} web:hover:opacity-80 active:opacity-80 ${
+      className={`flex-row items-center gap-1.5 self-start rounded-full ${size === 'sm' ? 'px-3 py-1.5' : 'px-4 py-2'} web:hover:brightness-hover active:opacity-80 ${
         active ? 'bg-primary' : 'bg-surface-alt'
       }`}
     >
@@ -316,7 +318,7 @@ export function Select<T extends string>({
     <>
       <Pressable
         onPress={() => setOpen(true)}
-        className="flex-row items-center justify-between rounded-xl border border-border bg-surface-alt px-3 py-2.5 web:hover:opacity-80 active:opacity-70"
+        className="flex-row items-center justify-between rounded-xl border border-border bg-surface-alt px-3 py-2.5 web:hover:brightness-hover active:opacity-70"
       >
         <Text className="text-base text-foreground">{current?.label ?? value}</Text>
         <Ionicon name="chevron-down" size={18} color={colors.muted} />

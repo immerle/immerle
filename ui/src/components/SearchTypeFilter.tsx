@@ -40,7 +40,7 @@ export function SearchTypeFilterButton() {
         onPress={open}
         accessibilityRole="button"
         accessibilityLabel={t(current.labelKey)}
-        className="rounded-full bg-surface px-2.5 py-1 web:hover:opacity-80 active:opacity-70"
+        className="rounded-full bg-surface px-2.5 py-1 web:hover:brightness-hover active:opacity-70"
       >
         <Text className="text-sm text-foreground">{t(current.labelKey)}</Text>
       </Pressable>

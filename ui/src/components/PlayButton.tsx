@@ -13,12 +13,15 @@ export function PlayButton({
   size = 56,
   accessibilityLabel,
   disabled,
+  tabIndex,
 }: {
   playing?: boolean;
   onPress?: () => void;
   size?: number;
   accessibilityLabel?: string;
   disabled?: boolean;
+  /** Web: -1 leaves it out of the keyboard's path. */
+  tabIndex?: 0 | -1;
 }) {
   const t = useT();
   const colors = useColors();
@@ -26,10 +29,11 @@ export function PlayButton({
     <Pressable
       onPress={onPress}
       disabled={disabled}
+      tabIndex={tabIndex}
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled }}
       accessibilityLabel={accessibilityLabel ?? t(playing ? 'components.player.pause' : 'components.player.play')}
-      className={`items-center justify-center rounded-full bg-primary active:scale-95 ${disabled ? 'opacity-40' : ''}`}
+      className={`items-center justify-center rounded-full bg-primary active:scale-95 ${disabled ? 'opacity-40' : 'web:hover:scale-105'}`}
       style={{
         width: size,
         height: size,

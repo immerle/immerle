@@ -80,7 +80,7 @@ export function LibrarySidebar() {
           <IconButton name="library" size={24} color={colors.foreground} onPress={toggle} accessibilityLabel={t('components.sidebar.expandLibrary')} />
         ) : (
           <>
-            <Pressable accessibilityRole="button" onPress={toggle} className="flex-row items-center gap-2 web:hover:opacity-80 active:opacity-70" accessibilityLabel={t('components.sidebar.collapseLibrary')}>
+            <Pressable accessibilityRole="button" onPress={toggle} className="flex-row items-center gap-2 web:hover:brightness-hover active:opacity-70" accessibilityLabel={t('components.sidebar.collapseLibrary')}>
               <Ionicon name="library" size={22} color={colors.muted} />
               <Text className="text-base font-bold text-foreground">{t('components.sidebar.library')}</Text>
             </Pressable>

@@ -277,7 +277,7 @@ function PlaylistPicker({ song, onDone }: { song: Song; onDone: () => void }) {
           <Pressable
             key={p.id}
             onPress={() => add(p.id)}
-            className="flex-row items-center justify-between py-3 web:hover:opacity-80 active:opacity-60"
+            className="flex-row items-center justify-between py-3 web:hover:brightness-hover active:opacity-60"
           >
             <Text className="text-base text-foreground">{autoPlaylistName(t, p.autoPlaylistKind, p.name)}</Text>
             <Text className="text-xs text-muted">{p.songCount ?? 0}</Text>
@@ -296,7 +296,7 @@ function PlaylistPicker({ song, onDone }: { song: Song; onDone: () => void }) {
         </View>
         <Pressable
           onPress={createAndAdd}
-          className="mb-0.5 rounded-xl bg-primary px-4 py-3 web:hover:opacity-80 active:opacity-80"
+          className="mb-0.5 rounded-xl bg-primary px-4 py-3 web:hover:brightness-hover active:opacity-80"
         >
           <Text className="font-semibold text-primary-foreground">{t('components.trackMenu.create')}</Text>
         </Pressable>

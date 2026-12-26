@@ -351,7 +351,7 @@ export default function Settings() {
 function NavRow({ icon, title, subtitle, href }: { icon: string; title: string; subtitle: string; href: string }) {
   const colors = useColors();
   return (
-    <LinkPressable href={href} className="flex-row items-center gap-3 rounded-xl bg-surface-alt px-3 py-2.5 web:hover:opacity-80 active:opacity-70">
+    <LinkPressable href={href} className="flex-row items-center gap-3 rounded-xl bg-surface-alt px-3 py-2.5 web:hover:brightness-hover active:opacity-70">
       <View className="h-9 w-9 items-center justify-center rounded-lg bg-primary/15">
         <Ionicon name={icon} size={20} color={colors.primary} />
       </View>

@@ -18,8 +18,9 @@ import {
 } from '../../src/query/playlists';
 import { useOfflineCatalog } from '../../src/offline/catalog';
 import { PlaylistCover } from '../../src/components/PlaylistCover';
+import { MediaPageSkeleton } from '../../src/components/skeletons';
 import { TrackList } from '../../src/components/TrackList';
-import { Badge, Button, ErrorState, Field, IconButton, Loading } from '../../src/components/ui';
+import { Badge, Button, ErrorState, Field, IconButton } from '../../src/components/ui';
 import { ContextPlayButton } from '../../src/components/ContextPlayButton';
 import { DownloadButton } from '../../src/components/DownloadButton';
 import { usePlayer } from '../../src/audio/store';
@@ -84,7 +85,7 @@ export default function PlaylistDetail() {
   }, [q.data]);
   useWebTitle(q.data ? autoPlaylistName(t, q.data.autoPlaylistKind, q.data.name) : undefined);
 
-  if (q.isLoading && !cached) return <Loading />;
+  if (q.isLoading && !cached) return <MediaPageSkeleton wide={wide} height={wide ? 300 : 260} cover={wide ? 196 : 180} />;
   if ((q.isError || !q.data) && !cached) return <ErrorState message={t('media.playlist.notFound')} onRetry={q.refetch} />;
 
   // Falls back to the offline snapshot when the server is unreachable; that path is

@@ -66,7 +66,7 @@ function Albums() {
       {/* Plain text, not chips: chips switch sections. */}
       <View className="flex-row flex-wrap gap-5 px-4 pb-4 pt-1">
         {ALBUM_SORTS.map((s) => (
-          <Pressable key={s} onPress={() => setSort(s)} hitSlop={8} accessibilityRole="button" aria-pressed={s === sort} className="web:hover:opacity-80 active:opacity-60">
+          <Pressable key={s} onPress={() => setSort(s)} hitSlop={8} accessibilityRole="button" aria-pressed={s === sort} className="web:hover:brightness-hover active:opacity-60">
             <Text className={`text-sm ${s === sort ? 'font-semibold text-foreground' : 'text-muted'}`}>{t(`library.sort.${s}`)}</Text>
           </Pressable>
         ))}
@@ -126,7 +126,7 @@ function Artists() {
             <LinkPressable
               href={`/artist/${item.id}`}
               style={{ paddingLeft: GAP, width: grid.itemWidth + GAP }}
-              className="mb-5 web:hover:opacity-80 active:opacity-70"
+              className="mb-5 web:hover:brightness-hover active:opacity-70"
             >
               <CoverArt coverArt={item.coverArt} size={grid.itemWidth} rounded="rounded-full" fallbackIcon="person" />
               <Text numberOfLines={1} className="mt-2 text-center text-sm font-semibold text-foreground">{item.name}</Text>
@@ -164,7 +164,7 @@ function Genres() {
               <LinkPressable
                 href={`/genre/${encodeURIComponent(item.value)}`}
                 style={{ width: grid.itemWidth }}
-                className="rounded-xl bg-surface px-4 py-4 web:hover:opacity-80 active:opacity-70"
+                className="rounded-xl bg-surface px-4 py-4 web:hover:brightness-hover active:opacity-70"
               >
                 <Text numberOfLines={1} className="text-base font-bold text-foreground">{item.value}</Text>
                 <Text numberOfLines={1} className="pt-1 text-xs text-muted">
