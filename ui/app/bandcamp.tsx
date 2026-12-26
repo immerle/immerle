@@ -13,6 +13,7 @@ import { AdminHeader, AdminScroll, CardTitle } from '../src/components/AdminUI';
 import { CoverArt } from '../src/components/CoverArt';
 import { BandcampCollectionItem, ImmerleApiError } from '../src/api/immerle/types';
 import { useT } from '../src/i18n/store';
+import { text } from '../src/theme/text';
 
 const STATUS_TONE: Record<string, 'success' | 'danger' | 'primary'> = {
   completed: 'success',
@@ -37,12 +38,12 @@ export default function BandcampScreen() {
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
-      <AdminScroll header={<AdminHeader color="#629aa9" title={t('bandcamp.title')} subtitle={t('bandcamp.subtitle')} />}>
+      <AdminScroll header={<AdminHeader title={t('bandcamp.title')} subtitle={t('bandcamp.subtitle')} />}>
         {status.isLoading ? (
           <Loading />
         ) : !connected ? (
           <Card className="gap-3">
-            <CardTitle icon="cart" color="#629aa9" title={t('bandcamp.connectPrompt')} />
+            <CardTitle icon="cart" title={t('bandcamp.connectPrompt')} />
             <Field
               label={t('bandcamp.cookieLabel')}
               help={t('bandcamp.cookieHelp')}
@@ -71,7 +72,7 @@ export default function BandcampScreen() {
           <>
             <Card className="flex-row items-center justify-between gap-3">
               <View className="flex-1 gap-1">
-                <Text className="text-base font-semibold text-foreground">{t('bandcamp.connected')}</Text>
+                <Text className={text.card}>{t('bandcamp.connected')}</Text>
                 {status.data?.needsReconnect ? <Text className="text-xs text-danger">{t('bandcamp.reconnectNeeded')}</Text> : null}
               </View>
               <Button title={t('bandcamp.disconnect')} variant="danger" size="sm" loading={disconnect.isPending} onPress={() => disconnect.mutate()} />
@@ -104,9 +105,9 @@ function PurchaseRow({ item, onImport }: { item: BandcampCollectionItem; onImpor
   const status = item.jobStatus;
   return (
     <Card className="flex-row items-center gap-3">
-      <CoverArt url={item.artUrl} size={52} rounded="rounded-lg" fallbackIcon="disc" />
+      <CoverArt url={item.artUrl} size={52} rounded="rounded-md" fallbackIcon="disc" />
       <View className="flex-1 gap-0.5">
-        <Text className="text-base font-semibold text-foreground" numberOfLines={1}>
+        <Text className={text.card} numberOfLines={1}>
           {item.itemTitle}
         </Text>
         <Text className="text-xs text-muted" numberOfLines={1}>

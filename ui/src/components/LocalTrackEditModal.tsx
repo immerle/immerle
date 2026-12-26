@@ -8,6 +8,7 @@ import { useDeleteTrack, useRenameTrack, useSetTrackCover } from '../query/local
 import { useColors } from '../theme/colors';
 import { useT } from '../i18n/store';
 import { confirm } from '../utils/confirm';
+import { text } from '../theme/text';
 
 /** Pick a single image File via a transient input (web only). */
 function pickImage(): Promise<File | null> {
@@ -72,10 +73,10 @@ export function LocalTrackEditModal({ song, onClose }: { song: Song | null; onCl
             <View className="h-1 w-10 rounded-full bg-border" />
           </View>
 
-          <Text className="pb-4 text-lg font-bold text-foreground">{t('media.local.editTitle')}</Text>
+          <Text className={`pb-4 ${text.dialog}`}>{t('media.local.editTitle')}</Text>
 
           <View className="flex-row items-center gap-4 pb-4">
-            <CoverArt coverArt={coverArt} size={72} rounded="rounded-lg" />
+            <CoverArt coverArt={coverArt} size={72} rounded="rounded-md" />
             {Platform.OS === 'web' ? (
               <Pressable
                 onPress={changeCover}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Linking, Pressable, Switch, Text, View } from 'react-native';
+import { Linking, Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { LinkPressable } from '../../src/components/LinkPressable';
 import { useAuth } from '../../src/auth/store';
@@ -17,6 +17,8 @@ import { ACCENT_PRESETS, contrastForeground, DEFAULT_ACCENT, normalizeHex } from
 import { useColors } from '../../src/theme/colors';
 import { isSupported as offlineSupported } from '../../src/offline/fs';
 import { t } from '../../src/i18n';
+import { text } from '../../src/theme/text';
+import { Switch } from '../../src/components/Switch';
 
 const THEME_OPTIONS: { key: ThemePreference; icon: string }[] = [
   { key: 'light', icon: 'sunny' },
@@ -100,13 +102,13 @@ export default function Settings() {
 
   return (
     <AdminScroll
-      header={<AdminHeader color={colors.primary} title={t('settings.title')} subtitle={t('settings.subtitle')} showBack={false} />}
+      header={<AdminHeader title={t('settings.title')} subtitle={t('settings.subtitle')} showBack={false} />}
     >
       <Card>
         <View className="flex-row items-center gap-3">
           <Avatar name={displayName} username={username} size={48} />
           <View className="flex-1">
-            <Text className="text-base font-semibold text-foreground">{displayName}</Text>
+            <Text className={text.card}>{displayName}</Text>
             <Text className="text-sm text-muted" numberOfLines={1}>
               {displayName !== username ? `@${username} · ` : ''}
               {client?.serverUrl}
@@ -122,7 +124,7 @@ export default function Settings() {
 
       {/* Self-service: display name + email only, not admin user management. */}
       <Card className="gap-3">
-        <CardTitle icon="person" color="#14b8a6" title={t('settings.profile')} />
+        <CardTitle icon="person" title={t('settings.profile')} />
         <Field label={t('settings.displayName')} placeholder={username} value={editName} onChangeText={setEditName} />
         <Field
           label={t('settings.email')}
@@ -149,7 +151,7 @@ export default function Settings() {
       </Card>
 
       <Card className="gap-4">
-        <CardTitle icon="disc" color="#eab308" title={t('settings.scrobbleSection')} />
+        <CardTitle icon="disc" title={t('settings.scrobbleSection')} />
 
         <View className="gap-3">
           <Text className="text-sm font-medium text-muted">{t('settings.listenBrainz')}</Text>
@@ -227,7 +229,7 @@ export default function Settings() {
       </Card>
 
       <Card className="gap-3">
-        <CardTitle icon="contrast" color="#3b82f6" title={t('settings.appearance')} />
+        <CardTitle icon="contrast" title={t('settings.appearance')} />
         <View className="flex-row gap-2">
           {THEME_OPTIONS.map((opt) => {
             const active = themePref === opt.key;
@@ -284,7 +286,7 @@ export default function Settings() {
       </Card>
 
       <Card className="gap-3">
-        <CardTitle icon="musical-notes" color="#ec4899" title={t('settings.quality')} />
+        <CardTitle icon="musical-notes" title={t('settings.quality')} />
         <View className="overflow-hidden rounded-xl border border-border">
           {QUALITY_PRESETS.map((p, i) => {
             const active = p.id === qualityId;
@@ -305,7 +307,7 @@ export default function Settings() {
             <Text className="text-base text-foreground">{t('settings.adaptiveQuality')}</Text>
             <Text className="text-sm text-muted">{t('settings.adaptiveQualityHint')}</Text>
           </View>
-          <Switch accessibilityLabel={t('settings.adaptiveQuality')} value={adaptiveQuality} onValueChange={setAdaptiveQuality} trackColor={{ true: colors.primary, false: colors.border }} />
+          <Switch accessibilityLabel={t('settings.adaptiveQuality')} value={adaptiveQuality} onValueChange={setAdaptiveQuality} />
         </View>
         <View className="gap-1.5">
           <Text className="text-base text-foreground">{t('settings.crossfade')}</Text>
@@ -318,13 +320,13 @@ export default function Settings() {
               <Text className="text-base text-foreground">{t('settings.autoplay')}</Text>
               <Text className="text-sm text-muted">{t('settings.autoplayHint')}</Text>
             </View>
-            <Switch accessibilityLabel={t('settings.autoplay')} value={autoplay} onValueChange={setAutoplay} trackColor={{ true: colors.primary, false: colors.border }} />
+            <Switch accessibilityLabel={t('settings.autoplay')} value={autoplay} onValueChange={setAutoplay} />
           </View>
         ) : null}
       </Card>
 
       <Card className="gap-2">
-        <CardTitle icon="key" color="#14b8a6" title={t('settings.access')} />
+        <CardTitle icon="key" title={t('settings.access')} />
         {client?.isFeatureEnabled('wrapped') ? (
           <NavRow icon="sparkles-outline" title={t('wrapped.entryTitle')} subtitle={t('wrapped.entrySubtitle')} href="/wrapped" />
         ) : null}
@@ -352,11 +354,11 @@ function NavRow({ icon, title, subtitle, href }: { icon: string; title: string; 
   const colors = useColors();
   return (
     <LinkPressable href={href} className="flex-row items-center gap-3 rounded-xl bg-surface-alt px-3 py-2.5 web:hover:brightness-hover active:opacity-70">
-      <View className="h-9 w-9 items-center justify-center rounded-lg bg-primary/15">
-        <Ionicon name={icon} size={20} color={colors.primary} />
+      <View className="w-9 items-center">
+        <Ionicon name={icon} size={20} color={colors.foreground} />
       </View>
       <View className="flex-1">
-        <Text className="text-base font-semibold text-foreground">{title}</Text>
+        <Text className={text.card}>{title}</Text>
         <Text className="text-xs text-muted">{subtitle}</Text>
       </View>
       <Ionicon name="chevron-forward" size={18} color={colors.muted} />

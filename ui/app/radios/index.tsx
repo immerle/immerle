@@ -12,6 +12,7 @@ import { HeroBackdrop } from '../../src/components/HeroBackdrop';
 import { Ionicon } from '../../src/components/Ionicon';
 import { useColors } from '../../src/theme/colors';
 import { useT } from '../../src/i18n/store';
+import { text } from '../../src/theme/text';
 
 // Display order + flag per built-in country group.
 const COUNTRY_ORDER = ['fr', 'es', 'gb', 'us', 'ch', 'int'];
@@ -51,7 +52,7 @@ export default function RadiosHome() {
         </View>
       ) : null}
       <View className="px-4 pb-3">
-        <Text {...heading(1)} numberOfLines={1} className={`font-extrabold tracking-tight text-white ${wide ? 'text-4xl' : 'text-3xl'}`}>
+        <Text {...heading(1)} numberOfLines={1} className={wide ? text.heroWide : text.hero}>
           {t('radio.title')}
         </Text>
         <Text className="pt-1 text-sm text-white/90">{t('radio.tabSubtitle')}</Text>
@@ -125,13 +126,13 @@ function CountryCard({ emoji, label, count, accent, href }: { emoji: string; lab
   const colors = useColors();
   return (
     <LinkPressable href={href} className="min-w-[46%] flex-1 web:hover:brightness-hover active:opacity-80">
-      <View className={`gap-2 rounded-2xl p-4 ${accent ? 'bg-primary/15' : 'bg-surface'}`}>
+      <View className={`gap-2 rounded-xl p-4 ${accent ? 'bg-primary/15' : 'bg-surface'}`}>
         <View className="flex-row items-center justify-between">
           <Text style={{ fontSize: 30 }}>{emoji}</Text>
           <Ionicon name="chevron-forward" size={18} color={colors.muted} />
         </View>
         <View>
-          <Text className="text-base font-semibold text-foreground">{label}</Text>
+          <Text className={text.card}>{label}</Text>
           <Text className="text-xs text-muted">{t('radio.stationCount', { count })}</Text>
         </View>
       </View>

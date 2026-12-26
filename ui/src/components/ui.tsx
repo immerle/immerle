@@ -16,6 +16,7 @@ import { heading } from '../utils/heading';
 import { Ionicon } from './Ionicon';
 import { useColors } from '../theme/colors';
 import { useT } from '../i18n/store';
+import { text } from '../theme/text';
 
 // --- Skeleton ----------------------------------------------------------------
 
@@ -260,7 +261,7 @@ export function EmptyState({ icon = 'file-tray-outline', title, subtitle }: { ic
   return (
     <View className="flex-1 items-center justify-center gap-2 p-8">
       <Ionicon name={icon} size={42} color={colors.muted} />
-      <Text className="text-center text-base font-semibold text-foreground">{title}</Text>
+      <Text className={`text-center ${text.card}`}>{title}</Text>
       {subtitle ? <Text className="text-center text-sm text-muted">{subtitle}</Text> : null}
     </View>
   );
@@ -293,7 +294,7 @@ export function Badge({ label, tone = 'default' }: { label: string; tone?: 'defa
 export function SectionHeader({ title, action }: { title: string; action?: ReactNode }) {
   return (
     <View className="flex-row items-center justify-between px-4 pb-2 pt-6">
-      <Text {...heading(2)} className="text-xl font-bold tracking-tight text-foreground">{title}</Text>
+      <Text {...heading(2)} className={text.section}>{title}</Text>
       {action}
     </View>
   );
@@ -327,7 +328,7 @@ export function Select<T extends string>({
         <Pressable className="flex-1 justify-center bg-black/40 px-8" onPress={() => setOpen(false)}>
           {/* Own onPress (stopping propagation) keeps the backdrop's dismiss from
               swallowing taps/scrolls inside — same pattern as the bottom sheets. */}
-          <Pressable className="max-h-[70%] overflow-hidden rounded-2xl border border-border bg-surface" onPress={(e) => e.stopPropagation()}>
+          <Pressable className="max-h-[70%] overflow-hidden rounded-xl border border-border bg-surface" onPress={(e) => e.stopPropagation()}>
             <ScrollView bounces={false}>
               {options.map((o, i) => {
                 const active = o.value === value;

@@ -55,7 +55,7 @@ export function UploadDropzone({ onFiles, busy }: { onFiles: (files: File[]) => 
 
   return (
     <Pressable ref={ref} onPress={pick} disabled={busy} accessibilityRole="button">
-      <View className="items-center gap-2 rounded-2xl border-2 border-dashed border-border bg-surface-alt px-4 py-8">
+      <View className="items-center gap-2 rounded-xl border-2 border-dashed border-border bg-surface-alt px-4 py-8">
         <Ionicon name={busy ? 'hourglass-outline' : 'cloud-upload-outline'} size={32} color={colors.muted} />
         <Text className="text-sm font-medium text-foreground">
           {busy ? t('media.local.uploading') : t('media.local.dropHere')}

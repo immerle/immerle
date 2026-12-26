@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Modal, Platform, Pressable, Switch, Text, useWindowDimensions, View } from 'react-native';
+import { Modal, Platform, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import DraggableFlatList, { RenderItemParams, ScaleDecorator } from 'react-native-draggable-flatlist';
@@ -35,6 +35,7 @@ import { confirm } from '../../src/utils/confirm';
 import { autoPlaylistName, autoPlaylistSource } from '../../src/i18n/autoPlaylists';
 import { useToast } from '../../src/stores/toast';
 import { useWebTitle } from '../../src/utils/documentTitle';
+import { Switch } from '../../src/components/Switch';
 
 // DraggableFlatList needs a stable per-track key that isn't just position — and a
 // track id alone isn't unique if it appears twice. Assigned once on load into edit state.
@@ -258,7 +259,7 @@ export default function PlaylistDetail() {
                 <Text className="text-base text-foreground">{t('media.playlist.publicToggle')}</Text>
                 <Text className="text-xs text-muted">{t('media.playlist.publicHint')}</Text>
               </View>
-              <Switch accessibilityLabel={t('media.playlist.publicToggle')} value={isPublic} onValueChange={togglePublic} trackColor={{ true: colors.primary, false: colors.border }} />
+              <Switch accessibilityLabel={t('media.playlist.publicToggle')} value={isPublic} onValueChange={togglePublic} />
             </View>
           ) : null}
           {canCollaborate ? (
@@ -351,7 +352,7 @@ export default function PlaylistDetail() {
             coverArt={playlist.coverArt}
             covers={songs.slice(0, 4).map((s) => s.coverArt)}
             size={280}
-            rounded="rounded-2xl"
+            rounded="rounded-xl"
           />
           <View className="mt-8 w-full max-w-sm gap-3">
             <Button

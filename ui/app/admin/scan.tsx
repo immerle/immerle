@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, Switch, Text, View } from 'react-native';
+import { Platform, Pressable, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
-import { heading } from '../../src/utils/heading';
 import {
   useLibraryStats,
   useScanProgress,
@@ -14,13 +13,15 @@ import { useAdminTracks, useSonicDuplicates, useTrackMutations } from '../../src
 import { useAuth } from '../../src/auth/store';
 import { Song } from '../../src/api/subsonic/types';
 import { Badge, Button, Card, ErrorState, Field, Loading } from '../../src/components/ui';
-import { AdminHeader, AdminScroll, CardTitle } from '../../src/components/AdminUI';
+import { AdminHeader, AdminScroll, CardTitle, IconTile } from '../../src/components/AdminUI';
 import { CoverArt } from '../../src/components/CoverArt';
 import { Ionicon } from '../../src/components/Ionicon';
 import { formatBytes, formatCount, formatDateTime, formatDuration } from '../../src/utils/format';
 import { useColors } from '../../src/theme/colors';
 import { useT } from '../../src/i18n/store';
 import { confirm } from '../../src/utils/confirm';
+import { text } from '../../src/theme/text';
+import { Switch } from '../../src/components/Switch';
 
 const PAGE_SIZE = 50;
 
@@ -39,13 +40,13 @@ export default function AdminScan() {
     <>
       <Stack.Screen options={{ headerShown: false }} />
       <AdminScroll
-        header={<AdminHeader color="#f59e0b" title={t('admin.scan.title')} subtitle={t('admin.scan.headerSubtitle')} />}
+        header={<AdminHeader title={t('admin.scan.title')} subtitle={t('admin.scan.headerSubtitle')} />}
       >
         <View className="flex-row flex-wrap gap-2.5">
-          <StatTile icon="people" color="#3b82f6" label={t('admin.scan.artists')} value={formatCount(stats.data?.artistCount)} />
-          <StatTile icon="albums" color="#8b5cf6" label={t('admin.scan.albums')} value={formatCount(stats.data?.albumCount)} />
-          <StatTile icon="musical-notes" color="#13b541" label={t('admin.scan.songs')} value={formatCount(stats.data?.songCount)} />
-          <StatTile icon="server" color="#f59e0b" label={t('admin.scan.space')} value={stats.data ? formatBytes(stats.data.totalSize) : '—'} />
+          <StatTile icon="people" label={t('admin.scan.artists')} value={formatCount(stats.data?.artistCount)} />
+          <StatTile icon="albums" label={t('admin.scan.albums')} value={formatCount(stats.data?.albumCount)} />
+          <StatTile icon="musical-notes" label={t('admin.scan.songs')} value={formatCount(stats.data?.songCount)} />
+          <StatTile icon="server" label={t('admin.scan.space')} value={stats.data ? formatBytes(stats.data.totalSize) : '—'} />
         </View>
         {stats.data?.lastScan ? (
           <Text className="px-1 text-xs text-muted">{t('admin.scan.lastScan', { date: formatDateTime(stats.data.lastScan) })}</Text>
@@ -54,7 +55,7 @@ export default function AdminScan() {
         <Card className="gap-3">
           <CardTitle
             icon={scanning ? 'sync' : 'checkmark-circle'}
-            color={scanning ? '#f59e0b' : colors.success}
+            color={scanning ? colors.primary : colors.success}
             title={scanning ? t('admin.scan.scanning') : t('admin.scan.upToDate')}
           />
 
@@ -96,7 +97,6 @@ export default function AdminScan() {
  * doesn't expose the settings endpoint. */
 function ScanConfigCard() {
   const t = useT();
-  const colors = useColors();
   const q = useSettings();
   const update = useUpdateSettings();
   const [interval, setIntervalS] = useState('');
@@ -117,7 +117,7 @@ function ScanConfigCard() {
 
   return (
     <Card className="gap-3">
-      <CardTitle icon="time-outline" color="#0ea5e9" title={t('admin.scan.autoScan')} />
+      <CardTitle icon="time-outline" title={t('admin.scan.autoScan')} />
       <Field
         label={t('admin.scan.intervalLabel')}
         keyboardType="number-pad"
@@ -129,7 +129,7 @@ function ScanConfigCard() {
           <Text className="text-sm text-foreground">{t('admin.scan.watchFiles')}</Text>
           <Badge label={t('admin.scan.restart')} tone="default" />
         </View>
-        <Switch accessibilityLabel={t('admin.scan.watchFiles')} value={watch} onValueChange={setWatch} trackColor={{ true: colors.primary, false: colors.border }} />
+        <Switch accessibilityLabel={t('admin.scan.watchFiles')} value={watch} onValueChange={setWatch} />
       </View>
       {pendingWatch ? (
         <Text className="text-xs text-danger">{t('admin.scan.restartNotice')}</Text>
@@ -165,7 +165,7 @@ function TracksCard() {
 
   return (
     <Card className="gap-3">
-      <CardTitle icon="musical-notes" color="#13b541" title={t('admin.tracks.title')} />
+      <CardTitle icon="musical-notes" title={t('admin.tracks.title')} />
       <Text className="text-xs text-muted">{t('admin.tracks.trackCount', { count: total })}</Text>
       <Field
         label={t('admin.tracks.searchLabel')}
@@ -245,7 +245,7 @@ function DuplicatesCard() {
 
   return (
     <Card className="gap-3">
-      <CardTitle icon="copy-outline" color="#f59e0b" title={t('admin.duplicates.title')} />
+      <CardTitle icon="copy-outline" title={t('admin.duplicates.title')} />
       <Text className="text-xs text-muted">{t('admin.duplicates.description')}</Text>
       {!asked ? (
         <Button title={t('admin.duplicates.search')} icon="search" variant="secondary" onPress={() => setAsked(true)} />
@@ -349,7 +349,7 @@ function TrackRow({
       <Pressable onPress={onToggle} className="flex-row items-center gap-3 px-3 py-2.5 web:hover:bg-surface-alt active:bg-surface-alt">
         <CoverArt coverArt={track.coverArt} size={44} />
         <View className="flex-1">
-          <Text className="text-base font-semibold text-foreground" numberOfLines={1}>
+          <Text className={text.card} numberOfLines={1}>
             {track.title}
           </Text>
           <Text className="text-xs text-muted" numberOfLines={1}>
@@ -399,14 +399,12 @@ function TrackRow({
   );
 }
 
-function StatTile({ icon, color, label, value }: { icon: string; color: string; label: string; value: string }) {
+function StatTile({ icon, label, value }: { icon: string; label: string; value: string }) {
   return (
-    <View className="min-w-[46%] flex-1 flex-row items-center gap-3 rounded-2xl bg-surface p-3.5">
-      <View className="h-10 w-10 items-center justify-center rounded-xl" style={{ backgroundColor: color + '22' }}>
-        <Ionicon name={icon} size={20} color={color} />
-      </View>
+    <View className="min-w-[46%] flex-1 flex-row items-center gap-3 rounded-xl bg-surface p-3.5">
+      <IconTile icon={icon} />
       <View className="flex-1">
-        <Text {...heading(1)} className="text-xl font-bold text-foreground" numberOfLines={1}>
+        <Text className="text-xl font-bold text-foreground" numberOfLines={1}>
           {value}
         </Text>
         <Text className="text-xs text-muted">{label}</Text>

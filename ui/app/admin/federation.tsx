@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Switch, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import {
   useSettings,
@@ -16,10 +16,10 @@ import { RuntimeSettings, RuntimeSettingsPatch } from '../../src/api/immerleApi'
 import { InstanceSummary } from '../../src/api/immerle/types';
 import { Button, Card, ErrorState, Field, Loading } from '../../src/components/ui';
 import { AdminHeader, AdminScroll } from '../../src/components/AdminUI';
-import { useColors } from '../../src/theme/colors';
 import { useToast } from '../../src/stores/toast';
 import { tError } from '../../src/i18n';
 import { useT } from '../../src/i18n/store';
+import { Switch } from '../../src/components/Switch';
 
 interface Form {
   userId: string;
@@ -70,7 +70,7 @@ export default function AdminFederation() {
     <>
       <Stack.Screen options={{ headerShown: false }} />
       <AdminScroll
-        header={<AdminHeader color="#14b8a6" title={t('admin.federation.title')} subtitle={t('admin.federation.subtitle')} />}
+        header={<AdminHeader title={t('admin.federation.title')} subtitle={t('admin.federation.subtitle')} />}
       >
         {!linked ? (
           <Card className="gap-3">
@@ -288,11 +288,10 @@ function InstanceRow({
 }
 
 function ToggleRow({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
-  const colors = useColors();
   return (
     <View className="flex-row items-center justify-between rounded-xl bg-surface-alt px-3 py-2">
       <Text className="flex-1 pr-2 text-sm text-foreground">{label}</Text>
-      <Switch accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ true: colors.primary, false: colors.border }} />
+      <Switch accessibilityLabel={label} value={value} onValueChange={onChange} />
     </View>
   );
 }

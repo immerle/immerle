@@ -1,7 +1,6 @@
 import { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { heading } from '../utils/heading';
 import { Ionicon } from './Ionicon';
@@ -9,10 +8,11 @@ import { useUI } from '../stores/ui';
 import { useColors } from '../theme/colors';
 import { WIDE_BREAKPOINT } from '../theme/layout';
 import { useT } from '../i18n/store';
+import { text } from '../theme/text';
 
 /**
  * Shared chrome for admin sub-pages: a centered, max-width scroll container with
- * a full-bleed gradient header on top and padded content below — keeping every
+ * a page header on top and padded content below — keeping every
  * admin screen visually aligned with the Administration home.
  */
 /** Shared max content width for every admin screen (home + sub-pages). */
@@ -33,19 +33,16 @@ export function AdminScroll({ header, children }: { header?: ReactNode; children
 }
 
 /**
- * Immersive page header for admin screens: a soft coloured gradient glow that
- * fades into the page background (echoing the blurred album/artist backdrops),
- * with a colour-chipped icon, a large title and an optional subtitle. A back
- * button shows on mobile; on desktop the global top bar already handles it.
+ * Page header for settings and admin screens: a title, an optional subtitle and
+ * actions. A back button shows on mobile; on desktop the global top bar already
+ * handles it.
  */
 export function AdminHeader({
-  color,
   title,
   subtitle,
   trailing,
   showBack = true,
 }: {
-  color: string;
   title: string;
   subtitle?: string;
   trailing?: ReactNode;
@@ -57,24 +54,10 @@ export function AdminHeader({
   const { width } = useWindowDimensions();
   const wide = width >= WIDE_BREAKPOINT;
   return (
-    // Full-bleed gradient; the content inside is capped to the page max-width.
-    // Vertical, like the album/artist hero backdrops: colour on top, fading
-    // down into the page background.
-    <View className="overflow-hidden">
-      <LinearGradient
-        colors={[color + '66', color + '1f', 'transparent']}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 0, y: 1 }}
-        style={StyleSheet.absoluteFill}
-      />
-      <LinearGradient
-        colors={['transparent', colors.background]}
-        locations={[0.5, 1]}
-        style={StyleSheet.absoluteFill}
-      />
+    <View>
       <View
         style={{ maxWidth: ADMIN_MAX_WIDTH, width: '100%', alignSelf: 'center' }}
-        className="flex-row items-center gap-3 px-4 pb-6 pt-5"
+        className="flex-row items-center gap-3 px-4 pb-3 pt-5"
       >
         {showBack && !wide ? (
           <>
@@ -97,7 +80,7 @@ export function AdminHeader({
           </>
         ) : null}
         <View className="flex-1">
-          <Text {...heading(1)} className="text-2xl font-bold tracking-tight text-foreground">{title}</Text>
+          <Text {...heading(1)} className={text.page}>{title}</Text>
           {subtitle ? (
             <Text className="text-sm text-muted" numberOfLines={1}>
               {subtitle}
@@ -110,6 +93,16 @@ export function AdminHeader({
   );
 }
 
+/** Icon in front of a settings group. Neutral: color is kept for the music areas and for states. */
+export function IconTile({ icon, color }: { icon: string; color?: string }) {
+  const colors = useColors();
+  return (
+    <View className="h-9 w-9 items-center justify-center rounded-md bg-surface-alt" style={color ? { backgroundColor: color + '22' } : undefined}>
+      <Ionicon name={icon} size={18} color={color ?? colors.foreground} />
+    </View>
+  );
+}
+
 export function CardTitle({
   icon,
   color,
@@ -117,16 +110,15 @@ export function CardTitle({
   trailing,
 }: {
   icon: string;
-  color: string;
+  /** Only to show a state (running, up to date) or the color being picked. */
+  color?: string;
   title: string;
   trailing?: ReactNode;
 }) {
   return (
     <View className="flex-row items-center gap-2.5">
-      <View className="h-9 w-9 items-center justify-center rounded-xl" style={{ backgroundColor: color + '22' }}>
-        <Ionicon name={icon} size={18} color={color} />
-      </View>
-      <Text className="flex-1 text-base font-semibold text-foreground">{title}</Text>
+      <IconTile icon={icon} color={color} />
+      <Text className={`flex-1 ${text.card}`}>{title}</Text>
       {trailing}
     </View>
   );

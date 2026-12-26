@@ -7,6 +7,7 @@ import { CardTitle } from '../src/components/AdminUI';
 import { Ionicon } from '../src/components/Ionicon';
 import { useColors } from '../src/theme/colors';
 import { useT } from '../src/i18n/store';
+import { text } from '../src/theme/text';
 
 const MONTH_KEYS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 
@@ -59,7 +60,7 @@ export default function WrappedScreen() {
 
             {/* Per-month histogram */}
             <Card className="gap-3">
-              <CardTitle icon="bar-chart" color={colors.primary} title={t('wrapped.byMonth')} />
+              <CardTitle icon="bar-chart" title={t('wrapped.byMonth')} />
               <View className="flex-row items-end justify-between" style={{ height: 96 }}>
                 {w.byMonth.map((count, i) => (
                   <View key={i} className="flex-1 items-center gap-1">
@@ -76,7 +77,7 @@ export default function WrappedScreen() {
             {/* Top tracks */}
             {w.topTracks?.length ? (
               <Card className="gap-2">
-                <CardTitle icon="musical-notes" color="#ec4899" title={t('wrapped.topTracks')} />
+                <CardTitle icon="musical-notes" title={t('wrapped.topTracks')} />
                 {w.topTracks.map((tr, i) => (
                   <Rank key={tr.id} n={i + 1} title={tr.title} subtitle={tr.artist} plays={tr.plays} playsLabel={t('wrapped.playsShort', { count: tr.plays })} />
                 ))}
@@ -86,7 +87,7 @@ export default function WrappedScreen() {
             {/* Top artists */}
             {w.topArtists?.length ? (
               <Card className="gap-2">
-                <CardTitle icon="person" color="#14b8a6" title={t('wrapped.topArtists')} />
+                <CardTitle icon="person" title={t('wrapped.topArtists')} />
                 {w.topArtists.map((a, i) => (
                   <Rank key={a.name} n={i + 1} title={a.name} plays={a.plays} playsLabel={t('wrapped.playsShort', { count: a.plays })} />
                 ))}
@@ -96,7 +97,7 @@ export default function WrappedScreen() {
             {/* Top genres */}
             {w.topGenres?.length ? (
               <Card className="gap-2">
-                <CardTitle icon="pricetag" color="#f59e0b" title={t('wrapped.topGenres')} />
+                <CardTitle icon="pricetag" title={t('wrapped.topGenres')} />
                 {w.topGenres.map((g, i) => (
                   <Rank key={g.name} n={i + 1} title={g.name} plays={g.plays} playsLabel={t('wrapped.playsShort', { count: g.plays })} />
                 ))}
@@ -111,7 +112,7 @@ export default function WrappedScreen() {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <View className="flex-1 items-center rounded-2xl bg-surface-alt py-4">
+    <View className="flex-1 items-center rounded-xl bg-surface-alt py-4">
       <Text className="text-3xl font-extrabold text-primary">{value}</Text>
       <Text className="text-sm text-muted">{label}</Text>
     </View>
@@ -123,7 +124,7 @@ function Rank({ n, title, subtitle, plays, playsLabel }: { n: number; title: str
     <View className="flex-row items-center gap-3 py-1">
       <Text className="w-6 text-center text-base font-bold text-muted">{n}</Text>
       <View className="flex-1">
-        <Text numberOfLines={1} className="text-base font-semibold text-foreground">{title}</Text>
+        <Text numberOfLines={1} className={text.card}>{title}</Text>
         {subtitle ? <Text numberOfLines={1} className="text-sm text-muted">{subtitle}</Text> : null}
       </View>
       <Text className="text-sm font-medium text-muted">{playsLabel}</Text>

@@ -8,6 +8,7 @@ import { useJamMutations, useJamInvites, useJamInviteMutations } from '../query/
 import { useConcertNotifications } from '../query/concerts';
 import { useColors } from '../theme/colors';
 import { useT } from '../i18n/store';
+import { text } from '../theme/text';
 
 /**
  * Generic notification bell: badge count + a list to act on. Jam invites are
@@ -61,13 +62,13 @@ export function NotificationsBell() {
 
       <Modal transparent visible={open} animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable className="flex-1 items-center justify-center bg-black/50 px-6" onPress={() => setOpen(false)}>
-          <Pressable onPress={(e) => e.stopPropagation()} className="w-full max-w-sm gap-2 rounded-2xl bg-surface p-4">
-            <Text className="pb-1 text-base font-semibold text-foreground">{t('notifications.title')}</Text>
+          <Pressable onPress={(e) => e.stopPropagation()} className="w-full max-w-sm gap-2 rounded-xl bg-surface p-4">
+            <Text className={`pb-1 ${text.card}`}>{t('notifications.title')}</Text>
             {!count ? (
               <Text className="px-1 py-3 text-sm text-muted">{t('notifications.empty')}</Text>
             ) : (
               (invites.data ?? []).map((inv) => (
-                <View key={inv.id} className="gap-2 rounded-lg bg-surface-alt p-3">
+                <View key={inv.id} className="gap-2 rounded-md bg-surface-alt p-3">
                   <Text className="text-sm text-foreground">
                     {t('social.jam.invitedBy', { name: inv.inviterDisplayName || inv.inviterUsername, session: inv.sessionName })}
                   </Text>

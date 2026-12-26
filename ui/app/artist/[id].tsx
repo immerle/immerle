@@ -20,6 +20,7 @@ import { anchorOf } from '../../src/utils/menuAnchor';
 import { useColors } from '../../src/theme/colors';
 import { useT } from '../../src/i18n/store';
 import { useWebTitle } from '../../src/utils/documentTitle';
+import { text } from '../../src/theme/text';
 
 /** Artist detail: immersive hero, the listener's most played tracks, then the discography. */
 export default function ArtistDetail() {
@@ -106,7 +107,7 @@ export default function ArtistDetail() {
           <View className="px-4 pb-3">
             <Text {...heading(1)}
               numberOfLines={1}
-              className={`font-extrabold tracking-tight text-white ${wide ? 'text-4xl' : 'text-3xl'}`}
+              className={wide ? text.heroWide : text.hero}
             >
               {artist.name}
             </Text>
@@ -126,7 +127,7 @@ export default function ArtistDetail() {
 
         {topSongs.length ? (
           <View className="pb-6">
-            <Text {...heading(2)} className="px-4 pb-1 pt-2 text-xl font-bold tracking-tight text-foreground">{t('media.artist.topSongs')}</Text>
+            <Text {...heading(2)} className={`px-4 pb-1 pt-2 ${text.section}`}>{t('media.artist.topSongs')}</Text>
             {topSongs.map((song, i) => (
               <TrackRow
                 key={song.id}
@@ -141,7 +142,7 @@ export default function ArtistDetail() {
           </View>
         ) : null}
 
-        <Text {...heading(2)} className="px-4 pb-2 text-xl font-bold tracking-tight text-foreground">{t('media.artist.discography')}</Text>
+        <Text {...heading(2)} className={`px-4 pb-2 ${text.section}`}>{t('media.artist.discography')}</Text>
         <View className="flex-row flex-wrap" style={{ paddingHorizontal: gap / 2 }}>
           {albums.map((a) => (
             <View key={a.id} style={{ paddingHorizontal: gap / 2 }}>

@@ -13,6 +13,7 @@ import { useAuth } from '../../src/auth/store';
 import { formatDuration } from '../../src/utils/format';
 import { useT } from '../../src/i18n/store';
 import { useWebTitle } from '../../src/utils/documentTitle';
+import { text } from '../../src/theme/text';
 
 /** Read-only view of another user's Hall of Fame — the profile page's "see
  * all" link. Editing (reorder, notes) stays on the caller's own /halloffame. */
@@ -61,7 +62,7 @@ export default function UserHallOfFameScreen() {
           <View className={wide ? 'min-w-0' : 'items-center'}>
             <Text {...heading(1)}
               numberOfLines={2}
-              className={`font-extrabold tracking-tight text-white ${wide ? 'text-5xl' : 'text-center text-3xl'}`}
+              className={wide ? text.heroWide : `text-center ${text.hero}`}
             >
               {t('media.hallOfFame.title')}
             </Text>

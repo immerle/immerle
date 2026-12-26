@@ -15,6 +15,7 @@ import { useColors } from '../theme/colors';
 import { WIDE_BREAKPOINT } from '../theme/layout';
 import { useT } from '../i18n/store';
 import { autoPlaylistName } from '../i18n/autoPlaylists';
+import { text } from '../theme/text';
 
 const EXPANDED = 248;
 const COLLAPSED = 76;
@@ -161,7 +162,7 @@ export function LibrarySidebar() {
       ) : null}
 
       {/* Library items (filtered + sorted locally) */}
-      <ScrollView contentContainerStyle={{ paddingBottom: 12 }} showsVerticalScrollIndicator>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 8, paddingBottom: 12 }} showsVerticalScrollIndicator>
         {likedMatches ? (
           <Row
             active={pathname === '/liked'}
@@ -222,7 +223,7 @@ function Row({
     <LinkPressable
       href={href}
       accessibilityLabel={collapsed ? title : undefined}
-      className={`flex-row items-center gap-3 rounded-md px-3 py-1.5 ${active ? 'bg-surface-alt' : ''} web:hover:bg-surface-alt active:bg-surface-alt ${
+      className={`flex-row items-center gap-3 rounded-md px-2 py-1.5 ${active ? 'bg-surface-alt' : ''} web:hover:bg-surface-alt active:bg-surface-alt ${
         collapsed ? 'justify-center px-0' : ''
       }`}
     >
@@ -261,10 +262,10 @@ function CreateModal({ visible, onClose }: { visible: boolean; onClose: () => vo
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable className="flex-1 items-center justify-center bg-black/50 p-6" onPress={onClose}>
         <Pressable
-          className="w-full max-w-sm gap-3 rounded-2xl border border-border bg-surface p-5"
+          className="w-full max-w-sm gap-3 rounded-xl border border-border bg-surface p-5"
           onPress={(e) => e.stopPropagation()}
         >
-          <Text className="text-lg font-bold text-foreground">{t('components.sidebar.newPlaylist')}</Text>
+          <Text className={text.dialog}>{t('components.sidebar.newPlaylist')}</Text>
           <Field placeholder={t('components.sidebar.playlistNamePlaceholder')} value={name} onChangeText={setName} autoFocus onSubmitEditing={submit} />
           <View className="flex-row justify-end gap-2">
             <Button title={t('components.sidebar.cancel')} variant="secondary" onPress={onClose} />
