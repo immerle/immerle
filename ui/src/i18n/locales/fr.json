@@ -964,13 +964,11 @@
     },
     "queue": {
       "clear": "Vider la suite",
-      "moveUp": "Monter {{title}}",
-      "moveDown": "Descendre {{title}}",
+      "move": "Déplacer {{title}} (flèches haut et bas)",
       "remove": "Retirer {{title}} de la file d'attente",
       "empty": "File vide",
       "emptySubtitle": "Lancez un titre pour commencer.",
-      "autoDj": "Auto-DJ",
-      "autoDjHint": "Réordonner la suite pour des enchaînements fluides"
+      "autoDj": "Auto-DJ"
     },
     "player": {
       "nothingPlaying": "Aucune lecture en cours",
@@ -978,7 +976,7 @@
       "nowPlaying": "En lecture",
       "playbackFailed": "La lecture a échoué. Vérifiez le morceau et réessayez.",
       "playerNotReady": "Le lecteur démarre encore. Réessayez dans un instant.",
-      "queue": "File",
+      "queue": "File d'attente",
       "repeat": "Répéter",
       "previous": "Précédent",
       "next": "Suivant",

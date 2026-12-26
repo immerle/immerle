@@ -1,6 +1,7 @@
-import { Text, useWindowDimensions, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { Album } from '../api/subsonic/types';
 import { WIDE_BREAKPOINT } from '../theme/layout';
+import { useContentWidth } from '../theme/useContentWidth';
 import { chunk } from '../utils/chunk';
 import { CoverArt } from './CoverArt';
 import { LinkPressable } from './LinkPressable';
@@ -9,7 +10,7 @@ const PER_COLUMN = 4;
 
 /** Most played albums, as the ranking it is: read down each column. */
 export function AlbumRanking({ albums }: { albums: Album[] }) {
-  const { width } = useWindowDimensions();
+  const width = useContentWidth();
   const columns = width >= 1200 ? 3 : width >= WIDE_BREAKPOINT ? 2 : 1;
   return (
     <View className="flex-row gap-2 px-2">

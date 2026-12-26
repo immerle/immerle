@@ -964,13 +964,11 @@
     },
     "queue": {
       "clear": "Clear what's next",
-      "moveUp": "Move {{title}} up",
-      "moveDown": "Move {{title}} down",
+      "move": "Move {{title}} (up and down arrows)",
       "remove": "Remove {{title}} from the queue",
       "empty": "Queue empty",
       "emptySubtitle": "Play a track to get started.",
-      "autoDj": "Auto-DJ",
-      "autoDjHint": "Reorder what's next for smooth transitions"
+      "autoDj": "Auto-DJ"
     },
     "player": {
       "nothingPlaying": "Nothing playing",

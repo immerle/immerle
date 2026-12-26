@@ -1,7 +1,8 @@
 import { useCallback } from 'react';
-import { Platform, useWindowDimensions } from 'react-native';
+import { Platform } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { Song } from '../api/subsonic/types';
+import { useContentWidth } from '../theme/useContentWidth';
 import { TrackRow } from './TrackRow';
 import { usePlayer } from '../audio/store';
 import { useTrackMenu } from './trackMenu';
@@ -57,7 +58,7 @@ export function TrackList({
   const openMenu = useTrackMenu((s) => s.open);
 
   // An album's own page needs no album column.
-  const columns = useWindowDimensions().width >= COLUMNS_MIN_WIDTH && Platform.OS === 'web' && showArtwork;
+  const columns = useContentWidth() >= COLUMNS_MIN_WIDTH && Platform.OS === 'web' && showArtwork;
 
   const renderItem = useCallback(
     ({ item, index }: { item: Song; index: number }) => (
