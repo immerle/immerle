@@ -54,7 +54,7 @@ export function ScrollRow({ children, ...props }: ScrollViewProps) {
   };
 
   return (
-    <View className="group relative">
+    <View className="group/row relative">
       <ScrollView
         ref={ref}
         horizontal
@@ -94,7 +94,7 @@ function Arrow({
       accessibilityRole="button"
       accessibilityLabel={label}
       style={{ top: '50%', marginTop: -18, [side]: 4 }}
-      className="absolute hidden h-9 w-9 items-center group-hover:flex justify-center rounded-full bg-surface-alt shadow web:hover:brightness-hover active:opacity-70"
+      className="absolute hidden h-9 w-9 items-center group-hover/row:flex justify-center rounded-full bg-surface-alt shadow web:hover:brightness-hover active:opacity-70"
     >
       <Ionicon name={icon} size={20} color={colors.foreground} />
     </Pressable>
