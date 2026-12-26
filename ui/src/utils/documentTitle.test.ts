@@ -21,7 +21,7 @@ describe('localized document titles', () => {
     i18n.locale = 'en';
     expect(documentTitle('/queue')).toBe('Queue · Immerle');
     i18n.locale = 'fr';
-    expect(documentTitle('/queue')).toBe('File · Immerle');
+    expect(documentTitle('/queue')).toBe('File d\'attente · Immerle');
     expect(documentTitle('/cast-target')).toBe('Écouter sur · Immerle');
     expect(documentTitle('/admin/users')).toBe('Utilisateurs · Immerle');
   });
