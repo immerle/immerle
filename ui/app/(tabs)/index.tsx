@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { areaColor } from '../../src/theme/plumage';
 import { heading } from '../../src/utils/heading';
@@ -13,18 +13,23 @@ import { useDownloads, OfflineEntry } from '../../src/offline/store';
 import { useOfflineCatalog } from '../../src/offline/catalog';
 import { ScrollRow } from '../../src/components/ScrollRow';
 import { AlbumTile } from '../../src/components/AlbumCard';
+import { AlbumRanking } from '../../src/components/AlbumRanking';
+import { ResumeHero, resumeHeroHeight } from '../../src/components/ResumeHero';
 import { MediaTile } from '../../src/components/MediaTile';
 import { TileRowsSkeleton } from '../../src/components/skeletons';
 import { CoverArt } from '../../src/components/CoverArt';
 import { PlaylistCover } from '../../src/components/PlaylistCover';
 import { Ionicon } from '../../src/components/Ionicon';
-import { Button, Card, IconButton, SectionHeader } from '../../src/components/ui';
+import { Button, Card, IconButton, SectionHeader, Skeleton } from '../../src/components/ui';
+import { WIDE_BREAKPOINT } from '../../src/theme/layout';
 import { useColors } from '../../src/theme/colors';
 import { Album, Playlist, Song } from '../../src/api/subsonic/types';
 import { useT } from '../../src/i18n/store';
 import { autoPlaylistName } from '../../src/i18n/autoPlaylists';
 
 const TILE = 150;
+/** Random picks are an aside: smaller than what the listener chose. */
+const SMALL_TILE = 120;
 
 /** Shortcut chip: background close to the page (subtle surface tint), icon/label in the accent color. */
 function ShortcutChip({ icon, label, href, color }: { icon: string; label: string; href: string; color?: string }) {
@@ -239,14 +244,14 @@ function CustomPlaylistsRow({ title, playlists }: { title: string; playlists: Pl
 }
 
 /** Horizontal album carousel. */
-function AlbumRow({ title, albums }: { title: string; albums: Album[] | undefined }) {
+function AlbumRow({ title, albums, size = TILE }: { title: string; albums: Album[] | undefined; size?: number }) {
   if (!albums || albums.length === 0) return null;
   return (
     <View>
       <SectionHeader title={title} />
       <ScrollRow showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }}>
         {albums.map((a) => (
-          <AlbumTile key={a.id} album={a} size={TILE} />
+          <AlbumTile key={a.id} album={a} size={size} />
         ))}
       </ScrollRow>
     </View>
@@ -254,7 +259,7 @@ function AlbumRow({ title, albums }: { title: string; albums: Album[] | undefine
 }
 
 /**
- * Home / "for you" screen: what the user played recently up top, then
+ * Home: the last album up top, ready to resume, then recent plays and
  * server-computed suggestions.
  */
 export default function Home() {
@@ -272,6 +277,9 @@ export default function Home() {
   // server is unreachable" — there's no dedicated connectivity check today.
   const offline = recentlyPlayed.isError && frequent.isError && random.isError;
   const retrying = recentlyPlayed.isFetching || frequent.isFetching || random.isFetching;
+  const wide = useWindowDimensions().width >= WIDE_BREAKPOINT;
+  const last = recentlyPlayed.data?.[0];
+  const greeting = t('home.home.greetingNamed', { name: displayName ?? t('home.home.defaultName') });
   const retry = () => {
     void recentlyPlayed.refetch();
     void frequent.refetch();
@@ -281,12 +289,15 @@ export default function Home() {
   return (
     <SafeAreaView edges={['top']} className="flex-1 bg-background">
       <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
-        <View className="px-4 pb-1 pt-3">
-          <Text className="text-sm text-muted">{t('home.home.greeting')}</Text>
-          <Text {...heading(1)} className="text-3xl font-bold text-foreground">{displayName ?? t('home.home.defaultName')}</Text>
-        </View>
+        {last && !offline ? (
+          <ResumeHero album={last} greeting={greeting} />
+        ) : loading ? (
+          <Skeleton radius={0} style={{ height: resumeHeroHeight(wide) }} />
+        ) : (
+          <Text {...heading(1)} className="px-4 pb-1 pt-4 text-3xl font-bold tracking-tight text-foreground">{greeting}</Text>
+        )}
 
-        <View className="pb-2 pt-1">
+        <View className="pb-2 pt-3">
           <QuickAccessRow />
         </View>
 
@@ -303,12 +314,18 @@ export default function Home() {
           <TileRowsSkeleton size={TILE} />
         ) : (
           <>
-            <AlbumRow title={t('home.home.recentlyPlayed')} albums={recentlyPlayed.data} />
+            {/* The first one is already at the top. */}
+            <AlbumRow title={t('home.home.recentlyPlayed')} albums={recentlyPlayed.data?.slice(1)} />
             <CustomPlaylistsRow title={t('home.home.customPlaylists')} playlists={customPlaylists.data} />
             <CustomPlaylistsRow title={t('home.home.discoverPlaylists')} playlists={discoverPlaylists.data} />
-            <AlbumRow title={t('home.home.mostPlayed')} albums={frequent.data} />
+            {frequent.data?.length ? (
+              <View>
+                <SectionHeader title={t('home.home.mostPlayed')} />
+                <AlbumRanking albums={frequent.data} />
+              </View>
+            ) : null}
             {starred.data?.album?.length ? <AlbumRow title={t('home.home.favorites')} albums={starred.data.album} /> : null}
-            <AlbumRow title={t('home.home.random')} albums={random.data} />
+            <AlbumRow title={t('home.home.random')} albums={random.data} size={SMALL_TILE} />
           </>
         )}
       </ScrollView>
