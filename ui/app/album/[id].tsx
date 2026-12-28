@@ -4,12 +4,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { heading } from '../../src/utils/heading';
 import { TextLink } from '../../src/components/LinkPressable';
 import { useAlbum } from '../../src/query/library';
+import { Song } from '../../src/api/subsonic/types';
 import { useAuth } from '../../src/auth/store';
 import { useOfflineCatalog } from '../../src/offline/catalog';
 import { CoverArt } from '../../src/components/CoverArt';
 import { HeroBackdrop } from '../../src/components/HeroBackdrop';
 import { MediaPageSkeleton } from '../../src/components/skeletons';
 import { TrackList } from '../../src/components/TrackList';
+import { SelectionBar, useTrackSelection } from '../../src/components/TrackSelection';
 import { ErrorState, IconButton } from '../../src/components/ui';
 import { ContextPlayButton } from '../../src/components/ContextPlayButton';
 import { DownloadButton } from '../../src/components/DownloadButton';
@@ -20,6 +22,8 @@ import { formatDuration } from '../../src/utils/format';
 import { useT } from '../../src/i18n/store';
 import { useWebTitle } from '../../src/utils/documentTitle';
 import { text } from '../../src/theme/text';
+
+const NO_SONGS: Song[] = [];
 
 /** Album detail: an immersive Spotify-style hero + virtualized track list. */
 export default function AlbumDetail() {
@@ -37,6 +41,7 @@ export default function AlbumDetail() {
   const shuffleOn = usePlayer((s) => s.shuffle);
   const radio = useStartRadio();
   useWebTitle(q.data?.name);
+  const selection = useTrackSelection(q.data?.song ?? cached?.songs ?? NO_SONGS);
 
   if (q.isLoading && !cached) {
     return (
@@ -118,7 +123,12 @@ export default function AlbumDetail() {
     <>
       <Stack.Screen options={{ headerShown: false }} />
       <View className="flex-1 bg-background">
-        <TrackList songs={songs} showArtwork={false} hideArtist={album.artist} header={Header} refreshing={q.isRefetching} onRefresh={q.refetch} />
+        {selection.active ? (
+          <View style={{ paddingTop: insets.top + 8 }}>
+            <SelectionBar selection={selection} />
+          </View>
+        ) : null}
+        <TrackList songs={songs} showArtwork={false} hideArtist={album.artist} header={Header} refreshing={q.isRefetching} onRefresh={q.refetch} selection={selection} />
       </View>
     </>
   );

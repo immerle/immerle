@@ -7,6 +7,7 @@ import { TrackRow } from './TrackRow';
 import { usePlayer } from '../audio/store';
 import { useTrackMenu } from './trackMenu';
 import { anchorOf } from '../utils/menuAnchor';
+import type { TrackSelection } from './TrackSelection';
 
 /** Room for an album column beside the sidebar. */
 export const COLUMNS_MIN_WIDTH = 1000;
@@ -35,6 +36,8 @@ interface TrackListProps {
    * unresolved track hit later in playback can resolve itself instead of just
    * skipping (see resolveAndPlayUnresolved in audio/store.ts). */
   playlistId?: string;
+  /** Multi-selection for the admin tag editor (see useTrackSelection). */
+  selection?: TrackSelection;
 }
 
 /**
@@ -55,6 +58,7 @@ export function TrackList({
   onEditTrack,
   onPlayUnresolved,
   playlistId,
+  selection,
 }: TrackListProps) {
   const playSongs = usePlayer((s) => s.playSongs);
   const current = usePlayer((s) => (s.index >= 0 ? s.songs[s.index]?.id : undefined));
@@ -70,13 +74,21 @@ export function TrackList({
         active={item.id === current}
         showArtwork={showArtwork}
         rank={showRank ? index + 1 : undefined}
-        onPress={() => (item.unresolved ? onPlayUnresolved?.(item, index) : playSongs(songs, index, playlistId))}
+        onPress={(e) => selection?.press(index, e) || (item.unresolved ? onPlayUnresolved?.(item, index) : playSongs(songs, index, playlistId))}
         columns={columns}
         hideArtist={hideArtist}
-        onMore={(e) => openMenu(item, { onEdit: onEditTrack, anchor: anchorOf(e) })}
+        selected={selection?.active ? selection.selected.has(item.id) : undefined}
+        onMore={(e) =>
+          openMenu(item, {
+            onEdit: onEditTrack,
+            anchor: anchorOf(e),
+            onSelect: selection?.enabled && !selection.active ? () => selection.start(index) : undefined,
+            editIds: selection?.editIds(item.id),
+          })
+        }
       />
     ),
-    [songs, current, columns, showArtwork, hideArtist, showRank, playSongs, openMenu, onEditTrack, onPlayUnresolved, playlistId],
+    [songs, current, columns, showArtwork, hideArtist, showRank, playSongs, openMenu, onEditTrack, onPlayUnresolved, playlistId, selection],
   );
 
   return (
