@@ -1685,11 +1685,21 @@ export class ImmerleClient {
     return data.songs.map(toSong);
   }
 
-  /** Upload an audio file; returns the ingested track. Web: pass a File. */
-  async uploadTrack(file: File, signal?: AbortSignal): Promise<Song> {
+  /**
+   * Upload an audio file; returns the ingested track. Web: pass a File. `path`
+   * is its place in an uploaded folder (the server keeps the sub-folders).
+   * Throws an ImmerleApiError with code `duplicate` (409) if the same file is
+   * already in the library.
+   */
+  async uploadTrack(
+    file: File,
+    signal?: AbortSignal,
+    opts: { path?: string; onProgress?: (loaded: number, total: number) => void } = {},
+  ): Promise<Song> {
     const form = new FormData();
+    if (opts.path) form.append('path', opts.path);
     form.append('file', file, file.name);
-    return toSong(await this.uploadForm<SongView>('POST', 'library/uploads', form, signal));
+    return toSong(await this.uploadForm<SongView>('POST', 'library/uploads', form, signal, opts.onProgress));
   }
 
   /** Rename one of the caller's uploaded tracks. */
@@ -1745,11 +1755,20 @@ export class ImmerleClient {
 
   // Multipart sibling of `request`: lets the browser set the multipart boundary
   // (so we must NOT set Content-Type ourselves).
-  private async uploadForm<T>(method: string, path: string, form: FormData, signal?: AbortSignal): Promise<T> {
+  private async uploadForm<T>(
+    method: string,
+    path: string,
+    form: FormData,
+    signal?: AbortSignal,
+    onProgress?: (loaded: number, total: number) => void,
+  ): Promise<T> {
     const url = `${this.serverUrl}/api/v1/${path.replace(/^\/+/, '')}`;
     const headers: Record<string, string> = { Accept: 'application/json' };
     if (this.session?.token) headers.Authorization = `Bearer ${this.session.token}`;
-    const res = await fetch(url, { method, headers, body: form, signal });
+    // fetch can't report upload progress; XHR can.
+    const res = onProgress
+      ? await xhrSend(method, url, headers, form, signal, onProgress)
+      : await fetch(url, { method, headers, body: form, signal });
     if (!res.ok) {
       let message = `HTTP ${res.status}`;
       let code: string | undefined;
@@ -1766,6 +1785,30 @@ export class ImmerleClient {
     }
     return (await res.json()) as T;
   }
+}
+
+/** A fetch-like POST/PUT over XHR, reporting upload progress. */
+function xhrSend(
+  method: string,
+  url: string,
+  headers: Record<string, string>,
+  body: FormData,
+  signal: AbortSignal | undefined,
+  onProgress: (loaded: number, total: number) => void,
+): Promise<{ ok: boolean; status: number; json: () => Promise<unknown> }> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(method, url);
+    for (const [k, v] of Object.entries(headers)) xhr.setRequestHeader(k, v);
+    xhr.upload.onprogress = (e) => onProgress(e.loaded, e.total);
+    xhr.onload = () =>
+      resolve({ ok: xhr.status >= 200 && xhr.status < 300, status: xhr.status, json: async () => JSON.parse(xhr.responseText) });
+    xhr.onerror = () => reject(new TypeError('Network request failed'));
+    xhr.onabort = () => reject(new DOMException('Aborted', 'AbortError'));
+    if (signal?.aborted) return reject(new DOMException('Aborted', 'AbortError'));
+    signal?.addEventListener('abort', () => xhr.abort(), { once: true });
+    xhr.send(body);
+  });
 }
 
 /** Downloads eviction-sweep status. */

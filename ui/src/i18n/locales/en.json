@@ -1000,8 +1000,8 @@
       "empty": "No local music yet",
       "emptySubtitle": "Drag and drop your audio files above to import them.",
       "lookingFor": "Looking for: {{name}}",
-      "dropHere": "Drop your audio files here",
-      "dropHint": "or click to browse",
+      "dropHere": "Drop audio files or whole folders here",
+      "dropHint": "Sub-folders are imported too; non-audio files are skipped.",
       "uploading": "Uploading…",
       "webOnly": "Drag-and-drop upload is available from the web app.",
       "editTitle": "Edit track",
@@ -1010,7 +1010,17 @@
       "save": "Save",
       "cancel": "Cancel",
       "delete": "Delete",
-      "deleteConfirm": "Delete this track permanently?"
+      "deleteConfirm": "Delete this track permanently?",
+      "chooseFiles": "Choose files",
+      "chooseFolder": "Choose a folder",
+      "progress": "Uploading {{done}} / {{total}} files…",
+      "cancelled": "Cancelled after {{done}} / {{total}} files",
+      "finished": "Upload finished",
+      "close": "Close",
+      "uploaded": { "one": "{{count}} uploaded", "other": "{{count}} uploaded" },
+      "duplicates": { "one": "{{count}} already in the library", "other": "{{count}} already in the library" },
+      "failed": { "one": "{{count}} failed", "other": "{{count}} failed" },
+      "skipped": { "one": "{{count}} non-audio file skipped", "other": "{{count}} non-audio files skipped" }
     }
   },
   "tools": {

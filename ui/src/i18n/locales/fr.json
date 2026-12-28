@@ -1000,8 +1000,8 @@
       "empty": "Aucune musique locale",
       "emptySubtitle": "Glissez-déposez vos fichiers audio ci-dessus pour les importer.",
       "lookingFor": "Vous cherchiez : {{name}}",
-      "dropHere": "Déposez vos fichiers audio ici",
-      "dropHint": "ou cliquez pour parcourir",
+      "dropHere": "Déposez vos fichiers audio ou des dossiers entiers ici",
+      "dropHint": "Les sous-dossiers sont importés aussi ; les fichiers non audio sont ignorés.",
       "uploading": "Import en cours…",
       "webOnly": "L'import par glisser-déposer est disponible depuis le navigateur.",
       "editTitle": "Modifier la musique",
@@ -1010,7 +1010,17 @@
       "save": "Enregistrer",
       "cancel": "Annuler",
       "delete": "Supprimer",
-      "deleteConfirm": "Supprimer cette musique définitivement ?"
+      "deleteConfirm": "Supprimer cette musique définitivement ?",
+      "chooseFiles": "Choisir des fichiers",
+      "chooseFolder": "Choisir un dossier",
+      "progress": "Import de {{done}} / {{total}} fichiers…",
+      "cancelled": "Annulé après {{done}} / {{total}} fichiers",
+      "finished": "Import terminé",
+      "close": "Fermer",
+      "uploaded": { "one": "{{count}} importé", "other": "{{count}} importés" },
+      "duplicates": { "one": "{{count}} déjà dans la bibliothèque", "other": "{{count}} déjà dans la bibliothèque" },
+      "failed": { "one": "{{count}} en échec", "other": "{{count}} en échec" },
+      "skipped": { "one": "{{count}} fichier non audio ignoré", "other": "{{count}} fichiers non audio ignorés" }
     }
   },
   "tools": {

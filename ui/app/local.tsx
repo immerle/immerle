@@ -3,9 +3,10 @@ import { Text, useWindowDimensions, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { areaColor } from '../src/theme/plumage';
 import { PlumageCover } from '../src/components/PlumageCover';
-import { useLocalSongs, useUploadTracks } from '../src/query/local';
+import { useBulkUpload, useLocalSongs } from '../src/query/local';
 import { TrackList } from '../src/components/TrackList';
 import { UploadDropzone } from '../src/components/UploadDropzone';
+import { UploadProgress } from '../src/components/UploadProgress';
 import { LocalTrackEditModal } from '../src/components/LocalTrackEditModal';
 import { ContextPlayButton } from '../src/components/ContextPlayButton';
 import { MediaHeader } from '../src/components/MediaHeader';
@@ -18,14 +19,14 @@ import { useT } from '../src/i18n/store';
 
 /**
  * Local tracks: a virtual playlist of files the user uploaded from the web
- * (drag-and-drop). Owner can play, add to playlists, and edit (rename / cover).
+ * (drag-and-drop of files or whole folders). Owner can play, add to playlists, and edit (rename / cover).
  */
 export default function Local() {
   const t = useT();
   const { title, artist } = useLocalSearchParams<{ title?: string; artist?: string }>();
   const wide = useWindowDimensions().width >= WIDE_BREAKPOINT;
   const q = useLocalSongs();
-  const upload = useUploadTracks();
+  const upload = useBulkUpload();
   const playSongs = usePlayer((s) => s.playSongs);
   const [editing, setEditing] = useState<Song | null>(null);
 
@@ -49,7 +50,8 @@ export default function Local() {
           {t('media.local.lookingFor', { name: artist ? `${title} (${artist})` : title })}
         </Text>
       ) : null}
-      <UploadDropzone onFiles={(files) => upload.mutate(files)} busy={upload.isPending} />
+      <UploadDropzone onFiles={upload.start} busy={!!upload.state?.running} />
+      {upload.state ? <UploadProgress state={upload.state} onCancel={upload.cancel} onDismiss={upload.dismiss} /> : null}
     </MediaHeader>
   );
 
