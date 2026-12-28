@@ -22,7 +22,13 @@ export function AdminScroll({ header, children }: { header?: ReactNode; children
   return (
     <SafeAreaView edges={['top']} className="flex-1 bg-background">
       {/* The header bleeds full-width; the body is capped + centered. */}
-      <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
+      {/* Keep focused fields above the iOS keyboard, and let a tap on Save
+          land while it is open instead of only dismissing it. */}
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: 32 }}
+        automaticallyAdjustKeyboardInsets
+        keyboardShouldPersistTaps="handled"
+      >
         {header}
         <View style={{ maxWidth: ADMIN_MAX_WIDTH, width: '100%', alignSelf: 'center', paddingHorizontal: 16, paddingTop: 12, gap: 14 }}>
           {children}
