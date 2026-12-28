@@ -226,6 +226,7 @@ func (h *Handler) handleUpload(w http.ResponseWriter, r *http.Request) {
 	trackID, err := h.Scanner.IngestFile(r.Context(), dest)
 	if err != nil {
 		_ = os.Remove(dest)
+		h.Logger.Warn("upload ingest failed", "file", name, "error", err)
 		writeError(w, http.StatusBadRequest, "ingest_failed", "could not read the audio file")
 		return
 	}

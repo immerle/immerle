@@ -33,6 +33,11 @@ type Scanner struct {
 	mu       sync.Mutex
 	scanning bool
 
+	// indexMu serializes the catalog writes of indexFile: artist/album rows are
+	// find-then-insert under unique indexes, so parallel ingests (bulk uploads)
+	// of one new album would otherwise collide.
+	indexMu sync.Mutex
+
 	// onComplete, if set, runs after every full scan (initial, periodic or
 	// manual). Used to refresh derived caches (library stats) and wake the artist
 	// image enricher.
@@ -250,6 +255,8 @@ func (s *Scanner) indexFile(ctx context.Context, path string, existingPaths map[
 	if err != nil {
 		return "", false, err
 	}
+	s.indexMu.Lock()
+	defer s.indexMu.Unlock()
 
 	now := time.Now()
 
