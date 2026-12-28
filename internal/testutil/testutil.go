@@ -199,6 +199,7 @@ type AudioTags struct {
 	Lyrics      string
 	MBID        string
 	ISRC        string
+	Compilation bool // written as TCMP=1
 }
 
 // GenerateAudio writes a short MP3 with the given tags to path using ffmpeg.
@@ -217,6 +218,9 @@ func GenerateAudio(t *testing.T, path string, tags AudioTags) {
 	}
 	if tags.AlbumArtist != "" {
 		args = append(args, "-metadata", "album_artist="+tags.AlbumArtist)
+	}
+	if tags.Compilation {
+		args = append(args, "-metadata", "compilation=1")
 	}
 	if tags.Genre != "" {
 		args = append(args, "-metadata", "genre="+tags.Genre)

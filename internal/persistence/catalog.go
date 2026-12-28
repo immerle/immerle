@@ -516,6 +516,41 @@ func (r *CatalogRepo) SetTrackTitle(ctx context.Context, trackID, title string) 
 	return err
 }
 
+// AlbumTrackLink is a local track with its performer and album artist names.
+type AlbumTrackLink struct {
+	ID, Path, Artist, AlbumID, AlbumArtist string
+}
+
+// TracksByAlbumName lists the local tracks on any album named name, updated at
+// or after since, with their performer and album artist (the scanner uses it
+// to spot various-artists albums with no album-artist tag).
+func (r *CatalogRepo) TracksByAlbumName(ctx context.Context, name string, since time.Time) ([]AlbumTrackLink, error) {
+	rows, err := r.query(ctx, `SELECT t.id, t.path, ar.name, t.album_id, aa.name
+		FROM tracks t JOIN albums al ON al.id = t.album_id
+		JOIN artists ar ON ar.id = t.artist_id JOIN artists aa ON aa.id = al.artist_id
+		WHERE al.name = ? AND t.remote = 0 AND t.updated_at >= ?`, name, db.Millis(since))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []AlbumTrackLink
+	for rows.Next() {
+		var l AlbumTrackLink
+		if err := rows.Scan(&l.ID, &l.Path, &l.Artist, &l.AlbumID, &l.AlbumArtist); err != nil {
+			return nil, err
+		}
+		out = append(out, l)
+	}
+	return out, rows.Err()
+}
+
+// SetTrackAlbum moves a track to another album.
+func (r *CatalogRepo) SetTrackAlbum(ctx context.Context, trackID, albumID string) error {
+	_, err := r.bexec(ctx, r.mel.NewUpdate("tracks").
+		Set("album_id", albumID).Set("updated_at", db.Millis(time.Now())).Where("id", "=", trackID))
+	return err
+}
+
 // SetTrackCover points a track at a custom cover id (a file under coversDir).
 func (r *CatalogRepo) SetTrackCover(ctx context.Context, trackID, coverArt string) error {
 	_, err := r.bexec(ctx, r.mel.NewUpdate("tracks").

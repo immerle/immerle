@@ -150,10 +150,13 @@ func (e *Extractor) Extract(ctx context.Context, path string) (Metadata, error) 
 		md.Artist = "Unknown Artist"
 	}
 	if md.Album == "" {
-		md.Album = "Unknown Album"
+		md.Album = unknownAlbum
 	}
 	return md, nil
 }
+
+// unknownAlbum names the album of a track without an album tag.
+const unknownAlbum = "Unknown Album"
 
 func baseNameNoExt(path string) string {
 	name := filepath.Base(path)
@@ -280,6 +283,8 @@ func (e *Extractor) augmentWithFFprobe(ctx context.Context, path string, md *Met
 	if md.Composer == "" {
 		md.Composer = tags["composer"]
 	}
+	// ffmpeg and some taggers store the flag as TXXX:TCMP, which tag.ReadFrom misses.
+	md.Compilation = md.Compilation || tags["compilation"] == "1"
 	if md.BPM == 0 {
 		md.BPM = parseLeadingInt(firstNonEmpty(tags["bpm"], tags["tbpm"]))
 	}
