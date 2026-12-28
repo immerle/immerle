@@ -40,8 +40,9 @@ export function UploadProgress({ state, onCancel, onDismiss }: { state: UploadSt
       {state.running ? <Bar value={overall} /> : null}
       {Object.entries(state.active).map(([path, a]) => (
         <View key={path} className="gap-1">
+          {/* The file name: on a phone the full path would be cut before it. */}
           <Text className="text-xs text-muted" numberOfLines={1}>
-            {path}
+            {path.split('/').pop()}
           </Text>
           <Bar value={a.size ? a.loaded / a.size : 0} />
         </View>

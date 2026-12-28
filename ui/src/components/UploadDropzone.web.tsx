@@ -12,6 +12,9 @@ import { Entry, fromFileList, splitAudio, UploadItem, walkEntries } from '../uti
  * folder picker. Non-audio files are left out client-side and counted (the
  * server validates again).
  */
+// iOS Safari and some mobile browsers have no folder picker: only offer it where the input supports it.
+const canPickFolder = () => typeof document !== 'undefined' && 'webkitdirectory' in document.createElement('input');
+
 export function UploadDropzone({ onFiles, busy }: { onFiles: (files: UploadItem[], skipped: number) => void; busy?: boolean }) {
   const t = useT();
   const colors = useColors();
@@ -62,11 +65,13 @@ export function UploadDropzone({ onFiles, busy }: { onFiles: (files: UploadItem[
   return (
     <View ref={ref} className="items-center gap-2 rounded-xl border-2 border-dashed border-border bg-surface-alt px-4 py-8">
       <Ionicon name={busy ? 'hourglass-outline' : 'cloud-upload-outline'} size={32} color={colors.muted} />
-      <Text className="text-sm font-medium text-foreground">{busy ? t('media.local.uploading') : t('media.local.dropHere')}</Text>
-      <Text className="text-xs text-muted">{t('media.local.dropHint')}</Text>
+      <Text className="text-center text-sm font-medium text-foreground">{busy ? t('media.local.uploading') : t('media.local.dropHere')}</Text>
+      <Text className="text-center text-xs text-muted">{t('media.local.dropHint')}</Text>
       <View className="flex-row flex-wrap justify-center gap-2 pt-1">
         <Button size="sm" variant="secondary" icon="musical-notes-outline" title={t('media.local.chooseFiles')} disabled={busy} onPress={() => pick(false)} />
-        <Button size="sm" variant="secondary" icon="folder-open-outline" title={t('media.local.chooseFolder')} disabled={busy} onPress={() => pick(true)} />
+        {canPickFolder() ? (
+          <Button size="sm" variant="secondary" icon="folder-open-outline" title={t('media.local.chooseFolder')} disabled={busy} onPress={() => pick(true)} />
+        ) : null}
       </View>
     </View>
   );
