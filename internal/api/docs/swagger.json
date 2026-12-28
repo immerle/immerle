@@ -236,6 +236,9 @@
                     "coverArt": {
                         "type": "string"
                     },
+                    "created": {
+                        "type": "string"
+                    },
                     "duration": {
                         "type": "integer"
                     },
@@ -247,6 +250,9 @@
                     },
                     "name": {
                         "type": "string"
+                    },
+                    "playCount": {
+                        "type": "integer"
                     },
                     "songCount": {
                         "type": "integer"
@@ -3021,6 +3027,10 @@
                         "type": "string"
                     },
                     "coverArt": {
+                        "type": "string"
+                    },
+                    "created": {
+                        "description": "Created is when the track entered the library.",
                         "type": "string"
                     },
                     "duration": {
@@ -8378,6 +8388,35 @@
                         "schema": {
                             "type": "integer"
                         }
+                    },
+                    {
+                        "description": "Sort key, replaces the type's ordering",
+                        "in": "query",
+                        "name": "sort",
+                        "schema": {
+                            "enum": [
+                                "name",
+                                "artist",
+                                "year",
+                                "created",
+                                "songCount",
+                                "duration",
+                                "playCount"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Sort order",
+                        "in": "query",
+                        "name": "order",
+                        "schema": {
+                            "enum": [
+                                "asc",
+                                "desc"
+                            ],
+                            "type": "string"
+                        }
                     }
                 ],
                 "responses": {
@@ -8390,6 +8429,16 @@
                             }
                         },
                         "description": "OK"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/immerle.errorResponse"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
                     },
                     "401": {
                         "content": {
@@ -14332,14 +14381,52 @@
         },
         "/songs": {
             "get": {
-                "description": "Returns songs tagged with the given genre (paged).",
+                "description": "Returns songs tagged with the given genre (paged). Without a genre, returns the whole local library, sorted by `sort` (title, artist, album, duration, year, genre, track, created, playCount; default newest first) and filtered by `query`.",
                 "parameters": [
                     {
                         "description": "Genre name",
                         "in": "query",
                         "name": "genre",
-                        "required": true,
                         "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Case-insensitive search over title/artist/album (without genre)",
+                        "in": "query",
+                        "name": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Sort key (without genre)",
+                        "in": "query",
+                        "name": "sort",
+                        "schema": {
+                            "enum": [
+                                "title",
+                                "artist",
+                                "album",
+                                "duration",
+                                "year",
+                                "genre",
+                                "track",
+                                "created",
+                                "playCount"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Sort order (without genre)",
+                        "in": "query",
+                        "name": "order",
+                        "schema": {
+                            "enum": [
+                                "asc",
+                                "desc"
+                            ],
                             "type": "string"
                         }
                     },
@@ -14398,7 +14485,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "summary": "List songs by genre",
+                "summary": "List songs",
                 "tags": [
                     "catalog"
                 ]

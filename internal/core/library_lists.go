@@ -35,6 +35,16 @@ func (s *LibraryService) SongsByGenre(ctx context.Context, userID, genre string,
 	return s.annotateTracks(ctx, userID, tracks), nil
 }
 
+// AllSongs returns a page of the whole local library, sorted and filtered by
+// opt (powers the Tracks view). opt.UserID is the caller.
+func (s *LibraryService) AllSongs(ctx context.Context, opt persistence.TrackListOptions) ([]TrackEntry, error) {
+	tracks, err := s.catalog.ListAllTracks(ctx, opt)
+	if err != nil {
+		return nil, err
+	}
+	return s.annotateTracks(ctx, opt.UserID, tracks), nil
+}
+
 // AlbumList returns albums for getAlbumList/getAlbumList2. opt carries the sort
 // type, paging, filters and the user id (per-user play stats drive some sorts).
 func (s *LibraryService) AlbumList(ctx context.Context, opt persistence.AlbumListOptions) ([]AlbumEntry, error) {
