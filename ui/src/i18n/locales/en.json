@@ -40,6 +40,11 @@
     "emptySubtitle": "Your music shows up here once the server has scanned it.",
     "noGenres": "None of your files has a genre tag.",
     "filterArtists": "Filter artists",
+    "tracks": "Tracks",
+    "filterTracks": "Filter tracks",
+    "sortBy": "Sort by {{column}}",
+    "view": { "grid": "Show as tiles", "list": "Show as a list" },
+    "column": { "title": "Title", "artist": "Artist", "album": "Album", "year": "Year", "genre": "Genre", "duration": "Time", "tracks": "Tracks", "added": "Added", "plays": "Plays" },
     "sort": {
       "alphabeticalByName": "By title",
       "alphabeticalByArtist": "By artist",

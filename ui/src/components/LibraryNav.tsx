@@ -3,7 +3,7 @@ import { router, usePathname } from 'expo-router';
 import { useT } from '../i18n/store';
 import { Chip } from './ui';
 
-export const LIBRARY_SECTIONS = ['albums', 'artists', 'genres'] as const;
+export const LIBRARY_SECTIONS = ['albums', 'artists', 'tracks', 'genres'] as const;
 export type LibrarySection = (typeof LIBRARY_SECTIONS)[number];
 
 /** Switches between the parts of the library: playlists, albums, artists, genres. */

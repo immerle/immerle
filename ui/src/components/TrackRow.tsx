@@ -17,7 +17,7 @@ import { useT } from '../i18n/store';
 const RANK_COLOR: Record<number, string> = { 1: '#f2c94c', 2: '#c0c0c0', 3: '#cd7f32' };
 
 /** Right click opens the row's menu instead of the browser's. */
-function contextMenu(onMore?: (event?: unknown) => void): object | null {
+export function contextMenu(onMore?: (event?: unknown) => void): object | null {
   if (Platform.OS !== 'web' || !onMore) return null;
   return {
     onContextMenu: (e: Event) => {

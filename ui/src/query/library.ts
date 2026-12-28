@@ -1,6 +1,8 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useAuth } from '../auth/store';
 import { qk } from './keys';
+import type { AlbumSortKey, SongSortKey } from '../api/immerle/client';
+import type { Sort } from '../utils/sortRows';
 
 /** All library/browse hooks. Each reads the live client from the auth store. */
 
@@ -44,15 +46,33 @@ export function useAlbumList(type: string, genre?: string) {
 
 const ALBUM_PAGE = 60;
 
-/** Every album of the library, a page at a time. */
-export function useAllAlbums(type: 'alphabeticalByName' | 'alphabeticalByArtist' | 'newest') {
+/** Every album of the library, a page at a time, sorted server-side. */
+export function useAllAlbums(sort: Sort) {
   const client = useAuth((s) => s.client);
+  const order = sort.desc ? 'desc' : 'asc';
   return useInfiniteQuery({
-    queryKey: qk.allAlbums(type),
+    queryKey: qk.allAlbums(`${sort.key}:${order}`),
     enabled: !!client,
     initialPageParam: 0,
-    queryFn: ({ pageParam, signal }) => client!.getAlbumList(type, { size: ALBUM_PAGE, offset: pageParam }, signal),
+    queryFn: ({ pageParam, signal }) =>
+      client!.getAlbumList('alphabeticalByName', { size: ALBUM_PAGE, offset: pageParam, sort: sort.key as AlbumSortKey, order }, signal),
     getNextPageParam: (last, pages) => (last.length < ALBUM_PAGE ? undefined : pages.length * ALBUM_PAGE),
+  });
+}
+
+const SONG_PAGE = 200;
+
+/** Every track of the library, a page at a time, sorted and filtered server-side. */
+export function useAllSongs(sort: Sort, query: string) {
+  const client = useAuth((s) => s.client);
+  const order = sort.desc ? 'desc' : 'asc';
+  return useInfiniteQuery({
+    queryKey: qk.allSongs(`${sort.key}:${order}`, query),
+    enabled: !!client,
+    initialPageParam: 0,
+    queryFn: ({ pageParam, signal }) =>
+      client!.getSongs({ sort: sort.key as SongSortKey, order, query, count: SONG_PAGE, offset: pageParam }, signal),
+    getNextPageParam: (last, pages) => (last.length < SONG_PAGE ? undefined : pages.length * SONG_PAGE),
   });
 }
 
