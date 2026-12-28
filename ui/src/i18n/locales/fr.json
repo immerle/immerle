@@ -43,6 +43,7 @@
     "tracks": "Morceaux",
     "filterTracks": "Filtrer les morceaux",
     "sortBy": "Trier par {{column}}",
+    "sortedBy": "Trié par {{column}}",
     "view": { "grid": "Afficher en vignettes", "list": "Afficher en liste" },
     "column": { "title": "Titre", "artist": "Artiste", "album": "Album", "year": "Année", "genre": "Genre", "duration": "Durée", "tracks": "Morceaux", "added": "Ajouté", "plays": "Écoutes" },
     "sort": {

@@ -185,10 +185,10 @@ function Artists() {
   return (
     <View className="flex-1" onLayout={grid.onLayout}>
       <View className="flex-row items-center gap-4 px-4 pb-4">
-        <View className="w-full max-w-sm flex-1">
+        <View className="max-w-sm flex-1">
           <Field icon="search" placeholder={t('library.filterArtists')} value={filter} onChangeText={setFilter} autoCapitalize="none" autoCorrect={false} />
         </View>
-        <View className="flex-1 items-end">
+        <View className="ml-auto">
           <ViewToggle mode={view.mode} onChange={(mode) => setView({ mode })} />
         </View>
       </View>
@@ -339,7 +339,8 @@ function Tracks() {
             narrow={grid.narrow}
             cell={(key) =>
               key === 'title' ? <Text numberOfLines={1} className={`text-sm ${active ? 'font-semibold text-primary' : 'text-foreground'}`}>{item.title}</Text>
-              : key === 'artist' ? <TextLink numberOfLines={1} className="text-sm text-muted" href={item.artistId ? `/artist/${item.artistId}` : undefined}>{item.artist ?? ''}</TextLink>
+              // On a phone the artist fills half the row: a link there would steal the tap that plays.
+              : key === 'artist' ? <TextLink numberOfLines={1} className="text-sm text-muted" href={item.artistId && !grid.narrow ? `/artist/${item.artistId}` : undefined}>{item.artist ?? ''}</TextLink>
               : key === 'album' ? <TextLink numberOfLines={1} className="text-sm text-muted" href={item.albumId ? `/album/${item.albumId}` : undefined}>{item.album ?? ''}</TextLink>
               : key === 'track' ? item.track || ''
               : key === 'year' ? item.year || ''

@@ -43,6 +43,7 @@
     "tracks": "Tracks",
     "filterTracks": "Filter tracks",
     "sortBy": "Sort by {{column}}",
+    "sortedBy": "Sorted by {{column}}",
     "view": { "grid": "Show as tiles", "list": "Show as a list" },
     "column": { "title": "Title", "artist": "Artist", "album": "Album", "year": "Year", "genre": "Genre", "duration": "Time", "tracks": "Tracks", "added": "Added", "plays": "Plays" },
     "sort": {
