@@ -93,6 +93,111 @@ components:
         username:
           type: string
       type: object
+    immerle.adminTrackView:
+      properties:
+        album:
+          type: string
+        albumArtist:
+          type: string
+        albumId:
+          type: string
+        artist:
+          type: string
+        artistId:
+          type: string
+        bitRate:
+          type: integer
+        bpm:
+          type: integer
+        comment:
+          description: |-
+            Comment is a personal nostalgia note on this track (e.g. "listened to
+            this in college"). Only populated on Hall of Fame entries.
+          type: string
+        composer:
+          type: string
+        contentType:
+          type: string
+        coverArt:
+          type: string
+        discNo:
+          type: integer
+        duration:
+          type: integer
+        genre:
+          type: string
+        id:
+          type: string
+        lyrics:
+          type: string
+        movementName:
+          type: string
+        movementNumber:
+          type: integer
+        participants:
+          items:
+            $ref: '#/components/schemas/immerle.participantView'
+          type: array
+          uniqueItems: false
+        playCount:
+          type: integer
+        rating:
+          type: integer
+        remote:
+          description: |-
+            Remote marks a track not yet downloaded (an on-demand provider result,
+            not a row in the local catalog). Playing it streams progressively — the
+            server can't yet serve byte ranges for it, so seeking isn't available
+            until the background download finishes and it's replayed.
+          type: boolean
+        replayGainAlbum:
+          type: number
+        replayGainTrack:
+          type: number
+        size:
+          type: integer
+        starred:
+          description: |-
+            Per-user annotation state, populated only on catalog reads (album/artist/
+            song/search/playlist). Absent on upload/admin views, where it is not loaded.
+          type: string
+        suffix:
+          type: string
+        tagsReadOnlyReason:
+          description: |-
+            TagsReadOnlyReason says why tagsWritable is false: remote,
+            unsupported_format, read_only, missing or write_failed.
+          type: string
+        tagsWritable:
+          type: boolean
+        title:
+          type: string
+        titleSort:
+          type: string
+        track:
+          type: integer
+        unresolved:
+          description: |-
+            Unresolved marks a federated-playlist entry not yet matched to a local
+            track: id is empty and only title/artist/album are populated. Resolve it
+            via POST /playlists/{id}/tracks/{position}/resolve before playing.
+          type: boolean
+        work:
+          type: string
+        year:
+          type: integer
+      required:
+      - album
+      - albumArtist
+      - albumId
+      - artist
+      - artistId
+      - coverArt
+      - duration
+      - id
+      - tagsWritable
+      - title
+      type: object
     immerle.adminUserCreateRequest:
       properties:
         admin:
@@ -2421,7 +2526,7 @@ components:
           type: integer
         tracks:
           items:
-            $ref: '#/components/schemas/immerle.songView'
+            $ref: '#/components/schemas/immerle.adminTrackView'
           type: array
           uniqueItems: false
       required:
@@ -2437,15 +2542,32 @@ components:
       type: object
     immerle.trackUpdateRequest:
       properties:
+        album:
+          maxLength: 512
+          type: string
+        albumArtist:
+          maxLength: 512
+          type: string
+        artist:
+          maxLength: 512
+          type: string
         discNo:
+          maximum: 999
+          minimum: 0
           type: integer
         genre:
+          maxLength: 512
           type: string
         title:
+          maxLength: 512
           type: string
         trackNo:
+          maximum: 9999
+          minimum: 0
           type: integer
         year:
+          maximum: 9999
+          minimum: 0
           type: integer
       type: object
     immerle.updateAccountRequest:
@@ -5244,8 +5366,11 @@ paths:
       tags:
       - admin
     patch:
-      description: Admin only. Edits a track's title, genre, year and track/disc number.
-        Album and artist links are not changed.
+      description: Admin only. Edits a track's title, artist, album, album artist,
+        genre, year and track/disc number. The tags are written into the audio file
+        when it is writable; otherwise (tagsWritable=false, see tagsReadOnlyReason)
+        they are saved in Immerle only and a rescan restores the file's tags. A changed
+        artist or album re-links the track as a rescan would.
       parameters:
       - description: Track id
         in: path
@@ -5269,7 +5394,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/immerle.songView'
+                $ref: '#/components/schemas/immerle.adminTrackView'
           description: OK
         "400":
           content:
@@ -5309,7 +5434,8 @@ paths:
   /admin/tracks/{id}/cover:
     put:
       description: Admin only. Replaces a single track's cover art with an uploaded
-        image (multipart form field "file").
+        image (multipart form field "file"), also embedding it in the audio file when
+        that is writable (see tagsWritable).
       parameters:
       - description: Track id
         in: path
@@ -5333,7 +5459,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/immerle.songView'
+                $ref: '#/components/schemas/immerle.adminTrackView'
           description: OK
         "400":
           content:

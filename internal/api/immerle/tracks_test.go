@@ -6,12 +6,14 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"testing"
 
 	chi "github.com/go-chi/chi/v5"
 
 	"github.com/immerle/immerle/internal/core"
 	"github.com/immerle/immerle/internal/persistence"
+	"github.com/immerle/immerle/internal/services/scanner"
 	"github.com/immerle/immerle/internal/testutil"
 )
 
@@ -101,5 +103,99 @@ func TestAdminTracksListEditCoverDelete(t *testing.T) {
 	}
 	if _, err := store.Catalog.GetTrack(ctx, id); err != persistence.ErrNotFound {
 		t.Fatalf("track should be gone, got %v", err)
+	}
+}
+
+// Editing a real file writes the tags into it, re-links artist/album, and a
+// later rescan keeps the edit (the file now says the same thing).
+func TestAdminTrackEditWritesTagsAndSurvivesRescan(t *testing.T) {
+	if !testutil.FFmpegAvailable() {
+		t.Skip("ffmpeg not available")
+	}
+	srv, store, coversDir := newAdminTracksEnv(t)
+	ctx := context.Background()
+	admin := login(t, srv, "admin")
+
+	root := t.TempDir()
+	path := filepath.Join(root, "song.mp3")
+	testutil.GenerateAudio(t, path, testutil.AudioTags{Title: "Old", Artist: "Old Artist", Album: "Old Album", Track: 1})
+	scan := scanner.New(store.Catalog, store.Genres, scanner.NewExtractor("ffprobe"), coversDir, testutil.NewLogger())
+	id, err := scan.IngestFile(ctx, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	status, body := doMap(t, srv, http.MethodPatch, "/admin/tracks/"+id, admin, map[string]any{
+		"title": "New", "artist": "New Artist", "album": "New Album", "albumArtist": "Various Artists", "year": 2020, "discNo": 2,
+	})
+	if status != http.StatusOK || body["tagsWritable"] != true || body["album"] != "New Album" || body["albumArtist"] != "Various Artists" {
+		t.Fatalf("edit failed: %d %+v", status, body)
+	}
+	md, err := scanner.NewExtractor("ffprobe").Extract(ctx, path)
+	if err != nil || md.Title != "New" || md.Artist != "New Artist" || md.AlbumArtist != "Various Artists" || md.Year != 2020 || md.DiscNo != 2 {
+		t.Fatalf("file tags not written: %v %+v", err, md)
+	}
+	if _, err := scan.ScanPaths(ctx, []string{root}); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := store.Catalog.GetTrack(ctx, id)
+	if got.Title != "New" || got.ArtistName != "New Artist" || got.AlbumName != "New Album" {
+		t.Fatalf("rescan reverted the edit: %+v", got)
+	}
+	if artists, albums, _, _ := store.Catalog.Stats(ctx); albums != 1 || artists != 2 {
+		t.Fatalf("old album/artist not pruned: %d artists, %d albums", artists, albums)
+	}
+}
+
+// A file Immerle can't rewrite still gets the edit in the catalog, and the
+// response says the file was left alone.
+func TestAdminTrackEditUnwritableFileSavesInCatalog(t *testing.T) {
+	srv, store, _ := newAdminTracksEnv(t)
+	ctx := context.Background()
+	admin := login(t, srv, "admin")
+	id := seedTrack(t, store, "One More Time", "")
+	tr, _ := store.Catalog.GetTrack(ctx, id)
+	if os.Geteuid() == 0 {
+		t.Skip("root ignores file permissions")
+	}
+	if err := os.WriteFile(tr.Path, []byte("audio"), 0o444); err != nil {
+		t.Fatal(err)
+	}
+
+	status, body := doMap(t, srv, http.MethodPatch, "/admin/tracks/"+id, admin, map[string]any{"artist": "Daft Punk", "album": "Discovery"})
+	if status != http.StatusOK || body["tagsWritable"] != false || body["tagsReadOnlyReason"] != scanner.TagsReadOnly {
+		t.Fatalf("expected a catalog-only edit flagged read_only: %d %+v", status, body)
+	}
+	if b, _ := os.ReadFile(tr.Path); string(b) != "audio" {
+		t.Fatal("read-only file was modified")
+	}
+	got, _ := store.Catalog.GetTrack(ctx, id)
+	if got.ArtistName != "Daft Punk" || got.AlbumName != "Discovery" {
+		t.Fatalf("catalog not re-linked: %+v", got)
+	}
+
+	_ = os.Remove(tr.Path)
+	if _, body := doMap(t, srv, http.MethodPatch, "/admin/tracks/"+id, admin, map[string]any{"title": "x"}); body["tagsReadOnlyReason"] != scanner.TagsMissing {
+		t.Fatalf("missing file should be reported, got %+v", body)
+	}
+}
+
+func TestAdminTrackEditValidation(t *testing.T) {
+	srv, store, _ := newAdminTracksEnv(t)
+	admin := login(t, srv, "admin")
+	id := seedTrack(t, store, "One More Time", "")
+	long := string(make([]byte, 600))
+	for _, body := range []map[string]any{
+		{"title": ""},
+		{"artist": "  "},
+		{"album": "a\tb"},
+		{"title": long},
+		{"year": 10000},
+		{"trackNo": -1},
+		{"discNo": 1000},
+	} {
+		if status := doStatus(t, srv, http.MethodPatch, "/admin/tracks/"+id, admin, body); status != http.StatusBadRequest {
+			t.Errorf("%v: status %d, want 400", body, status)
+		}
 	}
 }
