@@ -8,6 +8,7 @@ export const qk = {
   album: (id: string) => ['album', id] as const,
   albumList: (type: string, genre?: string) => ['albumList', type, genre ?? null] as const,
   allAlbums: (type: string) => ['albumList', 'all', type] as const,
+  allSongs: (sort: string, query: string) => ['songs', 'all', sort, query] as const,
   artists: ['artists'] as const,
   genres: ['genres'] as const,
   songsByGenre: (genre: string) => ['songsByGenre', genre] as const,
@@ -66,6 +67,7 @@ export function invalidateCatalog(qc: QueryClient): void {
   qc.invalidateQueries({ queryKey: ['album'] });
   qc.invalidateQueries({ queryKey: ['albumList'] });
   qc.invalidateQueries({ queryKey: ['songsByGenre'] });
+  qc.invalidateQueries({ queryKey: ['songs'] });
   qc.invalidateQueries({ queryKey: ['search'] });
   qc.invalidateQueries({ queryKey: qk.starred });
   qc.invalidateQueries({ queryKey: ['playlist'] });

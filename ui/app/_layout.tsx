@@ -29,6 +29,7 @@ import { LibrarySidebar } from '../src/components/LibrarySidebar';
 import { AdminSidebar } from '../src/components/AdminSidebar';
 import { MobileDrawer } from '../src/components/MobileDrawer';
 import { useUI } from '../src/stores/ui';
+import { useLibraryView } from '../src/stores/libraryView';
 import { i18n } from '../src/i18n';
 import { useLocale, useT } from '../src/i18n/store';
 import { useSelfServer } from '../src/api/selfServer';
@@ -72,6 +73,7 @@ export default function RootLayout() {
   const hydratePlayer = usePlayer((s) => s.hydrateSettings);
   const loadRecents = useSearchUI((s) => s.loadRecents);
   const hydrateUI = useUI((s) => s.hydrate);
+  const hydrateLibraryView = useLibraryView((s) => s.hydrate);
   const hydrateLocale = useLocale((s) => s.hydrate);
   const hydrateDownloads = useDownloads((s) => s.hydrate);
   const hydrateOfflineCatalog = useOfflineCatalog((s) => s.hydrate);
@@ -87,11 +89,12 @@ export default function RootLayout() {
     void initPlayer();
     void loadRecents();
     void hydrateUI();
+    void hydrateLibraryView();
     void hydrateLocale();
     void hydrateDownloads();
     void hydrateOfflineCatalog();
     void detectSelf();
-  }, [hydrateTheme, restore, hydratePlayer, initPlayer, loadRecents, hydrateUI, hydrateLocale, hydrateDownloads, hydrateOfflineCatalog, detectSelf]);
+  }, [hydrateTheme, restore, hydratePlayer, initPlayer, loadRecents, hydrateUI, hydrateLibraryView, hydrateLocale, hydrateDownloads, hydrateOfflineCatalog, detectSelf]);
 
   // Web only: expo-router disables automatic document titles, so set the
   // browser tab title from the current route.
