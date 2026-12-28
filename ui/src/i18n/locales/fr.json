@@ -32,6 +32,7 @@
     "relative": { "now": "à l'instant", "minute": "{{count}} min", "hour": "{{count}} h", "day": "{{count}} j", "week": "{{count}} sem", "month": "{{count}} mois", "year": { "one": "{{count}} an", "other": "{{count}} ans" } }
   },
   "library": {
+    "selection": {"count": {"one": "{{count}} sélectionné", "other": "{{count}} sélectionnés"}, "selectAll": "Tout sélectionner", "cancel": "Annuler", "edit": "Modifier les infos ({{count}})"},
     "albums": "Albums",
     "artists": "Artistes",
     "genres": "Genres",
@@ -818,7 +819,19 @@
       "deleteConfirmMessage": "« {{title}} » sera supprimé, avec son fichier audio sur le serveur. Cette action est définitive.",
       "prev": "Précédent",
       "next": "Suivant",
-      "range": "{{from}}–{{to}} sur {{total}}"
+      "range": "{{from}}–{{to}} sur {{total}}",
+      "editorTitle": "Infos du morceau",
+      "bulkTitle": {"one": "Modifier {{count}} morceau", "other": "Modifier {{count}} morceaux"},
+      "multipleValues": "Plusieurs valeurs",
+      "applyField": "Appliquer « {{field}} » à tous",
+      "readOnlyCount": {"one": "{{count}} fichier sur {{total}} :", "other": "{{count}} fichiers sur {{total}} :"},
+      "changeCoverAll": {"one": "Changer la pochette", "other": "Changer la pochette des {{count}} morceaux"},
+      "saveCount": {"one": "Enregistrer", "other": "Enregistrer les {{count}} morceaux"},
+      "saved": "Modifications enregistrées",
+      "bulkSaved": {"one": "{{count}} morceau modifié", "other": "{{count}} morceaux modifiés"},
+      "bulkCatalogOnly": {"one": "{{count}} dans Immerle uniquement (fichier non modifiable)", "other": "{{count}} dans Immerle uniquement (fichiers non modifiables)"},
+      "bulkFailed": {"one": "{{count}} n'a pas pu être modifié", "other": "{{count}} n'ont pas pu être modifiés"},
+      "suggestions": "Suggestions"
     },
     "scan": {
       "title": "Bibliothèque",
@@ -1222,7 +1235,10 @@
       "edit": "Modifier",
       "download": "Télécharger hors-ligne",
       "downloading": "Téléchargement…",
-      "removeDownload": "Retirer le téléchargement"
+      "removeDownload": "Retirer le téléchargement",
+      "getInfo": "Modifier les infos",
+      "getInfoCount": "Modifier les infos ({{count}})",
+      "select": "Sélectionner"
     },
     "confirm": {
       "cancel": "Annuler"

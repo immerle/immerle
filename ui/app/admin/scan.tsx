@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
-import * as ImagePicker from 'expo-image-picker';
 import {
   useLibraryStats,
   useScanProgress,
@@ -23,6 +22,7 @@ import { useT } from '../../src/i18n/store';
 import { confirm } from '../../src/utils/confirm';
 import { text } from '../../src/theme/text';
 import { Switch } from '../../src/components/Switch';
+import { TrackInfoForm } from '../../src/components/TrackEditor';
 
 const PAGE_SIZE = 50;
 
@@ -305,50 +305,7 @@ function TrackRow({
 }) {
   const t = useT();
   const colors = useColors();
-  const { update, uploadCover, remove } = useTrackMutations();
-
-  const [title, setTitle] = useState(track.title);
-  const [artist, setArtist] = useState(track.artist ?? '');
-  const [album, setAlbum] = useState(track.album ?? '');
-  const [albumArtist, setAlbumArtist] = useState(track.albumArtist ?? '');
-  const [genre, setGenre] = useState(track.genre ?? '');
-  const [year, setYear] = useState(track.year ? String(track.year) : '');
-  const [trackNo, setTrackNo] = useState(track.track ? String(track.track) : '');
-  const [discNo, setDiscNo] = useState(track.discNo ? String(track.discNo) : '');
-
-  // The last save/cover result knows best: a write can fail on a file that
-  // looked writable (e.g. a corrupt one).
-  const latest = update.data ?? uploadCover.data ?? track;
-  const readOnlyReason = latest.tagsWritable ? undefined : (latest.tagsReadOnlyReason ?? 'read_only');
-
-  const save = () =>
-    update.mutate({
-      id: track.id,
-      edit: {
-        title: title.trim(),
-        artist: artist.trim(),
-        album: album.trim(),
-        albumArtist: albumArtist.trim(),
-        genre: genre.trim(),
-        year: Number(year) || 0,
-        trackNo: Number(trackNo) || 0,
-        discNo: Number(discNo) || 0,
-      },
-    });
-
-  const pickCover = async () => {
-    if (Platform.OS !== 'web') {
-      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!perm.granted) return;
-    }
-    const res = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      quality: 0.9,
-    });
-    if (res.canceled || !res.assets?.length) return;
-    const asset = res.assets[0];
-    uploadCover.mutate({ id: track.id, uri: asset.uri, mime: asset.mimeType ?? 'image/jpeg' });
-  };
+  const { remove } = useTrackMutations();
 
   const confirmDelete = () =>
     confirm({
@@ -375,57 +332,11 @@ function TrackRow({
       </Pressable>
 
       {expanded ? (
-        <View className="gap-2 px-3 pb-3">
-          <View className="flex-row items-center gap-3">
-            <CoverArt coverArt={track.coverArt} size={64} />
-            <View className="flex-1">
-              <Button
-                title={t('admin.tracks.changeCover')}
-                size="sm"
-                variant="secondary"
-                icon="image-outline"
-                loading={uploadCover.isPending}
-                onPress={pickCover}
-              />
-            </View>
-          </View>
-
-          {readOnlyReason ? (
-            <View accessibilityRole="alert" className="flex-row items-start gap-2 rounded-xl border border-danger/40 bg-danger/10 p-3">
-              <Ionicon name="lock-closed-outline" size={18} color={colors.danger} />
-              <Text className="flex-1 text-xs text-foreground">{t(`admin.tracks.readOnly.${readOnlyReason}`)}</Text>
-            </View>
-          ) : (
-            <View className="flex-row items-center gap-2">
-              <Ionicon name="document-text-outline" size={16} color={colors.muted} />
-              <Text className="flex-1 text-xs text-muted">{t('admin.tracks.writesToFile')}</Text>
-            </View>
-          )}
-
-          <Field label={t('admin.tracks.titleLabel')} value={title} onChangeText={setTitle} maxLength={512} />
-          <Field label={t('admin.tracks.artistLabel')} value={artist} onChangeText={setArtist} maxLength={512} />
-          <Field label={t('admin.tracks.albumLabel')} value={album} onChangeText={setAlbum} maxLength={512} />
-          <Field label={t('admin.tracks.albumArtistLabel')} value={albumArtist} onChangeText={setAlbumArtist} maxLength={512} />
-          <Field label={t('admin.tracks.genreLabel')} value={genre} onChangeText={setGenre} maxLength={512} />
-          <View className="flex-row gap-2">
-            <View className="flex-1">
-              <Field label={t('admin.tracks.yearLabel')} keyboardType="number-pad" value={year} onChangeText={setYear} maxLength={4} />
-            </View>
-            <View className="flex-1">
-              <Field label={t('admin.tracks.trackNoLabel')} keyboardType="number-pad" value={trackNo} onChangeText={setTrackNo} maxLength={4} />
-            </View>
-            <View className="flex-1">
-              <Field label={t('admin.tracks.discNoLabel')} keyboardType="number-pad" value={discNo} onChangeText={setDiscNo} maxLength={3} />
-            </View>
-          </View>
-          {update.isError ? <Text className="text-xs text-danger">{t('admin.tracks.saveError')}</Text> : null}
-
-          <View className="flex-row gap-2">
-            <View className="flex-1">
-              <Button title={t('admin.tracks.save')} size="sm" icon="checkmark" loading={update.isPending} onPress={save} />
-            </View>
-            <Button title={t('admin.tracks.delete')} size="sm" icon="trash-outline" variant="danger" loading={remove.isPending} onPress={confirmDelete} />
-          </View>
+        <View className="px-3 pb-3">
+          <TrackInfoForm
+            tracks={[track]}
+            actions={<Button title={t('admin.tracks.delete')} size="sm" icon="trash-outline" variant="danger" loading={remove.isPending} onPress={confirmDelete} />}
+          />
         </View>
       ) : null}
     </View>

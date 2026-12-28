@@ -18,6 +18,7 @@ import { useDownloads } from '../src/offline/store';
 import { useOfflineCatalog } from '../src/offline/catalog';
 import { QueuePanel } from '../src/components/QueuePanel';
 import { TrackMenu } from '../src/components/trackMenu';
+import { TrackEditorSheet } from '../src/components/TrackEditor';
 import { ConfirmHost } from '../src/components/ConfirmHost';
 import { ToastHost } from '../src/components/Toast';
 import { PlayerBar } from '../src/components/PlayerBar';
@@ -209,6 +210,7 @@ export default function RootLayout() {
             </View>
           </View>
           <TrackMenu />
+          <TrackEditorSheet />
           <SearchOverlay />
           {!wide ? <MobileDrawer /> : null}
           <ConfirmHost />
