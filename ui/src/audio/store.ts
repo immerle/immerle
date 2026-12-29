@@ -1,4 +1,5 @@
 import { isFreshPosition } from './freshPosition';
+import { knownDuration } from './knownDuration';
 import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from '../auth/store';
@@ -935,7 +936,7 @@ export const usePlayer = create<AudioState>((set, get) => ({
     engine.on('state', (s) => {
       if (isSpectating(get) || suppressEngineEvents) return;
       const wasPlaying = get().status === 'playing';
-      set({ status: s.status, index: s.index, duration: s.duration || get().duration });
+      set({ status: s.status, index: s.index, duration: knownDuration(s.duration, get().songs[s.index]?.duration ?? 0) });
       // Not throttled: a pause could sit unsaved indefinitely otherwise
       // (progress ticks, the other save trigger, stop once paused); a resume
       // would leave a spectator's UI stuck on "paused" for up to
@@ -950,8 +951,9 @@ export const usePlayer = create<AudioState>((set, get) => ({
         }
         return;
       }
-      set({ position, duration: duration || get().duration });
-      maybeScrobble(get, position, duration);
+      const known = knownDuration(duration, get().songs[get().index]?.duration ?? 0);
+      set({ position, duration: known });
+      maybeScrobble(get, position, known);
       scheduleSaveQueue(get);
       void maybeAutoplay(get);
     });
