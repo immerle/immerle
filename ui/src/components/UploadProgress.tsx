@@ -22,7 +22,7 @@ export function UploadProgress({ state, onCancel, onDismiss }: { state: UploadSt
   const inFlight = Object.values(state.active).reduce((n, a) => n + a.loaded, 0);
   const overall = state.bytesTotal ? (state.bytesDone + inFlight) / state.bytesTotal : 1;
   return (
-    <View className="mt-3 gap-3 rounded-xl border border-border bg-surface-alt p-4">
+    <View className="mt-3 gap-3 rounded-xl border border-border bg-surface p-4">
       <View className="flex-row items-center justify-between gap-3">
         <Text className="flex-1 text-sm font-semibold text-foreground">
           {state.running
