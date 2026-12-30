@@ -56,6 +56,7 @@ export function toSong(v: SongView): Song {
     unresolved: v.unresolved,
     remote: v.remote,
     comment: v.comment,
+    playCount: v.playCount,
   };
 }
 

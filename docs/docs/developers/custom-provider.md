@@ -1,6 +1,7 @@
 ---
 sidebar_position: 3
 title: Custom content provider
+description: "Build an HTTP content provider for Immerle: the endpoints to implement, the capabilities contract and the configuration schema."
 ---
 
 # Building a custom content provider

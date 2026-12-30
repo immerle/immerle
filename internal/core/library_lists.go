@@ -57,7 +57,13 @@ func (s *LibraryService) TopSongs(ctx context.Context, userID, artistName string
 	if err != nil {
 		return nil
 	}
-	tracks, _ := s.catalog.ListTracksByArtist(ctx, artist.ID, 1000)
+	return s.ArtistTopSongs(ctx, userID, artist.ID, count)
+}
+
+// ArtistTopSongs is TopSongs for an artist id. An unknown id yields an empty
+// list too.
+func (s *LibraryService) ArtistTopSongs(ctx context.Context, userID, artistID string, count int) []TrackEntry {
+	tracks, _ := s.catalog.ListTracksByArtist(ctx, artistID, 1000)
 	ann, _ := s.annotations.AnnotationMap(ctx, userID, models.ItemTrack)
 	sort.SliceStable(tracks, func(i, j int) bool {
 		return ann[tracks[i].ID].PlayCount > ann[tracks[j].ID].PlayCount

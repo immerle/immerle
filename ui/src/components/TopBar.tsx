@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { Image, Modal, Pressable, Text, TextInput, View } from 'react-native';
 import { router, usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Avatar } from './Avatar';
 import { Ionicon } from './Ionicon';
 import { IconButton } from './ui';
 import { NotificationsBell } from './NotificationsBell';
 import { SearchTypeFilterButton } from './SearchTypeFilter';
 import { useAuth } from '../auth/store';
-import { useSearchUI } from '../search/store';
+import { SEARCH_BAR_ID, useSearchUI } from '../search/store';
 import { useColors } from '../theme/colors';
 import { useT } from '../i18n/store';
 
@@ -40,7 +41,6 @@ export function TopBar({ wide }: { wide: boolean }) {
   if (!wide || status !== 'authenticated' || HIDDEN_ROUTES.includes(pathname)) return null;
 
   const displayName = displayNameState ?? client?.username ?? '?';
-  const initial = displayName.charAt(0).toUpperCase();
   const isAdmin = client?.isAdmin ?? false;
   const hasSocial = client?.has('social') ?? false;
 
@@ -54,6 +54,7 @@ export function TopBar({ wide }: { wide: boolean }) {
   };
   return (
     <View
+      role="banner"
       className="flex-row items-center gap-3 border-b border-border bg-background px-4"
       style={{ paddingTop: insets.top, height: 56 + insets.top }}
     >
@@ -70,6 +71,7 @@ export function TopBar({ wide }: { wide: boolean }) {
       <View className="flex-1 flex-row items-center justify-center gap-2">
         <CircleButton icon="home" onPress={() => go('/')} active={pathname === '/'} label={t('components.topbar.home')} />
         <View
+          nativeID={SEARCH_BAR_ID}
           className={`max-w-[520px] flex-1 flex-row items-center gap-2 rounded-full border bg-surface-alt px-4 ${
             searchFocused ? 'border-primary' : 'border-transparent'
           }`}
@@ -106,9 +108,9 @@ export function TopBar({ wide }: { wide: boolean }) {
           onPress={() => setMenu(true)}
           accessibilityRole="button"
           accessibilityLabel={t('components.topbar.accountMenu')}
-          className="h-9 w-9 items-center justify-center rounded-full bg-primary active:opacity-80"
+          className="h-9 w-9 rounded-full web:hover:brightness-hover active:opacity-80"
         >
-          <Text className="text-sm font-bold text-primary-foreground">{initial}</Text>
+          <Avatar name={displayName} username={client?.username} size={36} />
         </Pressable>
       </View>
 
@@ -161,7 +163,7 @@ function CircleButton({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      className="h-9 w-9 items-center justify-center rounded-full bg-surface-alt active:opacity-70"
+      className="h-9 w-9 items-center justify-center rounded-full bg-surface-alt web:hover:brightness-hover active:opacity-70"
     >
       <Ionicon name={icon} size={20} color={active ? colors.foreground : colors.muted} />
     </Pressable>
@@ -181,7 +183,7 @@ function MenuItem({
 }) {
   const colors = useColors();
   return (
-    <Pressable onPress={onPress} className="flex-row items-center gap-3 px-4 py-3 active:bg-surface-alt">
+    <Pressable onPress={onPress} className="flex-row items-center gap-3 px-4 py-3 web:hover:bg-surface-alt active:bg-surface-alt">
       <Ionicon name={icon} size={18} color={tone === 'danger' ? colors.danger : colors.foreground} />
       <Text className={`text-sm ${tone === 'danger' ? 'text-danger' : 'text-foreground'}`}>{label}</Text>
     </Pressable>

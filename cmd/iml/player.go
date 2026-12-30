@@ -68,19 +68,19 @@ func (p *Player) Play(url string) {
 func (p *Player) run(gen int, url string) {
 	resp, err := http.Get(url) //nolint:gosec // server URL is built by this same process
 	if err != nil {
-		p.onEvent(playerMsg{gen: gen, err: err})
+		p.fail(gen, err)
 		return
 	}
 	if resp.StatusCode != http.StatusOK {
 		resp.Body.Close()
-		p.onEvent(playerMsg{gen: gen, err: fmt.Errorf("stream: HTTP %d", resp.StatusCode)})
+		p.fail(gen, fmt.Errorf("stream: HTTP %d", resp.StatusCode))
 		return
 	}
 
 	dec, err := mp3.NewDecoder(resp.Body)
 	if err != nil {
 		resp.Body.Close()
-		p.onEvent(playerMsg{gen: gen, err: fmt.Errorf("decode: %w", err)})
+		p.fail(gen, fmt.Errorf("decode: %w", err))
 		return
 	}
 
@@ -117,6 +117,17 @@ func (p *Player) run(gen int, url string) {
 	}
 	resp.Body.Close()
 	p.onEvent(playerMsg{gen: gen, finished: true})
+}
+
+// fail reports a setup error, unless the track was already superseded: the
+// TUI skips to the next track on error, so a stale one would skip twice.
+func (p *Player) fail(gen int, err error) {
+	p.mu.Lock()
+	current := gen == p.gen
+	p.mu.Unlock()
+	if current {
+		p.onEvent(playerMsg{gen: gen, err: err})
+	}
 }
 
 func (p *Player) TogglePause() {

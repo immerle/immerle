@@ -152,7 +152,7 @@ browser).
 
 ### ⌨️ iml: terminal client
 
-A minimal, UI-less terminal client: search songs/albums/playlists and play.
+A minimal, UI-less terminal client: search songs/albums/artists/playlists (Liked Songs included) and play.
 Release filenames don't carry a version, so `releases/latest/download/...`
 always grabs the newest build, pick your OS/arch:
 

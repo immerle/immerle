@@ -1,5 +1,5 @@
 import { useColorScheme } from 'nativewind';
-import { contrastForeground } from './accent';
+import { contrastForeground, readableAccent } from './accent';
 import { useTheme } from './store';
 
 /**
@@ -10,29 +10,30 @@ import { useTheme } from './store';
 export const palette = {
   light: {
     background: '#ffffff',
-    surface: '#f6f6f6',
-    surfaceAlt: '#ededed',
-    foreground: '#000000',
-    muted: '#6b6b6b',
-    border: '#e5e5e5',
-    primary: '#1db954',
-    primaryForeground: '#000000',
-    accent: '#1db954',
-    danger: '#d72020',
-    success: '#1db954',
+    surface: '#f4f6f9',
+    surfaceAlt: '#e8ecf2',
+    foreground: '#0a0a0c',
+    muted: '#5a6170',
+    border: '#dce1e9',
+    // Yellow cannot be read on white: daylight uses the wing's blue.
+    primary: '#0a55b5',
+    primaryForeground: '#ffffff',
+    accent: '#0a55b5',
+    danger: '#c81e1e',
+    success: '#0f6b30',
   },
   dark: {
-    background: '#121212',
-    surface: '#181818',
-    surfaceAlt: '#282828',
+    background: '#0a0a0c',
+    surface: '#141417',
+    surfaceAlt: '#232328',
     foreground: '#ffffff',
-    muted: '#b3b3b3',
-    border: '#2a2a2a',
-    primary: '#1ed760',
-    primaryForeground: '#000000',
-    accent: '#1ed760',
-    danger: '#e22134',
-    success: '#1ed760',
+    muted: '#b2b2ba',
+    border: '#2a2a30',
+    primary: '#fcac01',
+    primaryForeground: '#0a0a0c',
+    accent: '#fcac01',
+    danger: '#e5303a',
+    success: '#2fc75a',
   },
 } as const;
 
@@ -41,9 +42,10 @@ export type ColorTokens = { [K in keyof typeof palette.light]: string };
 /** Current resolved color tokens, reactive to the color scheme and custom accent. */
 export function useColors(): ColorTokens {
   const { colorScheme } = useColorScheme();
-  const accent = useTheme((s) => s.accent);
+  const chosen = useTheme((s) => s.accent);
   const base = colorScheme === 'dark' ? palette.dark : palette.light;
-  if (!accent) return base;
+  if (!chosen) return base;
+  const accent = colorScheme === 'dark' ? chosen : readableAccent(chosen, base.surfaceAlt);
   // Only the accent follows the user's choice; neutrals/semantics stay fixed.
   return { ...base, primary: accent, accent, primaryForeground: contrastForeground(accent) };
 }

@@ -1,6 +1,7 @@
 ---
 sidebar_position: 1
 title: Architecture & development
+description: "How Immerle is built: a Go server with an embedded web app, its packages, storage, streaming and background jobs."
 ---
 
 # Architecture & development

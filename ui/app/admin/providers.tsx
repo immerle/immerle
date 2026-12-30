@@ -1,5 +1,5 @@
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Modal, Platform, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import { Animated, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useColorScheme } from 'nativewind';
 import { Stack } from 'expo-router';
 import { useAuth } from '../../src/auth/store';
@@ -12,6 +12,8 @@ import { useColors } from '../../src/theme/colors';
 import { useToast } from '../../src/stores/toast';
 import { tError } from '../../src/i18n';
 import { useT } from '../../src/i18n/store';
+import { text } from '../../src/theme/text';
+import { Switch } from '../../src/components/Switch';
 
 const SLUG_RE = /^[a-z0-9][a-z0-9_-]*$/;
 
@@ -40,7 +42,7 @@ export default function AdminProviders() {
   if (Platform.OS !== 'web') {
     return (
       <>
-        <Stack.Screen options={{ title: t('admin.providers.title') }} />
+        <Stack.Screen options={{ title: t('admin.providers.title'), headerShown: true }} />
         <EmptyState
           icon="desktop-outline"
           title={t('admin.providers.webOnlyTitle')}
@@ -72,17 +74,16 @@ export default function AdminProviders() {
         <AdminScroll
           header={
             <AdminHeader
-              color="#8b5cf6"
               title={t('admin.providers.title')}
               subtitle={t('admin.providers.headerSubtitle')}
               trailing={
                 <View className="flex-row items-center gap-2">
                   <Button title={t('admin.providers.add')} size="sm" icon="add" onPress={() => setCreating(true)} />
                   {hasSettings ? (
-                    <Pressable
+                    <Pressable accessibilityRole="button"
                       onPress={() => setBehaviourOpen(true)}
                       accessibilityLabel={t('admin.providers.behaviour')}
-                      className="h-9 w-9 items-center justify-center rounded-full bg-surface-alt active:opacity-70"
+                      className="h-9 w-9 items-center justify-center rounded-full bg-surface-alt web:hover:brightness-hover active:opacity-70"
                     >
                       <Ionicon name="settings-outline" size={18} color={colors.foreground} />
                     </Pressable>
@@ -150,9 +151,9 @@ function BehaviourModal({ visible, onClose }: { visible: boolean; onClose: () =>
   return (
     <Modal transparent animationType="fade" visible={visible} onRequestClose={onClose}>
       <Pressable className="flex-1 items-center justify-center bg-black/60 px-6" onPress={onClose}>
-        <Pressable className="w-full max-w-[440px] gap-3 rounded-2xl bg-surface p-5" onPress={(e) => e.stopPropagation()}>
+        <Pressable className="w-full max-w-[440px] gap-3 rounded-xl bg-surface p-5" onPress={(e) => e.stopPropagation()}>
           <View className="flex-row items-center justify-between">
-            <Text className="text-lg font-bold tracking-tight text-foreground">{t('admin.providers.behaviour')}</Text>
+            <Text className={text.dialog}>{t('admin.providers.behaviour')}</Text>
             <IconButton name="close" color={colors.muted} onPress={onClose} accessibilityLabel={t('admin.providers.close')} />
           </View>
           <Text className="text-sm text-muted">
@@ -161,7 +162,7 @@ function BehaviourModal({ visible, onClose }: { visible: boolean; onClose: () =>
           <Field label={t('admin.providers.searchTimeout')} keyboardType="number-pad" value={timeoutS} onChangeText={setTimeoutS} />
           <View className="flex-row items-center justify-between rounded-xl bg-surface-alt px-3 py-2">
             <Text className="flex-1 pr-2 text-sm text-foreground">{t('admin.providers.autoDownload')}</Text>
-            <Switch value={auto} onValueChange={setAuto} trackColor={{ true: colors.primary, false: colors.border }} />
+            <Switch accessibilityLabel={t('admin.providers.autoDownload')} value={auto} onValueChange={setAuto} />
           </View>
           <View className="flex-row gap-2 pt-1">
             <View className="flex-1">
@@ -207,9 +208,9 @@ function CreateProviderModal({ visible, onClose }: { visible: boolean; onClose: 
   return (
     <Modal transparent animationType="fade" visible={visible} onRequestClose={onClose}>
       <Pressable className="flex-1 items-center justify-center bg-black/60 px-6" onPress={onClose}>
-        <Pressable className="w-full max-w-[440px] gap-3 rounded-2xl bg-surface p-5" onPress={(e) => e.stopPropagation()}>
+        <Pressable className="w-full max-w-[440px] gap-3 rounded-xl bg-surface p-5" onPress={(e) => e.stopPropagation()}>
           <View className="flex-row items-center justify-between">
-            <Text className="text-lg font-bold tracking-tight text-foreground">{t('admin.providers.newTitle')}</Text>
+            <Text className={text.dialog}>{t('admin.providers.newTitle')}</Text>
             <IconButton name="close" color={colors.muted} onPress={onClose} accessibilityLabel={t('admin.providers.close')} />
           </View>
           <Text className="text-sm text-muted">{t('admin.providers.createSubtitle')}</Text>
@@ -235,7 +236,6 @@ function CreateProviderModal({ visible, onClose }: { visible: boolean; onClose: 
 // Read from the live list (not the modal's snapshot) so a toggle reflects at once.
 function ProviderCapabilitiesSection({ name }: { name: string }) {
   const t = useT();
-  const colors = useColors();
   const { setCapability } = useProviderMutations();
   const caps = useProviders().data?.find((p) => p.name === name)?.capabilities ?? [];
   if (!caps.length) return null;
@@ -248,6 +248,7 @@ function ProviderCapabilitiesSection({ name }: { name: string }) {
         <View key={c.key} className="flex-row items-center justify-between rounded-xl bg-surface-alt px-3 py-2">
           <Text className="flex-1 pr-2 text-sm text-foreground">{t(`admin.providers.capability.${c.key}`)}</Text>
           <Switch
+            accessibilityLabel={t(`admin.providers.capability.${c.key}`)}
             value={c.enabled}
             disabled={setCapability.isPending}
             onValueChange={(v) =>
@@ -256,7 +257,6 @@ function ProviderCapabilitiesSection({ name }: { name: string }) {
                 { onError: (e) => useToast.getState().error(tError(e)) },
               )
             }
-            trackColor={{ true: colors.primary, false: colors.border }}
           />
         </View>
       ))}
@@ -328,7 +328,7 @@ function ProviderCard({
         </View>
 
         <View className="flex-1 gap-1.5">
-          <Text className="text-base font-semibold text-foreground">{provider.name}</Text>
+          <Text className={text.card}>{provider.name}</Text>
           <View className="flex-row flex-wrap items-center gap-1.5">
             <Badge label={provider.enabled ? t('admin.providers.enabled') : t('admin.providers.disabled')} tone={provider.enabled ? 'success' : 'default'} />
             {provider.active ? (
@@ -343,6 +343,7 @@ function ProviderCard({
         </View>
 
         <Switch
+          accessibilityLabel={provider.name}
           value={provider.enabled}
           disabled={setEnabled.isPending}
           // Enabling runs the server capability check; a failure keeps it off and toasts.
@@ -352,16 +353,15 @@ function ProviderCard({
               { onError: (e) => useToast.getState().error(tError(e)) },
             )
           }
-          trackColor={{ true: colors.primary, false: colors.border }}
         />
 
         {/* Settings opens the editor + logs popin (built-ins included: config and
             logs are still relevant, only the name/endpoint are locked). */}
-        <Pressable
+        <Pressable accessibilityRole="button"
           onPress={onEdit}
           disabled={disabledEdit}
           accessibilityLabel={t('admin.providers.settings')}
-          className={`h-9 w-9 items-center justify-center rounded-full bg-surface-alt ${disabledEdit ? 'opacity-40' : 'active:opacity-70'}`}
+          className={`h-9 w-9 items-center justify-center rounded-full bg-surface-alt ${disabledEdit ? 'opacity-40' : 'web:hover:brightness-hover active:opacity-70'}`}
         >
           <Ionicon name="settings-outline" size={18} color={colors.foreground} />
         </Pressable>
@@ -376,7 +376,7 @@ function ArrowButton({ icon, onPress, disabled }: { icon: string; onPress?: () =
     <Pressable
       onPress={onPress}
       disabled={disabled}
-      className={`h-7 w-7 items-center justify-center rounded-lg border border-border ${disabled ? 'opacity-30' : 'active:bg-surface-alt'}`}
+      className={`h-7 w-7 items-center justify-center rounded-md border border-border ${disabled ? 'opacity-30' : 'web:hover:bg-surface-alt active:bg-surface-alt'}`}
     >
       <Ionicon name={icon} size={16} color={colors.foreground} />
     </Pressable>
@@ -467,7 +467,7 @@ function JsonConfigField({ value, onChangeText }: { value: string; onChangeText:
         <Pressable
           onPress={() => onChangeText(JSON.stringify(JSON.parse(value), null, 2))}
           disabled={!!error || !value.trim()}
-          className={`rounded-lg px-2 py-1 ${error || !value.trim() ? 'opacity-40' : 'bg-surface-alt active:opacity-70'}`}
+          className={`rounded-md px-2 py-1 ${error || !value.trim() ? 'opacity-40' : 'bg-surface-alt web:hover:brightness-hover active:opacity-70'}`}
         >
           <Text className="text-xs text-foreground">{t('admin.providers.configFormat')}</Text>
         </Pressable>
@@ -588,7 +588,7 @@ function ProviderModal({ initial, onClose }: { initial: Provider; onClose: () =>
         <Animated.View style={{ height: '100%', width: '100%', maxWidth: PANEL_W, transform: [{ translateX: slide }] }}>
           <Pressable className="h-full bg-surface" onPress={(e) => e.stopPropagation()}>
           <View className="flex-row items-center justify-between border-b border-border px-5 py-4">
-            <Text className="text-lg font-bold tracking-tight text-foreground">
+            <Text className={text.dialog}>
               {t('admin.providers.editTitle', { name: initial.name })}
             </Text>
             <IconButton name="close" color={colors.muted} onPress={close} accessibilityLabel={t('admin.providers.close')} />

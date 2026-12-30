@@ -13,7 +13,7 @@ export function UploadDropzone({ onFiles, busy }: { onFiles: (files: File[]) => 
   const t = useT();
   const colors = useColors();
   return (
-    <View className="flex-row items-center gap-2 rounded-2xl border border-border bg-surface-alt px-4 py-4">
+    <View className="flex-row items-center gap-2 rounded-xl border border-border bg-surface-alt px-4 py-4">
       <Ionicon name="information-circle-outline" size={20} color={colors.muted} />
       <Text className="flex-1 text-xs text-muted">{t('media.local.webOnly')}</Text>
     </View>

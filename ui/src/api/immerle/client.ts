@@ -1,4 +1,6 @@
 import {
+  Artist,
+  Genre,
   Album,
   AlbumWithSongs,
   ArtistWithAlbums,
@@ -26,6 +28,8 @@ import {
   toSong,
   toStarred,
   toSubsonicUser,
+  toArtist,
+  toGenre,
 } from './catalog';
 import {
   ActivityEventView,
@@ -325,6 +329,25 @@ export class ImmerleClient {
     return data.albums.map(toAlbum);
   }
 
+  async getArtists(signal?: AbortSignal): Promise<Artist[]> {
+    const { data, error, response } = await this.api.GET('/artists', { signal });
+    if (error) throw apiErr(error, 'browse.artists', response);
+    return data.artists.map(toArtist);
+  }
+
+  async getGenres(signal?: AbortSignal): Promise<Genre[]> {
+    const { data, error, response } = await this.api.GET('/genres', { signal });
+    if (error) throw apiErr(error, 'browse.genres', response);
+    return data.genres.map(toGenre);
+  }
+
+  /** An artist's tracks, the ones this account played most first. */
+  async getArtistTopSongs(id: string, count = 10, signal?: AbortSignal): Promise<Song[]> {
+    const { data, error, response } = await this.api.GET('/artists/{id}/top-songs', { params: { path: { id }, query: { count } }, signal });
+    if (error) throw apiErr(error, 'browse.artistTopSongs', response);
+    return data.songs.map(toSong);
+  }
+
   async getSongsByGenre(genre: string, count = 200, signal?: AbortSignal): Promise<Song[]> {
     const { data, error, response } = await this.api.GET('/songs', { params: { query: { genre, count } }, signal });
     if (error) throw apiErr(error, 'browse.songsByGenre', response);
@@ -400,13 +423,18 @@ export class ImmerleClient {
    * Search artists, albums, songs and public playlists (merging
    * remote-provider results), as one list ranked by relevance to the query.
    * `type` scopes the search server-side to just that result type (omit for all).
+   * `localOnly` skips the online catalogs, which can take seconds to answer.
    */
   async search(
     query: string,
     type?: 'artist' | 'album' | 'song' | 'playlist' | 'radio',
     signal?: AbortSignal,
+    localOnly = false,
   ): Promise<SearchHit[]> {
-    const { data, error, response } = await this.api.GET('/search', { params: { query: { q: query, type } }, signal });
+    const { data, error, response } = await this.api.GET('/search', {
+      params: { query: { q: query, type, source: localOnly ? 'local' : undefined } },
+      signal,
+    });
     if (error) throw apiErr(error, 'search', response);
     return toSearchResult(data);
   }

@@ -9,6 +9,8 @@ import { Ionicon } from '../src/components/Ionicon';
 import { SmartPlaylist } from '../src/api/immerle/types';
 import { useColors } from '../src/theme/colors';
 import { useT } from '../src/i18n/store';
+import { confirm } from '../src/utils/confirm';
+import { text } from '../src/theme/text';
 
 /**
  * Rule-based "smart" playlists: dynamic playlists that re-resolve to tracks
@@ -67,17 +69,17 @@ export default function SmartPlaylists() {
             onRefresh={q.refetch}
             renderItem={({ item }) => (
               <View className="flex-row items-center gap-3 px-4 py-2">
-                <View className="h-12 w-12 items-center justify-center rounded-lg bg-primary/15">
+                <View className="h-12 w-12 items-center justify-center rounded-md bg-primary/15">
                   <Ionicon name="sparkles" size={22} color={colors.primary} />
                 </View>
                 <Pressable className="flex-1" onPress={() => router.push(`/smart-playlist/${item.id}` as never)}>
-                  <Text numberOfLines={1} className="text-base font-semibold text-foreground">{item.name}</Text>
+                  <Text numberOfLines={1} className={text.card}>{item.name}</Text>
                   <Text numberOfLines={1} className="text-sm text-muted">
                     {t('smart.conditionCount', { count: item.rules?.conditions?.length ?? 0 })}
                   </Text>
                 </Pressable>
                 <IconButton name="play" color={colors.foreground} onPress={() => play(item.id)} accessibilityLabel={t('smart.play')} />
-                <IconButton name="trash-outline" color={colors.danger} onPress={() => remove.mutate(item.id)} accessibilityLabel={t('smart.delete')} />
+                <IconButton name="trash-outline" color={colors.danger} onPress={() => confirm({ title: t('smart.deleteTitle'), message: item.name, confirmLabel: t('smart.delete'), onConfirm: () => remove.mutate(item.id) })} accessibilityLabel={t('smart.delete')} />
               </View>
             )}
             contentContainerStyle={{ paddingVertical: 8 }}

@@ -9,6 +9,7 @@ import { AdminHeader, AdminScroll } from '../../src/components/AdminUI';
 import { StationCover } from '../../src/components/StationCover';
 import { useColors } from '../../src/theme/colors';
 import { useT } from '../../src/i18n/store';
+import { text } from '../../src/theme/text';
 
 interface Draft {
   id?: string;
@@ -46,7 +47,7 @@ export default function AdminRadio() {
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
-      <AdminScroll header={<AdminHeader color={colors.primary} title={t('radio.manageTitle')} subtitle={t('radio.manageSubtitle')} />}>
+      <AdminScroll header={<AdminHeader title={t('radio.manageTitle')} subtitle={t('radio.manageSubtitle')} />}>
         <Button title={t('radio.add')} icon="add" onPress={() => setDraft({ ...EMPTY })} />
         {/* Built-in stations are server-managed and not editable here. */}
         {custom.length === 0 ? (
@@ -56,7 +57,7 @@ export default function AdminRadio() {
             <Card key={s.id} className="flex-row items-center gap-3">
               <StationCover uri={s.hasCover && client ? client.radioCoverUrl(s.id) : undefined} size={40} rounded={10} />
               <View className="flex-1">
-                <Text numberOfLines={1} className="text-base font-semibold text-foreground">{s.name}</Text>
+                <Text numberOfLines={1} className={text.card}>{s.name}</Text>
                 <Text numberOfLines={1} className="text-xs text-muted">{s.streamUrl}</Text>
               </View>
               <IconButton name="create-outline" color={colors.muted} onPress={() => setDraft({ id: s.id, name: s.name, streamUrl: s.streamUrl, homepageUrl: s.homepageUrl, coverUrl: s.coverUrl ?? '' })} accessibilityLabel={t('radio.edit')} />
@@ -72,7 +73,7 @@ export default function AdminRadio() {
             <View className="mb-1 items-center pt-1">
               <View className="h-1 w-10 rounded-full bg-border" />
             </View>
-            <Text className="px-5 pb-2 pt-1 text-lg font-bold text-foreground">{draft?.id ? t('radio.editTitle') : t('radio.addTitle')}</Text>
+            <Text className={`px-5 pb-2 pt-1 ${text.dialog}`}>{draft?.id ? t('radio.editTitle') : t('radio.addTitle')}</Text>
             <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: 8, gap: 12 }} keyboardShouldPersistTaps="handled">
               <Field label={t('radio.name')} value={draft?.name ?? ''} onChangeText={(v) => setDraft((d) => (d ? { ...d, name: v } : d))} />
               <Field label={t('radio.streamUrl')} autoCapitalize="none" autoCorrect={false} keyboardType="url" placeholder="https://…" value={draft?.streamUrl ?? ''} onChangeText={(v) => setDraft((d) => (d ? { ...d, streamUrl: v } : d))} />

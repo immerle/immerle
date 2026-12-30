@@ -60,7 +60,7 @@ export default function AdminLogs() {
   if (Platform.OS !== 'web') {
     return (
       <>
-        <Stack.Screen options={{ title: t('admin.logs.title') }} />
+        <Stack.Screen options={{ title: t('admin.logs.title'), headerShown: true }} />
         <EmptyState icon="desktop-outline" title={t('admin.logs.unsupportedTitle')} subtitle={t('admin.logs.unsupportedSubtitle')} />
       </>
     );
@@ -72,7 +72,6 @@ export default function AdminLogs() {
     <AdminScroll
       header={
         <AdminHeader
-          color="#64748b"
           title={t('admin.logs.title')}
           subtitle={t('admin.logs.headerSubtitle')}
           trailing={
@@ -174,7 +173,7 @@ function SeverityChip({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
-      className="flex-row items-center gap-1.5 rounded-full border px-3 py-1.5 active:opacity-80"
+      className="flex-row items-center gap-1.5 rounded-full border px-3 py-1.5 web:hover:brightness-hover active:opacity-80"
       style={active ? { backgroundColor: color + '22', borderColor: color + '55' } : { backgroundColor: 'transparent', borderColor: 'transparent' }}
     >
       <View className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: color, opacity: active ? 1 : 0.35 }} />

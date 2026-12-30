@@ -1,12 +1,12 @@
 import { Platform } from 'react-native';
 import { create } from 'zustand';
+import { t, tError } from '../i18n';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { normalizeServerUrl } from '../utils/serverUrl';
 import { createAuthedImmerleApi, createImmerleApi } from '../api/immerleApi';
 import { ImmerleClient } from '../api/immerle/client';
 import { probeCapabilities, SUBSONIC_ONLY_CAPABILITIES } from '../api/immerle/capabilities';
 import { Capabilities, ImmerleSession } from '../api/immerle/types';
-import { t } from '../i18n';
 import {
   deleteSecureItem,
   getSecureItem,
@@ -69,7 +69,7 @@ async function nativeLogin(serverUrl: string, username: string, password: string
   const label = deviceLabel();
   const login = await pub.POST('/auth/sessions', { body: { username, password, device: label } });
   if (login.error || !login.data?.token) {
-    throw new Error(login.error?.error?.message ?? 'invalid credentials');
+    throw new Error(login.response.status === 401 ? 'invalid_credentials' : (login.error?.error?.message ?? 'server_unreachable'));
   }
   const authed = createAuthedImmerleApi(serverUrl, login.data.token);
   const tok = await authed.POST('/tokens', { body: { name: label, device: true } });
@@ -198,7 +198,8 @@ export const useAuth = create<AuthState>((set, get) => ({
     } catch (e) {
       set({
         status: 'unauthenticated',
-        error: e instanceof Error ? t('errors.login_failed_detail', { message: e.message }) : t('errors.login_failed'),
+        // fetch rejects with a TypeError when the server cannot be reached.
+        error: e instanceof Error ? tError(e instanceof TypeError ? new Error('server_unreachable') : e) : t('errors.login_failed'),
       });
       throw e;
     }

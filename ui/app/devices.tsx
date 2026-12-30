@@ -1,4 +1,4 @@
-import { Alert, Platform, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { useDevices, useTokenMutations } from '../src/query/account';
 import { Badge, Card, EmptyState, ErrorState, IconButton, Loading } from '../src/components/ui';
@@ -7,6 +7,8 @@ import { Ionicon } from '../src/components/Ionicon';
 import { APITokenView } from '../src/api/immerleApi';
 import { useColors } from '../src/theme/colors';
 import { useT } from '../src/i18n/store';
+import { confirm } from '../src/utils/confirm';
+import { text } from '../src/theme/text';
 
 /**
  * App-login sessions (`isDevice` tokens from GET /tokens, see useDevices), with
@@ -17,21 +19,19 @@ export default function Devices() {
   const q = useDevices();
   const { revoke } = useTokenMutations();
 
-  const confirmRevoke = (id: string, label: string) => {
-    const doIt = () => revoke.mutate(id);
-    if (Platform.OS === 'web') doIt();
-    else
-      Alert.alert(t('tools.devices.revokeConfirmTitle'), label, [
-        { text: t('tools.devices.cancel'), style: 'cancel' },
-        { text: t('tools.devices.revoke'), style: 'destructive', onPress: doIt },
-      ]);
-  };
+  const confirmRevoke = (id: string, label: string) =>
+    confirm({
+      title: t('tools.devices.revokeConfirmTitle'),
+      message: label,
+      confirmLabel: t('tools.devices.revoke'),
+      onConfirm: () => revoke.mutate(id),
+    });
 
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
       <AdminScroll
-        header={<AdminHeader color="#14b8a6" title={t('tools.devices.title')} subtitle={t('tools.devices.subtitle')} />}
+        header={<AdminHeader title={t('tools.devices.title')} subtitle={t('tools.devices.subtitle')} />}
       >
         {q.isLoading ? (
           <Loading />
@@ -62,7 +62,7 @@ function DeviceRow({ device, onRevoke }: { device: APITokenView; onRevoke: () =>
     <Card className="gap-2">
       <View className="flex-row items-center gap-2">
         <Ionicon name="hardware-chip-outline" size={18} color={colors.primary} />
-        <Text className="flex-1 text-base font-semibold text-foreground">{device.name || t('tools.devices.fallbackName')}</Text>
+        <Text className={`flex-1 ${text.card}`}>{device.name || t('tools.devices.fallbackName')}</Text>
         <Badge label={device.connected ? t('tools.devices.online') : t('tools.devices.offline')} tone={device.connected ? 'success' : 'default'} />
         <IconButton name="trash-outline" size={20} color={colors.danger} onPress={onRevoke} accessibilityLabel={t('tools.devices.revoke')} />
       </View>

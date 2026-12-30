@@ -1,13 +1,21 @@
 import { useCallback } from 'react';
+import { Platform } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { Song } from '../api/subsonic/types';
+import { useContentWidth } from '../theme/useContentWidth';
 import { TrackRow } from './TrackRow';
 import { usePlayer } from '../audio/store';
 import { useTrackMenu } from './trackMenu';
+import { anchorOf } from '../utils/menuAnchor';
+
+/** Room for an album column beside the sidebar. */
+export const COLUMNS_MIN_WIDTH = 1000;
 
 interface TrackListProps {
   songs: Song[];
   showArtwork?: boolean;
+  /** See TrackRow: the artist not to repeat on every row. */
+  hideArtist?: string;
   /** Header rendered above the list (e.g. album hero). */
   header?: React.ReactElement;
   /** Footer (e.g. bottom padding for the mini-player). */
@@ -38,6 +46,7 @@ interface TrackListProps {
 export function TrackList({
   songs,
   showArtwork = true,
+  hideArtist,
   header,
   footer,
   refreshing,
@@ -51,6 +60,9 @@ export function TrackList({
   const current = usePlayer((s) => (s.index >= 0 ? s.songs[s.index]?.id : undefined));
   const openMenu = useTrackMenu((s) => s.open);
 
+  // An album's own page needs no album column.
+  const columns = useContentWidth() >= COLUMNS_MIN_WIDTH && Platform.OS === 'web' && showArtwork;
+
   const renderItem = useCallback(
     ({ item, index }: { item: Song; index: number }) => (
       <TrackRow
@@ -59,10 +71,12 @@ export function TrackList({
         showArtwork={showArtwork}
         rank={showRank ? index + 1 : undefined}
         onPress={() => (item.unresolved ? onPlayUnresolved?.(item, index) : playSongs(songs, index, playlistId))}
-        onMore={() => openMenu(item, onEditTrack ? { onEdit: onEditTrack } : undefined)}
+        columns={columns}
+        hideArtist={hideArtist}
+        onMore={(e) => openMenu(item, { onEdit: onEditTrack, anchor: anchorOf(e) })}
       />
     ),
-    [songs, current, showArtwork, showRank, playSongs, openMenu, onEditTrack, onPlayUnresolved, playlistId],
+    [songs, current, columns, showArtwork, hideArtist, showRank, playSongs, openMenu, onEditTrack, onPlayUnresolved, playlistId],
   );
 
   return (
@@ -70,6 +84,8 @@ export function TrackList({
       data={songs}
       keyExtractor={(item, i) => `${item.id}:${i}`}
       renderItem={renderItem}
+      // Rows are only drawn again when this changes: it follows the active track.
+      extraData={renderItem}
       estimatedItemSize={64}
       ListHeaderComponent={header}
       ListFooterComponent={footer}

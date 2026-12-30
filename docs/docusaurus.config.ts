@@ -6,7 +6,7 @@ import type * as Preset from '@docusaurus/preset-classic';
 
 const config: Config = {
   title: 'Immerle',
-  tagline: 'Your music, self-hosted — and it sings.',
+  tagline: 'The self-hosted music server with its own apps',
   favicon: 'img/favicon.png',
 
   future: {
@@ -15,6 +15,9 @@ const config: Config = {
 
   url: 'https://immerle.com',
   baseUrl: '/',
+  // The host redirects /docs/x to /docs/x/: links, canonicals and the sitemap must
+  // point at the final URL.
+  trailingSlash: true,
 
   organizationName: 'immerle',
   projectName: 'immerle',
@@ -25,6 +28,15 @@ const config: Config = {
     defaultLocale: 'en',
     locales: ['en'],
   },
+
+  headTags: [
+    {
+      tagName: 'link',
+      attributes: {rel: 'alternate', type: 'application/rss+xml', title: "What's new in Immerle", href: '/blog/rss.xml'},
+    },
+  ],
+
+  plugins: ['./plugins/feeds.ts'],
 
   presets: [
     [
@@ -43,8 +55,30 @@ const config: Config = {
           sidebarPath: './sidebars.ts',
           routeBasePath: '/docs', // landing lives at the root, docs under /docs
           editUrl: 'https://github.com/immerle/immerle/tree/main/docs/',
+          showLastUpdateTime: true, // also dates the page in the sitemap
         },
-        blog: false,
+        blog: {
+          blogTitle: "What's new in Immerle",
+          blogDescription:
+            'New features and releases of Immerle, the open source self-hosted music server: apps, discovery, sonic analysis, imports and more.',
+          blogSidebarTitle: 'All posts',
+          blogSidebarCount: 'ALL',
+          postsPerPage: 10,
+          showReadingTime: true,
+          showLastUpdateTime: true,
+          onInlineAuthors: 'throw',
+          onUntruncatedBlogPosts: 'throw',
+          // The built-in feed breaks with the patched domutils (see overrides in
+          // package.json): plugins/feeds.ts writes /blog/rss.xml instead.
+          feedOptions: {type: null},
+        },
+        pages: {showLastUpdateTime: true},
+        sitemap: {
+          lastmod: 'date',
+          changefreq: null,
+          priority: null,
+          ignorePatterns: ['/blog/tags/**', '/blog/authors/**', '/blog/archive/**', '/blog/page/**'],
+        },
         theme: {
           customCss: './src/css/custom.css',
         },
@@ -53,6 +87,7 @@ const config: Config = {
   ],
 
   themeConfig: {
+    image: 'img/social-card.png',
     colorMode: {
       respectPrefersColorScheme: true,
     },
@@ -70,6 +105,7 @@ const config: Config = {
           label: 'Docs',
         },
         {to: '/api/', label: 'API', position: 'left'},
+        {to: '/blog', label: "What's new", position: 'left'},
         {
           href: 'https://github.com/immerle/immerle',
           label: 'GitHub',
@@ -83,7 +119,10 @@ const config: Config = {
       links: [
         {label: 'Docs', to: '/docs'},
         {label: 'Installation', to: '/docs/installation'},
+        {label: 'FAQ', to: '/docs/faq'},
         {label: 'API', to: '/api/'},
+        {label: "What's new", to: '/blog'},
+        {label: 'RSS', href: 'https://immerle.com/blog/rss.xml'},
         {label: 'GitHub', href: 'https://github.com/immerle/immerle'},
       ],
       copyright: `© ${new Date().getFullYear()} Immerle · Built with Docusaurus`,

@@ -12,20 +12,24 @@ import {
   ViewStyle,
 } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { heading } from '../utils/heading';
 import { Ionicon } from './Ionicon';
 import { useColors } from '../theme/colors';
 import { useT } from '../i18n/store';
+import { text } from '../theme/text';
 
 // --- Skeleton ----------------------------------------------------------------
 
 /** Pulsing placeholder box for loading states (Facebook-style content skeleton). */
-export function Skeleton({ className, style }: { className?: string; style?: ViewStyle }) {
+export function Skeleton({ radius = 6, style }: { radius?: number; style?: ViewStyle }) {
+  const colors = useColors();
   const opacity = useSharedValue(0.5);
   useEffect(() => {
     opacity.value = withRepeat(withTiming(1, { duration: 700, easing: Easing.inOut(Easing.ease) }), -1, true);
   }, [opacity]);
   const animatedStyle = useAnimatedStyle(() => ({ opacity: opacity.value }));
-  return <Animated.View style={[animatedStyle, style]} className={`rounded-md bg-surface-alt ${className ?? ''}`} />;
+  // Plain styles: Tailwind classes do not reach an Animated.View.
+  return <Animated.View style={[{ backgroundColor: colors.surfaceAlt, borderRadius: radius }, style, animatedStyle]} />;
 }
 
 // --- Button ----------------------------------------------------------------
@@ -41,12 +45,12 @@ interface ButtonProps extends PressableProps {
   loading?: boolean;
 }
 
-// Spotify-style: fully-rounded pills, bold label, a subtle scale on press.
+// Fully-rounded pills, bold label, a subtle scale on press.
 const variantClasses: Record<ButtonVariant, { bg: string; text: string }> = {
-  primary: { bg: 'bg-primary active:scale-95', text: 'text-primary-foreground' },
-  secondary: { bg: 'border border-border bg-transparent active:scale-95', text: 'text-foreground' },
-  ghost: { bg: 'bg-transparent active:opacity-60', text: 'text-muted' },
-  danger: { bg: 'bg-danger active:scale-95', text: 'text-white' },
+  primary: { bg: 'bg-primary web:hover:brightness-110 active:scale-95', text: 'text-primary-foreground' },
+  secondary: { bg: 'border border-border bg-transparent web:hover:bg-surface-alt active:scale-95', text: 'text-foreground' },
+  ghost: { bg: 'bg-transparent web:hover:brightness-hover active:opacity-60', text: 'text-muted' },
+  danger: { bg: 'bg-danger web:hover:brightness-110 active:scale-95', text: 'text-white' },
 };
 
 const sizeClasses: Record<ButtonSize, { pad: string; text: string; icon: number }> = {
@@ -64,6 +68,7 @@ export function Button({
   disabled,
   ...rest
 }: ButtonProps) {
+  const colors = useColors();
   const v = variantClasses[variant];
   const s = sizeClasses[size];
   return (
@@ -76,7 +81,7 @@ export function Button({
       {...rest}
     >
       {loading ? (
-        <ActivityIndicator color={variant === 'primary' ? '#000' : '#fff'} size="small" />
+        <ActivityIndicator color={variant === 'primary' ? colors.primaryForeground : variant === 'danger' ? '#fff' : colors.foreground} size="small" />
       ) : (
         <>
           {icon ? <IconColor name={icon} variant={variant} size={s.icon} /> : null}
@@ -114,7 +119,7 @@ export function IconButton({
   name: string;
   size?: number;
   color?: string;
-  onPress?: () => void;
+  onPress?: (event?: unknown) => void;
   hitSlop?: number;
   accessibilityLabel?: string;
   disabled?: boolean;
@@ -128,7 +133,8 @@ export function IconButton({
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled }}
       accessibilityLabel={accessibilityLabel}
-      className={disabled ? 'opacity-40' : 'active:opacity-60'}
+      style={{ minWidth: 24, minHeight: 24, alignItems: 'center', justifyContent: 'center' }}
+      className={disabled ? 'opacity-40' : 'web:hover:scale-110 web:hover:brightness-hover active:opacity-60'}
     >
       <Ionicon name={name} size={size} color={color ?? colors.foreground} />
     </Pressable>
@@ -161,6 +167,7 @@ export function Field({ label, icon, error, help, trailing, onFocus, onBlur, ...
           placeholderTextColor={colors.muted}
           className="flex-1 py-3 text-base text-foreground"
           aria-invalid={!!error}
+          accessibilityLabel={label ?? rest.placeholder}
           onFocus={(e) => {
             setFocused(true);
             onFocus?.(e);
@@ -187,7 +194,7 @@ export function Field({ label, icon, error, help, trailing, onFocus, onBlur, ...
 // --- Containers & states ---------------------------------------------------
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  // Borderless, elevation-based separation — the Spotify way.
+  // Borderless, elevation-based separation.
   return <View className={`rounded-xl bg-surface p-4 ${className}`}>{children}</View>;
 }
 
@@ -197,18 +204,21 @@ export function Chip({
   active,
   onPress,
   icon,
+  size = 'md',
 }: {
   label: string;
   active?: boolean;
   onPress?: () => void;
   icon?: string;
+  size?: 'sm' | 'md';
 }) {
   const colors = useColors();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      className={`flex-row items-center gap-1.5 self-start rounded-full px-4 py-2 active:opacity-80 ${
+      aria-pressed={active}
+      className={`flex-row items-center gap-1.5 self-start rounded-full ${size === 'sm' ? 'px-3 py-1.5' : 'px-4 py-2'} web:hover:brightness-hover active:opacity-80 ${
         active ? 'bg-primary' : 'bg-surface-alt'
       }`}
     >
@@ -216,7 +226,7 @@ export function Chip({
         <Ionicon name={icon} size={15} color={active ? colors.primaryForeground : colors.foreground} />
       ) : null}
       <Text
-        className={`text-sm font-semibold ${active ? 'text-primary-foreground' : 'text-foreground'}`}
+        className={`font-semibold ${size === 'sm' ? 'text-[13px]' : 'text-sm'} ${active ? 'text-primary-foreground' : 'text-foreground'}`}
       >
         {label}
       </Text>
@@ -251,7 +261,7 @@ export function EmptyState({ icon = 'file-tray-outline', title, subtitle }: { ic
   return (
     <View className="flex-1 items-center justify-center gap-2 p-8">
       <Ionicon name={icon} size={42} color={colors.muted} />
-      <Text className="text-center text-base font-semibold text-foreground">{title}</Text>
+      <Text className={`text-center ${text.card}`}>{title}</Text>
       {subtitle ? <Text className="text-center text-sm text-muted">{subtitle}</Text> : null}
     </View>
   );
@@ -284,7 +294,7 @@ export function Badge({ label, tone = 'default' }: { label: string; tone?: 'defa
 export function SectionHeader({ title, action }: { title: string; action?: ReactNode }) {
   return (
     <View className="flex-row items-center justify-between px-4 pb-2 pt-6">
-      <Text className="text-xl font-bold tracking-tight text-foreground">{title}</Text>
+      <Text {...heading(2)} className={text.section}>{title}</Text>
       {action}
     </View>
   );
@@ -309,7 +319,7 @@ export function Select<T extends string>({
     <>
       <Pressable
         onPress={() => setOpen(true)}
-        className="flex-row items-center justify-between rounded-xl border border-border bg-surface-alt px-3 py-2.5 active:opacity-70"
+        className="flex-row items-center justify-between rounded-xl border border-border bg-surface-alt px-3 py-2.5 web:hover:brightness-hover active:opacity-70"
       >
         <Text className="text-base text-foreground">{current?.label ?? value}</Text>
         <Ionicon name="chevron-down" size={18} color={colors.muted} />
@@ -318,7 +328,7 @@ export function Select<T extends string>({
         <Pressable className="flex-1 justify-center bg-black/40 px-8" onPress={() => setOpen(false)}>
           {/* Own onPress (stopping propagation) keeps the backdrop's dismiss from
               swallowing taps/scrolls inside — same pattern as the bottom sheets. */}
-          <Pressable className="max-h-[70%] overflow-hidden rounded-2xl border border-border bg-surface" onPress={(e) => e.stopPropagation()}>
+          <Pressable className="max-h-[70%] overflow-hidden rounded-xl border border-border bg-surface" onPress={(e) => e.stopPropagation()}>
             <ScrollView bounces={false}>
               {options.map((o, i) => {
                 const active = o.value === value;
@@ -329,7 +339,7 @@ export function Select<T extends string>({
                       onChange(o.value);
                       setOpen(false);
                     }}
-                    className={`flex-row items-center justify-between px-4 py-3 ${i > 0 ? 'border-t border-border' : ''} ${active ? 'bg-primary/10' : 'active:bg-surface-alt'}`}
+                    className={`flex-row items-center justify-between px-4 py-3 ${i > 0 ? 'border-t border-border' : ''} ${active ? 'bg-primary/10' : 'web:hover:bg-surface-alt active:bg-surface-alt'}`}
                   >
                     <Text className={`text-base ${active ? 'font-semibold text-primary' : 'text-foreground'}`}>{o.label}</Text>
                     {active ? <Ionicon name="checkmark" size={18} color={colors.primary} /> : null}

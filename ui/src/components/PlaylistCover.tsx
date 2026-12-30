@@ -10,7 +10,7 @@ export function PlaylistCover({
   coverArt,
   covers,
   size,
-  rounded = 'rounded-2xl',
+  rounded = 'rounded-xl',
   fallbackIcon = 'list',
 }: {
   /** Custom cover id (takes precedence over the mosaic). */

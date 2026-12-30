@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
+import { LinkPressable } from './LinkPressable';
+import { anchorOf } from '../utils/menuAnchor';
 import { useDebounced, useSearch } from '../query/search';
 import { useToast } from '../stores/toast';
 import { searchNav, useSearchUI } from '../search/store';
@@ -8,7 +10,7 @@ import { CoverArt } from './CoverArt';
 import { PlaylistCover } from './PlaylistCover';
 import { StationCover } from './StationCover';
 import { TrackRow } from './TrackRow';
-import { EmptyState, Loading } from './ui';
+import { EmptyState, ErrorState, Loading } from './ui';
 import { Ionicon } from './Ionicon';
 import { usePlayer } from '../audio/store';
 import { useAuth } from '../auth/store';
@@ -36,7 +38,7 @@ const TYPE_LABEL_KEY: Record<SearchHit['type'], string> = {
  * keyboard-navigable list (↑/↓/Enter, driven by `SearchOverlay`), in the
  * relevance order the backend already ranked them in — no per-type
  * grouping. The result-type filter (see SearchTypeFilterButton, in the
- * search bar itself) is applied server-side, so `data` is already scoped.
+ * search bar itself) is applied server-side, so hits are already scoped.
  * Selecting anything records the query as recent and dismisses the search.
  */
 export function SearchResults({ onClose }: { onClose: () => void }) {
@@ -51,14 +53,14 @@ export function SearchResults({ onClose }: { onClose: () => void }) {
   const activeIndex = useSearchUI((s) => s.activeIndex);
   const typeFilter = useSearchUI((s) => s.typeFilter);
   const debounced = useDebounced(query, 250);
-  const { data, isLoading, isFetching } = useSearch(debounced, typeFilter);
+  const search = useSearch(debounced, typeFilter);
   const playSongs = usePlayer((s) => s.playSongs);
   const playRadio = usePlayer((s) => s.playRadio);
   const openMenu = useTrackMenu((s) => s.open);
   const client = useAuth((s) => s.client);
 
   const trimmed = debounced.trim();
-  const hits = data ?? [];
+  const hits = [...search.library, ...search.online];
   const songs = hits.filter((h) => h.type === 'song').map((h) => h.song);
 
   const select = (action: () => void) => {
@@ -116,13 +118,13 @@ export function SearchResults({ onClose }: { onClose: () => void }) {
             onPress={clearRecents}
             accessibilityRole="button"
             accessibilityLabel={t('components.search.clearAllRecents')}
-            className="rounded px-2 py-1 active:bg-surface-alt"
+            className="rounded px-2 py-1 web:hover:bg-surface-alt active:bg-surface-alt"
           >
             <Text className="text-sm font-medium text-muted">{t('components.search.clearAll')}</Text>
           </Pressable>
         </View>
         {recents.map((r) => (
-          <View key={r} className="flex-row items-center px-4 active:bg-surface-alt">
+          <View key={r} className="flex-row items-center px-4 web:hover:bg-surface-alt active:bg-surface-alt">
             <Pressable
               onPress={() => setQuery(r)}
               className="flex-1 flex-row items-center gap-3 py-3"
@@ -136,7 +138,7 @@ export function SearchResults({ onClose }: { onClose: () => void }) {
               accessibilityRole="button"
               accessibilityLabel={t('components.search.removeRecent', { query: r })}
               hitSlop={8}
-              className="ml-1 items-center justify-center rounded p-2 active:bg-surface-alt"
+              className="ml-1 items-center justify-center rounded p-2 web:hover:bg-surface-alt active:bg-surface-alt"
             >
               <Ionicon name="close-outline" size={18} color={colors.muted} />
             </Pressable>
@@ -146,23 +148,41 @@ export function SearchResults({ onClose }: { onClose: () => void }) {
     );
   }
 
-  if (isLoading) return <Loading />;
-  if (!isFetching && hits.length === 0) {
+  if (search.failed) return <ErrorState message={t('components.search.failed')} onRetry={search.retry} />;
+  if (hits.length === 0) {
+    if (search.loading || search.searchingOnline) {
+      return <Loading label={search.loading ? undefined : t('components.search.searchingOnline')} />;
+    }
     return <EmptyState icon="sad-outline" title={t('components.search.noResults')} subtitle={t('components.search.nothingFor', { query: trimmed })} />;
   }
 
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 16 }}>
       {hits.map((hit, i) => (
-        <View key={`${hit.type}:${i}`} className={activeIndex === i ? 'bg-surface-alt' : ''}>
-          <SearchHitRow hit={hit} onPress={actionFor(hit)} onMore={hit.type === 'song' ? () => openMenu(hit.song) : undefined} />
+        <View key={`${hit.type}:${i}`}>
+          {i === search.library.length ? <SourceHeading title={t('components.search.online')} /> : null}
+          <View className={activeIndex === i ? 'bg-surface-alt' : ''}>
+            <SearchHitRow hit={hit} onPress={actionFor(hit)} onMore={hit.type === 'song' ? (e) => openMenu(hit.song, { anchor: anchorOf(e) }) : undefined} />
+          </View>
         </View>
       ))}
+      {search.searchingOnline ? (
+        <View className="flex-row items-center gap-3 px-4 py-3">
+          <ActivityIndicator size="small" color={colors.muted} />
+          <Text className="text-sm text-muted">{t('components.search.searchingOnline')}</Text>
+        </View>
+      ) : search.onlineFailed ? (
+        <Text className="px-4 py-3 text-sm text-muted">{t('components.search.onlineFailed')}</Text>
+      ) : null}
     </ScrollView>
   );
 }
 
-function SearchHitRow({ hit, onPress, onMore }: { hit: SearchHit; onPress: () => void; onMore?: () => void }) {
+function SourceHeading({ title }: { title: string }) {
+  return <Text className="px-4 pb-1 pt-4 text-sm font-semibold text-muted">{title}</Text>;
+}
+
+function SearchHitRow({ hit, onPress, onMore }: { hit: SearchHit; onPress: () => void; onMore?: (e?: unknown) => void }) {
   const t = useT();
   const client = useAuth((s) => s.client);
   const typeLabel = t(TYPE_LABEL_KEY[hit.type]);
@@ -171,8 +191,8 @@ function SearchHitRow({ hit, onPress, onMore }: { hit: SearchHit; onPress: () =>
       return <TrackRow song={hit.song} typeLabel={typeLabel} onPress={onPress} onMore={onMore} />;
     case 'artist':
       return (
-        <Pressable onPress={onPress} className="flex-row items-center gap-3 px-4 py-2 active:bg-surface-alt">
-          <CoverArt coverArt={hit.artist.coverArt} url={hit.artist.artistImageUrl} size={44} rounded="rounded-full" fallbackIcon="person" />
+        <LinkPressable href={`/artist/${hit.artist.id}`} onPress={onPress} className="flex-row items-center gap-3 px-4 py-2 web:hover:bg-surface-alt active:bg-surface-alt">
+          <CoverArt coverArt={hit.artist.coverArt} url={hit.artist.artistImageUrl} size={44} rounded="rounded-full" fallbackIcon="person" fallbackName={hit.artist.name} />
           <View className="flex-1">
             <Text numberOfLines={1} className="text-base font-medium text-foreground">
               {hit.artist.name}
@@ -181,11 +201,11 @@ function SearchHitRow({ hit, onPress, onMore }: { hit: SearchHit; onPress: () =>
               {typeLabel}
             </Text>
           </View>
-        </Pressable>
+        </LinkPressable>
       );
     case 'album':
       return (
-        <Pressable onPress={onPress} className="flex-row items-center gap-3 px-4 py-2 active:bg-surface-alt">
+        <LinkPressable href={`/album/${hit.album.id}`} onPress={onPress} className="flex-row items-center gap-3 px-4 py-2 web:hover:bg-surface-alt active:bg-surface-alt">
           <CoverArt coverArt={hit.album.coverArt} size={44} />
           <View className="flex-1">
             <Text numberOfLines={1} className="text-base font-medium text-foreground">
@@ -195,11 +215,11 @@ function SearchHitRow({ hit, onPress, onMore }: { hit: SearchHit; onPress: () =>
               {hit.album.artist ? `${typeLabel} · ${hit.album.artist}` : typeLabel}
             </Text>
           </View>
-        </Pressable>
+        </LinkPressable>
       );
     case 'playlist':
       return (
-        <Pressable onPress={onPress} className="flex-row items-center gap-3 px-4 py-2 active:bg-surface-alt">
+        <LinkPressable href={`/playlist/${hit.playlist.id}`} onPress={onPress} className="flex-row items-center gap-3 px-4 py-2 web:hover:bg-surface-alt active:bg-surface-alt">
           <PlaylistCover coverArt={hit.playlist.coverArt} covers={hit.playlist.coverArts ?? []} size={44} fallbackIcon="list" />
           <View className="flex-1">
             <Text numberOfLines={1} className="text-base font-medium text-foreground">
@@ -209,11 +229,11 @@ function SearchHitRow({ hit, onPress, onMore }: { hit: SearchHit; onPress: () =>
               {typeLabel}
             </Text>
           </View>
-        </Pressable>
+        </LinkPressable>
       );
     case 'spotifyPlaylist':
       return (
-        <Pressable onPress={onPress} className="flex-row items-center gap-3 px-4 py-2 active:bg-surface-alt">
+        <Pressable onPress={onPress} className="flex-row items-center gap-3 px-4 py-2 web:hover:bg-surface-alt active:bg-surface-alt">
           <CoverArt coverArt={hit.spotify.coverArt} size={44} fallbackIcon="logo-spotify" />
           <View className="flex-1">
             <Text numberOfLines={1} className="text-base font-medium text-foreground">
@@ -227,7 +247,7 @@ function SearchHitRow({ hit, onPress, onMore }: { hit: SearchHit; onPress: () =>
       );
     case 'radio':
       return (
-        <Pressable onPress={onPress} className="flex-row items-center gap-3 px-4 py-2 active:bg-surface-alt">
+        <Pressable onPress={onPress} className="flex-row items-center gap-3 px-4 py-2 web:hover:bg-surface-alt active:bg-surface-alt">
           <StationCover uri={hit.radio.hasCover && client ? client.radioCoverUrl(hit.radio.id) : undefined} size={44} rounded={44 / 2} />
           <View className="flex-1">
             <Text numberOfLines={1} className="text-base font-medium text-foreground">

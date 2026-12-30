@@ -3,6 +3,7 @@ import { Modal, Text, useWindowDimensions, View } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import DraggableFlatList, { RenderItemParams, ScaleDecorator } from 'react-native-draggable-flatlist';
+import { heading } from '../src/utils/heading';
 import { useHallOfFame, useSetHallOfFameOrder, useSetHallOfFameNote } from '../src/query/hallOfFame';
 import { HeroBackdrop } from '../src/components/HeroBackdrop';
 import { HallOfFamePodium } from '../src/components/HallOfFamePodium';
@@ -14,9 +15,11 @@ import { usePlayer } from '../src/audio/store';
 import { useAuth } from '../src/auth/store';
 import { Song } from '../src/api/subsonic/types';
 import { formatDuration } from '../src/utils/format';
+import { areaColor } from '../src/theme/plumage';
 import { useColors } from '../src/theme/colors';
 import { useT } from '../src/i18n/store';
 import { useWebTitle } from '../src/utils/documentTitle';
+import { text } from '../src/theme/text';
 
 /**
  * Hall of Fame: a user's personal top-tracks ranking, its own entity (not a
@@ -100,7 +103,7 @@ export default function HallOfFameScreen() {
 
   const Header = (
     <View>
-      <HeroBackdrop url={coverUrl} height={wide ? 260 : 300 + insets.top}>
+      <HeroBackdrop url={coverUrl} tint={areaColor.hallOfFame} height={wide ? 260 : 300 + insets.top}>
         {!wide ? (
           <View className="absolute left-4 z-10" style={{ top: insets.top + 8 }}>
             <IconButton name="chevron-back" size={24} color="#fff" onPress={() => router.back()} accessibilityLabel={t('components.admin.back')} />
@@ -108,40 +111,44 @@ export default function HallOfFameScreen() {
         ) : null}
         <View className={`pb-5 ${wide ? 'flex-row items-end justify-between gap-6 pl-4 pr-10' : 'items-center gap-4 px-4'}`}>
           <View className={wide ? 'min-w-0' : 'items-center'}>
-            <Text
+            <Text {...heading(1)}
               numberOfLines={2}
-              className={`font-extrabold tracking-tight text-white ${wide ? 'text-5xl' : 'text-center text-3xl'}`}
+              className={wide ? text.heroWide : `text-center ${text.hero}`}
             >
               {t('media.hallOfFame.title')}
             </Text>
-            <Text className={`pt-3 text-sm text-white/90 ${wide ? '' : 'text-center'}`}>
-              {t('media.hallOfFame.trackCount', { count: songs.length })} · {formatDuration(totalDuration)}
-            </Text>
+            {songs.length ? (
+              <Text className={`pt-3 text-sm text-white/90 ${wide ? '' : 'text-center'}`}>
+                {t('media.hallOfFame.trackCount', { count: songs.length })} · {formatDuration(totalDuration)}
+              </Text>
+            ) : null}
           </View>
           {songs.length ? <HallOfFamePodium top={songs.slice(0, 3)} onPress={(i) => playSongs(songs, i)} /> : null}
         </View>
       </HeroBackdrop>
 
-      <View className="flex-row items-center justify-between gap-5 px-4 py-4">
-        <PlayButton
-          onPress={() => songs.length && playSongs(songs, 0)}
-          size={56}
-          accessibilityLabel={t('media.hallOfFame.play')}
-        />
-        <View className="flex-row items-center gap-4">
-          {editing ? (
-            <IconButton name="close" size={24} color={colors.muted} onPress={() => setEditing(false)} accessibilityLabel={t('media.hallOfFame.cancel')} />
-          ) : null}
-          <IconButton
-            name={editing ? 'checkmark' : 'create-outline'}
-            size={24}
-            color={colors.primary}
-            disabled={editing && setOrder.isPending}
-            onPress={() => (editing ? save() : setEditing(true))}
-            accessibilityLabel={t(editing ? 'media.hallOfFame.save' : 'media.hallOfFame.edit')}
+      {songs.length ? (
+        <View className="flex-row items-center justify-between gap-5 px-4 py-4">
+          <PlayButton
+            onPress={() => playSongs(songs, 0)}
+            size={56}
+            accessibilityLabel={t('media.hallOfFame.play')}
           />
+          <View className="flex-row items-center gap-4">
+            {editing ? (
+              <IconButton name="close" size={24} color={colors.muted} onPress={() => setEditing(false)} accessibilityLabel={t('media.hallOfFame.cancel')} />
+            ) : null}
+            <IconButton
+              name={editing ? 'checkmark' : 'create-outline'}
+              size={24}
+              color={colors.primary}
+              disabled={editing && setOrder.isPending}
+              onPress={() => (editing ? save() : setEditing(true))}
+              accessibilityLabel={t(editing ? 'media.hallOfFame.save' : 'media.hallOfFame.edit')}
+            />
+          </View>
         </View>
-      </View>
+      ) : null}
     </View>
   );
 
@@ -179,7 +186,7 @@ export default function HallOfFameScreen() {
                     onPress={() => openNote(item)}
                     accessibilityLabel={t('media.hallOfFame.noteEdit')}
                   />
-                  <IconButton name="remove-circle" size={22} color={colors.danger} onPress={() => removeSong(item.id)} />
+                  <IconButton name="remove-circle" accessibilityLabel={t('a11y.removeTrack', { title: item.title })} size={22} color={colors.danger} onPress={() => removeSong(item.id)} />
                 </View>
               </ScaleDecorator>
             )}
@@ -192,8 +199,8 @@ export default function HallOfFameScreen() {
 
       <Modal visible={!!noteFor} transparent animationType="fade" onRequestClose={() => setNoteFor(null)}>
         <View className="flex-1 items-center justify-center bg-black/60 px-6">
-          <View className="w-full max-w-sm gap-3 rounded-2xl bg-surface p-4">
-            <Text className="text-base font-semibold text-foreground">{noteFor?.title}</Text>
+          <View className="w-full max-w-sm gap-3 rounded-xl bg-surface p-4">
+            <Text className={text.card}>{noteFor?.title}</Text>
             <Field value={noteDraft} onChangeText={setNoteDraft} placeholder={t('media.hallOfFame.notePlaceholder')} multiline />
             <View className="flex-row gap-2">
               <View className="flex-1">

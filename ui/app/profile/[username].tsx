@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
+import { heading } from '../../src/utils/heading';
+import { LinkPressable } from '../../src/components/LinkPressable';
 import { useProfile, useMyJam, useJamMutations, useJamInviteMutations } from '../../src/query/social';
 import { Badge, Button, Card, EmptyState, ErrorState, Loading, SectionHeader } from '../../src/components/ui';
 import { CoverArt } from '../../src/components/CoverArt';
 import { PlaylistCover } from '../../src/components/PlaylistCover';
 import { TrackRow } from '../../src/components/TrackRow';
-import { colorFor } from '../../src/components/AdminUI';
+import { Avatar, avatarColor } from '../../src/components/Avatar';
 import { Ionicon } from '../../src/components/Ionicon';
 import { usePlayer } from '../../src/audio/store';
 import { useAuth } from '../../src/auth/store';
@@ -18,6 +20,8 @@ import { formatRelativeTime, formatDuration } from '../../src/utils/format';
 import { ScrollRow } from '../../src/components/ScrollRow';
 import { useT } from '../../src/i18n/store';
 import { useWebTitle } from '../../src/utils/documentTitle';
+import { activityStyle } from '../../src/theme/activity';
+import { text } from '../../src/theme/text';
 
 /** Listen-type events double as the "Recent plays" rail; the "Recent activity"
  * list below only shows the rest (add/like/playlist updates). */
@@ -45,23 +49,6 @@ function recentPlaySongs(activity: ActivityEventView[]): Song[] {
     if (out.length >= 10) break;
   }
   return out;
-}
-
-function activityStyle(type?: string): { icon: string; color: string } {
-  switch (type) {
-    case 'listen':
-    case 'scrobble':
-      return { icon: 'musical-notes', color: '#22c55e' };
-    case 'add':
-    case 'playlist':
-      return { icon: 'add-circle', color: '#3b82f6' };
-    case 'like':
-    case 'star':
-    case 'favorite':
-      return { icon: 'heart', color: '#f43f5e' };
-    default:
-      return { icon: 'sparkles', color: '#a78bfa' };
-  }
 }
 
 function activityVerb(type: string | undefined, t: (key: string) => string): string {
@@ -111,7 +98,7 @@ export default function Profile() {
   const p = q.data;
   const name = p.user.displayName || p.user.username || t('social.profile.fallbackName');
   const handle = p.user.username ?? '';
-  const accent = colorFor(name);
+  const accent = avatarColor(handle || name);
   const recentPlays = recentPlaySongs(p.activity);
   const otherActivity = p.activity.filter((e) => !isPlayEvent(e));
 
@@ -128,11 +115,9 @@ export default function Profile() {
                 />
                 <View className="gap-3 px-4 pb-6 pt-6">
                   <View className="flex-row items-center gap-4">
-                    <View className="h-20 w-20 items-center justify-center rounded-full" style={{ backgroundColor: accent }}>
-                      <Text className="text-3xl font-bold text-white">{name.charAt(0).toUpperCase()}</Text>
-                    </View>
+                    <Avatar name={name} username={handle} size={80} />
                     <View className="flex-1 gap-1">
-                      <Text numberOfLines={1} className="text-2xl font-bold tracking-tight text-foreground">
+                      <Text {...heading(1)} numberOfLines={1} className="text-2xl font-bold tracking-tight text-foreground">
                         {name}
                       </Text>
                       {handle && handle !== name ? <Text className="text-sm text-muted">@{handle}</Text> : null}
@@ -159,8 +144,8 @@ export default function Profile() {
             <SectionHeader title={t('social.profile.recentPlays')} />
             <ScrollRow showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: 16 }}>
               {recentPlays.map((s, i) => (
-                <Pressable key={`${s.id}-${i}`} onPress={() => playSongs(recentPlays, i)} className="w-28 active:opacity-70">
-                  <CoverArt coverArt={s.coverArt} size={112} rounded="rounded-lg" />
+                <Pressable key={`${s.id}-${i}`} onPress={() => playSongs(recentPlays, i)} className="w-28 web:hover:brightness-hover active:opacity-70">
+                  <CoverArt coverArt={s.coverArt} size={112} rounded="rounded-md" />
                   <Text numberOfLines={1} className="pt-1.5 text-sm font-medium text-foreground">
                     {s.title}
                   </Text>
@@ -182,9 +167,9 @@ export default function Profile() {
             <SectionHeader
               title={t('social.profile.hallOfFame')}
               action={
-                <Pressable onPress={() => router.push((p.isSelf ? '/halloffame' : `/halloffame/${handle}`) as never)}>
+                <LinkPressable href={p.isSelf ? '/halloffame' : `/halloffame/${handle}`}>
                   <Text className="text-sm font-medium text-primary">{t('social.profile.seeAll', { count: p.hallOfFame.total })}</Text>
-                </Pressable>
+                </LinkPressable>
               }
             />
             <Card className="mx-4 p-0">
@@ -241,7 +226,7 @@ function ActivityItem({ event, first }: { event: ActivityEventView; first: boole
     <Pressable
       onPress={goAlbum}
       disabled={!item?.albumId}
-      className={`flex-row items-center gap-3 px-4 py-2 ${first ? '' : 'border-t border-border'} ${item?.albumId ? 'active:bg-surface-alt' : ''}`}
+      className={`flex-row items-center gap-3 px-4 py-2 ${first ? '' : 'border-t border-border'} ${item?.albumId ? 'web:hover:bg-surface-alt active:bg-surface-alt' : ''}`}
     >
       <View>
         {item?.coverArt ? (
@@ -275,11 +260,11 @@ function PlaylistRow({ playlist, onPress }: { playlist: ProfilePlaylistView; onP
   const t = useT();
   const songCount = playlist.songCount ?? 0;
   return (
-    <Pressable onPress={onPress} className="active:opacity-70">
+    <Pressable onPress={onPress} className="web:hover:brightness-hover active:opacity-70">
       <Card className="flex-row items-center gap-3">
-        <PlaylistCover coverArt={playlist.coverArt} covers={playlist.coverArts ?? []} size={44} rounded="rounded-lg" fallbackIcon="musical-notes" />
+        <PlaylistCover coverArt={playlist.coverArt} covers={playlist.coverArts ?? []} size={44} rounded="rounded-md" fallbackIcon="musical-notes" />
         <View className="flex-1">
-          <Text className="text-base font-semibold text-foreground" numberOfLines={1}>
+          <Text className={text.card} numberOfLines={1}>
             {playlist.name || t('social.profile.playlistFallback')}
           </Text>
           <Text className="text-xs text-muted">
@@ -349,7 +334,7 @@ function InviteToJamButton({ username }: { username: string }) {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <View className="flex-1 items-center rounded-2xl bg-surface-alt py-4">
+    <View className="flex-1 items-center rounded-xl bg-surface-alt py-4">
       <Text className="text-2xl font-extrabold text-primary">{value}</Text>
       <Text className="text-sm text-muted">{label}</Text>
     </View>

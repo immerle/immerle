@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -39,5 +40,24 @@ func TestMatchesLiked(t *testing.T) {
 	}
 	if matchesLiked("rap fr") {
 		t.Error("rap fr should not match the liked songs")
+	}
+}
+
+func TestFailedTrackSkipsInsteadOfStoppingTheQueue(t *testing.T) {
+	m := model{client: &Client{}, queue: []Song{{ID: "1"}, {ID: "2"}}, repeat: repeatAll, playing: true}
+	next, cmd := m.Update(streamReadyMsg{pos: 0, err: errors.New("404")})
+	m = next.(model)
+	if m.queuePos != 1 || cmd == nil {
+		t.Fatalf("first failure should move on to track 2: pos=%d cmd=%v", m.queuePos, cmd)
+	}
+
+	if next, _ = m.Update(streamReadyMsg{pos: 0, err: errors.New("late")}); next.(model).queuePos != 1 {
+		t.Fatal("a stale result for an already skipped track must be ignored")
+	}
+
+	next, cmd = m.Update(streamReadyMsg{pos: 1, err: errors.New("404")})
+	m = next.(model)
+	if cmd != nil || m.playing {
+		t.Fatalf("every track failed, repeat-all must not loop: cmd=%v playing=%v", cmd, m.playing)
 	}
 }

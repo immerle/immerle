@@ -14,7 +14,7 @@ type BottomTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tab
 const ICONS: Record<string, { on: string; off: string }> = {
   index: { on: 'home', off: 'home-outline' },
   search: { on: 'search', off: 'search-outline' },
-  playlists: { on: 'list', off: 'list-outline' },
+  playlists: { on: 'library', off: 'library-outline' },
   social: { on: 'people', off: 'people-outline' },
   admin: { on: 'shield-checkmark', off: 'shield-checkmark-outline' },
   settings: { on: 'settings', off: 'settings-outline' },
@@ -31,6 +31,7 @@ export function MobileTabBar({ state, descriptors, navigation }: BottomTabBarPro
 
   return (
     <View
+      role="tablist"
       className="flex-row border-t border-border/60 bg-background px-1 pt-1.5"
       style={{ paddingBottom: Math.max(insets.bottom, 10) }}
     >
@@ -56,7 +57,7 @@ export function MobileTabBar({ state, descriptors, navigation }: BottomTabBarPro
             accessibilityRole="tab"
             accessibilityState={{ selected: focused }}
             accessibilityLabel={label}
-            className="flex-1 items-center gap-1 active:opacity-60"
+            className="flex-1 items-center gap-1 web:hover:brightness-hover active:opacity-60"
           >
             <View
               className={`items-center justify-center rounded-full px-5 py-1 ${focused ? 'bg-primary/12' : ''}`}

@@ -3,6 +3,8 @@ module.exports = {
   content: ['./app/**/*.{js,jsx,ts,tsx}', './src/**/*.{js,jsx,ts,tsx}'],
   presets: [require('nativewind/preset')],
   darkMode: 'class',
+  // No hover styles on touch screens, where they stick after a tap.
+  future: { hoverOnlyWhenSupported: true },
   theme: {
     extend: {
       colors: {
@@ -19,6 +21,10 @@ module.exports = {
         accent: 'rgb(var(--color-accent) / <alpha-value>)',
         danger: 'rgb(var(--color-danger) / <alpha-value>)',
         success: 'rgb(var(--color-success) / <alpha-value>)',
+      },
+      brightness: {
+        // Hovered controls light up on dark and deepen on light (see global.css).
+        hover: 'var(--hover-brightness)',
       },
       fontFamily: {
         sans: ['System'],

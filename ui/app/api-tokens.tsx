@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Platform, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { useTokens, useTokenMutations } from '../src/query/account';
 import { Badge, Button, Card, EmptyState, ErrorState, Field, IconButton, Loading } from '../src/components/ui';
@@ -9,6 +9,8 @@ import { Ionicon } from '../src/components/Ionicon';
 import { APITokenView } from '../src/api/immerleApi';
 import { useColors } from '../src/theme/colors';
 import { useT } from '../src/i18n/store';
+import { confirm } from '../src/utils/confirm';
+import { text } from '../src/theme/text';
 
 const DAY = 86_400_000;
 const EXPIRIES: { key: string; labelKey: string; ms: number }[] = [
@@ -56,20 +58,18 @@ export default function ApiTokens() {
     setCopied(true);
   };
 
-  const confirmRevoke = (id: string, label: string) => {
-    const doIt = () => revoke.mutate(id);
-    if (Platform.OS === 'web') doIt();
-    else
-      Alert.alert(t('tools.tokens.revokeConfirmTitle'), label, [
-        { text: t('tools.tokens.cancel'), style: 'cancel' },
-        { text: t('tools.tokens.revoke'), style: 'destructive', onPress: doIt },
-      ]);
-  };
+  const confirmRevoke = (id: string, label: string) =>
+    confirm({
+      title: t('tools.tokens.revokeConfirmTitle'),
+      message: label,
+      confirmLabel: t('tools.tokens.revoke'),
+      onConfirm: () => revoke.mutate(id),
+    });
 
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
-      <AdminScroll header={<AdminHeader color="#6366f1" title={t('tools.tokens.title')} subtitle={t('tools.tokens.subtitle')} />}>
+      <AdminScroll header={<AdminHeader title={t('tools.tokens.title')} subtitle={t('tools.tokens.subtitle')} />}>
         <View className="flex-row items-start gap-2 rounded-xl bg-surface-alt p-3">
           <Ionicon name="key-outline" size={18} color={colors.muted} />
           <Text className="flex-1 text-xs text-muted">
@@ -87,9 +87,9 @@ export default function ApiTokens() {
               <Text className="flex-1 text-sm font-semibold text-foreground">
                 {t('tools.tokens.createdCopyNow')}
               </Text>
-              <IconButton name="close" size={18} color={colors.muted} onPress={() => setSecret(null)} />
+              <IconButton name="close" accessibilityLabel={t('a11y.close')} size={18} color={colors.muted} onPress={() => setSecret(null)} />
             </View>
-            <Text selectable className="rounded-lg bg-surface-alt px-3 py-2 text-xs text-foreground">
+            <Text selectable className="rounded-md bg-surface-alt px-3 py-2 text-xs text-foreground">
               {secret}
             </Text>
             <Button
@@ -102,7 +102,7 @@ export default function ApiTokens() {
         ) : null}
 
         <Card className="gap-3">
-          <CardTitle icon="add-circle" color="#6366f1" title={t('tools.tokens.newToken')} />
+          <CardTitle icon="add-circle" title={t('tools.tokens.newToken')} />
           <Field label={t('tools.tokens.nameLabel')} placeholder={t('tools.tokens.namePlaceholder')} value={name} onChangeText={setName} autoCapitalize="none" />
           <Text className="text-sm font-medium text-muted">{t('tools.tokens.expiration')}</Text>
           <View className="flex-row flex-wrap gap-2">
@@ -113,7 +113,7 @@ export default function ApiTokens() {
           <Button title={t('tools.tokens.createButton')} icon="add" loading={create.isPending} onPress={submit} />
         </Card>
 
-        <Text className="px-1 pt-1 text-xs font-medium uppercase tracking-wider text-muted">{t('tools.tokens.activeTokens')}</Text>
+        <Text className="px-1 pt-1 text-xs font-medium text-muted">{t('tools.tokens.activeTokens')}</Text>
         {q.isLoading ? (
           <Loading />
         ) : q.isError ? (
@@ -137,7 +137,7 @@ function TokenRow({ token, onRevoke, loading }: { token: APITokenView; onRevoke:
     <Card className="gap-2">
       <View className="flex-row items-center gap-2">
         <Ionicon name="key" size={18} color={colors.primary} />
-        <Text className="flex-1 text-base font-semibold text-foreground">{token.name || t('tools.tokens.unnamed')}</Text>
+        <Text className={`flex-1 ${text.card}`}>{token.name || t('tools.tokens.unnamed')}</Text>
         {expired ? <Badge label={t('tools.tokens.expired')} tone="danger" /> : null}
         <IconButton name="trash-outline" size={20} color={colors.danger} onPress={onRevoke} accessibilityLabel={t('tools.tokens.revoke')} />
       </View>

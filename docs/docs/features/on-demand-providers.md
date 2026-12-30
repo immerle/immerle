@@ -1,6 +1,7 @@
 ---
 sidebar_position: 1
 title: On-demand catalog
+description: "Stream music you do not own yet from Jamendo, Internet Archive, Free Music Archive or your own HTTP provider, saved on first play."
 ---
 
 # On-demand catalog

@@ -8937,6 +8937,62 @@
                 ]
             }
         },
+        "/artists/{id}/top-songs": {
+            "get": {
+                "description": "Returns the artist's tracks ranked by the caller's own play count. Tracks never played come last, with no playCount.",
+                "parameters": [
+                    {
+                        "description": "Artist id",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Maximum number of songs",
+                        "in": "query",
+                        "name": "count",
+                        "schema": {
+                            "default": 10,
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/immerle.songListView"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/immerle.errorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "List an artist's top songs",
+                "tags": [
+                    "catalog"
+                ]
+            }
+        },
         "/auth/sessions": {
             "post": {
                 "description": "Authenticates with username + password (or Subsonic token auth) and returns a device-session JWT carrying a unique id (jti). Use it as \"Authorization: Bearer \u003cjwt\u003e\". The session is tracked in the devices registry and can be revoked.",
@@ -13590,7 +13646,7 @@
         },
         "/search": {
             "get": {
-                "description": "Searches artists, albums, songs, public playlists and radio stations (merging remote-provider results when enabled, plus public Spotify playlists when the built-in spotify-playlist provider is enabled), returned as one list ranked by relevance to the query. `type` scopes the search server-side to just that result type.",
+                "description": "Searches artists, albums, songs, public playlists and radio stations (merging remote-provider results when enabled, plus public Spotify playlists when the built-in spotify-playlist provider is enabled), returned as one list ranked by relevance to the query. `type` scopes the search server-side to just that result type. `source=local` leaves the remote providers and Spotify out, so clients can show the library right away while the full search runs.",
                 "parameters": [
                     {
                         "description": "Search query",
@@ -13605,6 +13661,14 @@
                         "description": "Scope to one result type: artist, album, song, playlist or radio (default: all)",
                         "in": "query",
                         "name": "type",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Set to local to search only this server (default: all sources)",
+                        "in": "query",
+                        "name": "source",
                         "schema": {
                             "type": "string"
                         }

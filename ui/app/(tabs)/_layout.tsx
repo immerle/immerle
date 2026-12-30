@@ -85,9 +85,9 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="playlists"
         options={{
-          title: t('home.tabs.playlists'),
+          title: t('components.sidebar.library'),
           tabBarIcon: ({ color, size }) => (
-            <Ionicon name="list" size={size} color={color} />
+            <Ionicon name="library" size={size} color={color} />
           ),
         }}
       />

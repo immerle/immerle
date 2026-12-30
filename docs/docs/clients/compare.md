@@ -1,6 +1,7 @@
 ---
 sidebar_position: 2
 title: Compare clients
+description: "Compare the Immerle app, the iml terminal client and Subsonic clients: platforms, features, multi-device sync and resource use."
 ---
 
 # Compare clients

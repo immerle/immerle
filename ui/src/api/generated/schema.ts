@@ -4199,6 +4199,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/artists/{id}/top-songs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List an artist's top songs
+         * @description Returns the artist's tracks ranked by the caller's own play count. Tracks never played come last, with no playCount.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Maximum number of songs */
+                    count?: number;
+                };
+                header?: never;
+                path: {
+                    /** @description Artist id */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.songListView"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/sessions": {
         parameters: {
             query?: never;
@@ -8816,7 +8870,7 @@ export interface paths {
         };
         /**
          * Search the catalog
-         * @description Searches artists, albums, songs, public playlists and radio stations (merging remote-provider results when enabled, plus public Spotify playlists when the built-in spotify-playlist provider is enabled), returned as one list ranked by relevance to the query. `type` scopes the search server-side to just that result type.
+         * @description Searches artists, albums, songs, public playlists and radio stations (merging remote-provider results when enabled, plus public Spotify playlists when the built-in spotify-playlist provider is enabled), returned as one list ranked by relevance to the query. `type` scopes the search server-side to just that result type. `source=local` leaves the remote providers and Spotify out, so clients can show the library right away while the full search runs.
          */
         get: {
             parameters: {
@@ -8825,6 +8879,8 @@ export interface paths {
                     q: string;
                     /** @description Scope to one result type: artist, album, song, playlist or radio (default: all) */
                     type?: string;
+                    /** @description Set to local to search only this server (default: all sources) */
+                    source?: string;
                     /** @description Max artists */
                     artistCount?: number;
                     /** @description Max albums */

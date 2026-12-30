@@ -1,5 +1,6 @@
-import { Pressable, ScrollView, Text, View } from 'react-native';
-import { router, usePathname } from 'expo-router';
+import { ScrollView, Text, View } from 'react-native';
+import { usePathname } from 'expo-router';
+import { LinkPressable } from './LinkPressable';
 import { useAuth } from '../auth/store';
 import { Ionicon } from './Ionicon';
 import { ADMIN_LINKS, AdminLink } from '../nav/adminLinks';
@@ -24,9 +25,9 @@ export function AdminSidebar() {
   const visible = ADMIN_LINKS.filter((l) => !l.requires || (client?.has(l.requires) ?? false));
 
   return (
-    <View style={{ width: WIDTH }} className="border-r border-border bg-surface">
+    <View role="navigation" aria-label={t('home.admin.title')} style={{ width: WIDTH }} className="border-r border-border bg-surface">
       <View className="flex-row items-center gap-2 px-4 py-3">
-        <Ionicon name="shield-checkmark" size={20} color={colors.primary} />
+        <Ionicon name="shield-checkmark" size={20} color={colors.muted} />
         <Text className="text-base font-bold text-foreground">{t('home.admin.title')}</Text>
       </View>
 
@@ -35,10 +36,9 @@ export function AdminSidebar() {
           <Row
             key={l.href}
             icon={l.icon}
-            color={l.color}
             title={t(l.titleKey)}
             active={pathname === l.href}
-            onPress={() => router.push(l.href as never)}
+            href={l.href}
           />
         ))}
       </ScrollView>
@@ -48,29 +48,25 @@ export function AdminSidebar() {
 
 function Row({
   icon,
-  color,
   title,
   active,
-  onPress,
+  href,
 }: {
   icon: string;
-  color: string;
   title: string;
   active: boolean;
-  onPress: () => void;
+  href: string;
 }) {
+  const colors = useColors();
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityLabel={title}
-      className={`flex-row items-center gap-3 rounded-lg px-2.5 py-2 ${active ? 'bg-surface-alt' : ''} active:bg-surface-alt`}
+    <LinkPressable
+      href={href}
+      className={`flex-row items-center gap-3 rounded-md px-3 py-2.5 ${active ? 'bg-surface-alt' : ''} web:hover:bg-surface-alt active:bg-surface-alt`}
     >
-      <View className="h-9 w-9 items-center justify-center rounded-xl" style={{ backgroundColor: color + '22' }}>
-        <Ionicon name={icon} size={18} color={color} />
-      </View>
+      <Ionicon name={icon} size={20} color={active ? colors.primary : colors.muted} />
       <Text numberOfLines={1} className={`flex-1 text-sm font-medium ${active ? 'text-primary' : 'text-foreground'}`}>
         {title}
       </Text>
-    </Pressable>
+    </LinkPressable>
   );
 }
