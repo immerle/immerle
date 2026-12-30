@@ -1,21 +1,21 @@
 import { useEffect, useRef } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { Ionicon } from './Ionicon';
+import { Button } from './ui';
 import { useColors } from '../theme/colors';
 import { useT } from '../i18n/store';
-
-const AUDIO_EXT = /\.(mp3|flac|m4a|aac|ogg|opus|wav|wma|aiff?|alac)$/i;
-
-function audioFiles(list: FileList | File[] | null | undefined): File[] {
-  return Array.from(list ?? []).filter((f) => f.type.startsWith('audio/') || AUDIO_EXT.test(f.name));
-}
+import { Entry, fromFileList, splitAudio, UploadItem, walkEntries } from '../utils/folderUpload';
 
 /**
- * Web drag-and-drop (and click-to-pick) zone for uploading audio files. DOM drag
- * events are wired on the underlying div via a ref; click opens a transient file
- * input. Audio files are filtered client-side (the server validates again).
+ * Web drag-and-drop zone for uploading audio files or whole folders (walked
+ * recursively, e.g. an iTunes "Music" folder), plus buttons opening a file or a
+ * folder picker. Non-audio files are left out client-side and counted (the
+ * server validates again).
  */
-export function UploadDropzone({ onFiles, busy }: { onFiles: (files: File[]) => void; busy?: boolean }) {
+// iOS Safari and some mobile browsers have no folder picker: only offer it where the input supports it.
+const canPickFolder = () => typeof document !== 'undefined' && 'webkitdirectory' in document.createElement('input');
+
+export function UploadDropzone({ onFiles, busy }: { onFiles: (files: UploadItem[], skipped: number) => void; busy?: boolean }) {
   const t = useT();
   const colors = useColors();
   const ref = useRef<View>(null);
@@ -28,10 +28,16 @@ export function UploadDropzone({ onFiles, busy }: { onFiles: (files: File[]) => 
       e.preventDefault();
       e.stopPropagation();
     };
-    const onDrop = (e: DragEvent) => {
+    const onDrop = async (e: DragEvent) => {
       prevent(e);
-      const files = audioFiles(e.dataTransfer?.files);
-      if (files.length) onFiles(files);
+      if (busy) return;
+      // Entries must be taken synchronously: the DataTransfer is emptied once the handler yields.
+      const entries = Array.from(e.dataTransfer?.items ?? [])
+        .map((i) => i.webkitGetAsEntry?.() as Entry | null)
+        .filter((x): x is Entry => !!x);
+      const items = entries.length ? await walkEntries(entries) : fromFileList(e.dataTransfer?.files);
+      const { audio, skipped } = splitAudio(items);
+      if (audio.length) onFiles(audio, skipped);
     };
     node.addEventListener('dragover', prevent);
     node.addEventListener('drop', onDrop);
@@ -39,29 +45,34 @@ export function UploadDropzone({ onFiles, busy }: { onFiles: (files: File[]) => 
       node.removeEventListener('dragover', prevent);
       node.removeEventListener('drop', onDrop);
     };
-  }, [onFiles]);
+  }, [onFiles, busy]);
 
-  const pick = () => {
+  const pick = (folder: boolean) => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = 'audio/*';
-    input.multiple = true;
+    if (folder) input.webkitdirectory = true;
+    else {
+      input.accept = 'audio/*';
+      input.multiple = true;
+    }
     input.onchange = () => {
-      const files = audioFiles(input.files);
-      if (files.length) onFiles(files);
+      const { audio, skipped } = splitAudio(fromFileList(input.files));
+      if (audio.length) onFiles(audio, skipped);
     };
     input.click();
   };
 
   return (
-    <Pressable ref={ref} onPress={pick} disabled={busy} accessibilityRole="button">
-      <View className="items-center gap-2 rounded-xl border-2 border-dashed border-border bg-surface-alt px-4 py-8">
-        <Ionicon name={busy ? 'hourglass-outline' : 'cloud-upload-outline'} size={32} color={colors.muted} />
-        <Text className="text-sm font-medium text-foreground">
-          {busy ? t('media.local.uploading') : t('media.local.dropHere')}
-        </Text>
-        <Text className="text-xs text-muted">{t('media.local.dropHint')}</Text>
+    <View ref={ref} className="items-center gap-2 rounded-xl border-2 border-dashed border-border bg-surface-alt px-4 py-8">
+      <Ionicon name={busy ? 'hourglass-outline' : 'cloud-upload-outline'} size={32} color={colors.muted} />
+      <Text className="text-center text-sm font-medium text-foreground">{busy ? t('media.local.uploading') : t('media.local.dropHere')}</Text>
+      <Text className="text-center text-xs text-muted">{t('media.local.dropHint')}</Text>
+      <View className="flex-row flex-wrap justify-center gap-2 pt-1">
+        <Button size="sm" variant="secondary" icon="musical-notes-outline" title={t('media.local.chooseFiles')} disabled={busy} onPress={() => pick(false)} />
+        {canPickFolder() ? (
+          <Button size="sm" variant="secondary" icon="folder-open-outline" title={t('media.local.chooseFolder')} disabled={busy} onPress={() => pick(true)} />
+        ) : null}
       </View>
-    </Pressable>
+    </View>
   );
 }

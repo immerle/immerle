@@ -2,6 +2,7 @@ import { Text, View } from 'react-native';
 import { Ionicon } from './Ionicon';
 import { useColors } from '../theme/colors';
 import { useT } from '../i18n/store';
+import type { UploadItem } from '../utils/folderUpload';
 
 /**
  * Native fallback for the upload zone. Drag-and-drop file uploads are a web
@@ -9,7 +10,7 @@ import { useT } from '../i18n/store';
  * lives in `UploadDropzone.web.tsx`.
  */
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-export function UploadDropzone({ onFiles, busy }: { onFiles: (files: File[]) => void; busy?: boolean }) {
+export function UploadDropzone({ onFiles, busy }: { onFiles: (files: UploadItem[], skipped: number) => void; busy?: boolean }) {
   const t = useT();
   const colors = useColors();
   return (
