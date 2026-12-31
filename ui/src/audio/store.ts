@@ -440,7 +440,6 @@ function sendRemoteCommand(get: () => AudioState, cmd: Omit<PlayQueueCommand, 'f
   if (!c) return;
   const forTarget = get().castTargetId;
   const issuedBy = c.getSession()?.deviceId;
-  // eslint-disable-next-line no-console
   console.log('[playqueue] command', { ...cmd, forTarget, issuedBy });
   awaitingNewerThan = shownChangedAt;
   awaitingCommandUntil = Date.now() + COMMAND_ACK_TIMEOUT_MS;
@@ -677,7 +676,6 @@ async function reconcilePlayQueue(
   const myId = client()?.getSession()?.deviceId;
   const target = remote.targetDeviceId;
   const wasTarget = get().castTargetId === myId; // read before the set() below
-  // eslint-disable-next-line no-console
   console.log('[playqueue] reconcile', {
     myId,
     target,
@@ -695,7 +693,6 @@ async function reconcilePlayQueue(
 
   if (target && target === myId) {
     if (!wasTarget) {
-      // eslint-disable-next-line no-console
       console.log('[playqueue] taking over as active device');
       lastAppliedCommandSeq = remote.commandSeq; // starting a fresh tenure — see lastAppliedCommandSeq
       await applyRemoteQueue(get, set, remote, remote.playing, true);
@@ -706,7 +703,6 @@ async function reconcilePlayQueue(
     if (remote.commandSeq > lastAppliedCommandSeq) {
       lastAppliedCommandSeq = remote.commandSeq;
       if (remote.pendingCommand && remote.pendingCommand.forTarget === myId) {
-        // eslint-disable-next-line no-console
         console.log('[playqueue] applying command', remote.pendingCommand);
         await applyCommand(get, remote.pendingCommand);
       }
@@ -743,7 +739,6 @@ function connectPlayQueueLive(get: () => AudioState, set: (partial: Partial<Audi
   const ES = EventSourceImpl;
   if (ES) {
     const url = c.playQueueEventsUrl();
-    // eslint-disable-next-line no-console
     console.log('[playqueue] connecting SSE', url.replace(/apiKey=[^&]+/, 'apiKey=***'));
     const es = new ES(url);
     let silenceTimer: ReturnType<typeof setTimeout> | null = null;
@@ -752,20 +747,17 @@ function connectPlayQueueLive(get: () => AudioState, set: (partial: Partial<Audi
       silenceTimer = setTimeout(() => noteSyncResult(set, false), SSE_SILENCE_TIMEOUT_MS);
     };
     es.addEventListener('open', () => {
-      // eslint-disable-next-line no-console
       console.log('[playqueue] SSE open');
       noteSyncResult(set, true);
       resetSilenceTimer();
     });
     es.addEventListener('error', (e) => {
-      // eslint-disable-next-line no-console
       console.warn('[playqueue] SSE error (browser will auto-reconnect)', e);
       // Don't flip unreachable immediately — EventSource auto-reconnects;
       // only declare it down if that hasn't succeeded within the timeout.
       resetSilenceTimer();
     });
     es.addEventListener('state', (e: { data?: string }) => {
-      // eslint-disable-next-line no-console
       console.log('[playqueue] SSE message', e.data);
       noteSyncResult(set, true);
       resetSilenceTimer();
@@ -774,7 +766,6 @@ function connectPlayQueueLive(get: () => AudioState, set: (partial: Partial<Audi
         const remote = toPlayQueueSnapshot(JSON.parse(e.data) as PlayQueueView);
         reconcileChain = reconcileChain.then(() => reconcilePlayQueue(get, set, remote)).catch(() => undefined);
       } catch (err) {
-        // eslint-disable-next-line no-console
         console.warn('[playqueue] failed to parse SSE event', err);
       }
     });
@@ -923,7 +914,6 @@ export const usePlayer = create<AudioState>((set, get) => ({
   },
 
   init: async () => {
-    // eslint-disable-next-line no-console
     console.log('[playqueue] init() called', { alreadyHasEngine: !!get().engine });
     if (get().engine) return;
     const engine = createEngine();
@@ -1000,7 +990,6 @@ export const usePlayer = create<AudioState>((set, get) => ({
     // silently no-op without a client and nothing else would retry them, so
     // wait for the client to actually exist first.
     const startLiveSync = () => {
-      // eslint-disable-next-line no-console
       console.log('[playqueue] starting live sync', { deviceId: client()?.getSession()?.deviceId });
       // Live sync only once the restore has recorded the active device: the
       // stream's first snapshot would otherwise look like a fresh takeover
@@ -1008,11 +997,9 @@ export const usePlayer = create<AudioState>((set, get) => ({
       void restoreQueue(get, set).finally(() => connectPlayQueueLive(get, set));
     };
     if (client()) {
-      // eslint-disable-next-line no-console
       console.log('[playqueue] client already ready at init()');
       startLiveSync();
     } else {
-      // eslint-disable-next-line no-console
       console.log('[playqueue] client not ready yet, waiting for auth');
       const unsub = useAuth.subscribe((s) => {
         if (s.client) {
@@ -1530,7 +1517,6 @@ function flushSaveQueue(get: () => AudioState, force = false, reason = 'unknown'
   const c = client();
   const { songs, index, position, status, shuffle, repeat } = get();
   if (!c || songs.length === 0 || index < 0) return;
-  // eslint-disable-next-line no-console
   console.log('[playqueue] flush', { reason, force, current: songs[index]?.id, position, status, shuffle, repeat, suppressEngineEvents });
   const current = songs[index]?.id;
   const playing = status === 'playing';

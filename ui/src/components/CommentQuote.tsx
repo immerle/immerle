@@ -18,7 +18,7 @@ export function CommentQuote({ comment, className, style, numberOfLines = 1 }: C
   const displayName = displayNameState ?? username ?? '';
   return (
     <Text numberOfLines={numberOfLines} className={className} style={style}>
-      "{comment}" - {displayName}
+      &quot;{comment}&quot; - {displayName}
     </Text>
   );
 }

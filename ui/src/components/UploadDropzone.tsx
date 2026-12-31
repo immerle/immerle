@@ -9,7 +9,6 @@ import type { UploadItem } from '../utils/folderUpload';
  * affordance; on mobile we show an informational hint instead. The web variant
  * lives in `UploadDropzone.web.tsx`.
  */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function UploadDropzone({ onFiles, busy }: { onFiles: (files: UploadItem[], skipped: number) => void; busy?: boolean }) {
   const t = useT();
   const colors = useColors();
