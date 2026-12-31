@@ -105,3 +105,27 @@ func TestDeviceJWTWrongPasswordNoToken(t *testing.T) {
 		t.Fatal("login with wrong password must fail")
 	}
 }
+
+func TestSetPasswordRevokesSessionsAndTokens(t *testing.T) {
+	auth, username := newDeviceAuth(t)
+	ctx := context.Background()
+	session, dev, err := auth.IssueDeviceToken(ctx, Credentials{Username: username, Password: "pw"}, "phone", time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+	apiToken, _, err := auth.CreateAPIToken(ctx, dev.UserID, "cli", nil, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := auth.SetPassword(ctx, dev.UserID, "new-password"); err != nil {
+		t.Fatal(err)
+	}
+	for name, token := range map[string]string{"session": session, "api token": apiToken} {
+		if _, err := auth.Authenticate(ctx, Credentials{APIToken: token}); err == nil {
+			t.Errorf("%s still valid after a password change", name)
+		}
+	}
+	if _, err := auth.Authenticate(ctx, Credentials{Username: username, Password: "new-password"}); err != nil {
+		t.Errorf("new password refused: %v", err)
+	}
+}

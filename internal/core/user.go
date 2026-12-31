@@ -2,7 +2,9 @@ package core
 
 import (
 	"context"
+	"errors"
 	"strconv"
+	"unicode/utf8"
 
 	"github.com/immerle/immerle/internal/models"
 	"github.com/immerle/immerle/internal/persistence"
@@ -83,6 +85,9 @@ func (s *UserService) CreateUser(ctx context.Context, caller models.User, userna
 	if !caller.IsAdmin {
 		return ErrForbidden
 	}
+	if err := validatePassword(password); err != nil {
+		return err
+	}
 	_, err := s.auth.CreateUser(ctx, username, password, email, displayName, admin)
 	return err
 }
@@ -91,6 +96,11 @@ func (s *UserService) CreateUser(ctx context.Context, caller models.User, userna
 func (s *UserService) UpdateUser(ctx context.Context, caller models.User, username string, upd UserUpdate) error {
 	if !caller.IsAdmin {
 		return ErrForbidden
+	}
+	if upd.Password != "" {
+		if err := validatePassword(upd.Password); err != nil {
+			return err
+		}
 	}
 	u, err := s.users.GetByUsername(ctx, username)
 	if err != nil {
@@ -147,9 +157,41 @@ func (s *UserService) ChangePassword(ctx context.Context, caller models.User, us
 	if username != caller.Username && !caller.IsAdmin {
 		return ErrForbidden
 	}
+	if err := validatePassword(password); err != nil {
+		return err
+	}
 	u, err := s.users.GetByUsername(ctx, username)
 	if err != nil {
 		return err
 	}
 	return s.auth.SetPassword(ctx, u.ID, password)
+}
+
+// ChangeOwnPassword sets the caller's password after checking the current one, so
+// a stolen session is not enough to take over the account. Failed checks count
+// towards the login limit (ErrTooManyAttempts).
+func (s *UserService) ChangeOwnPassword(ctx context.Context, caller models.User, current, password, remoteIP string) error {
+	if err := validatePassword(password); err != nil {
+		return err
+	}
+	if current == "" {
+		return errWrongCurrentPassword
+	}
+	_, err := s.auth.Authenticate(ctx, Credentials{Username: caller.Username, Password: current, RemoteIP: remoteIP})
+	if errors.Is(err, ErrUnauthorized) {
+		return errWrongCurrentPassword
+	}
+	if err != nil {
+		return err
+	}
+	return s.auth.SetPassword(ctx, caller.ID, password)
+}
+
+var errWrongCurrentPassword = &ValidationError{Fields: []FieldError{{Field: "currentPassword", Message: "wrong current password"}}}
+
+func validatePassword(password string) error {
+	if utf8.RuneCountInString(password) < minPasswordLen {
+		return &ValidationError{Fields: []FieldError{{Field: "password", Message: "must be at least 8 characters"}}}
+	}
+	return nil
 }

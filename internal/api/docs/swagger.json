@@ -1719,10 +1719,17 @@
             },
             "immerle.passwordRequest": {
                 "properties": {
+                    "currentPassword": {
+                        "type": "string"
+                    },
                     "password": {
                         "type": "string"
                     }
                 },
+                "required": [
+                    "currentPassword",
+                    "password"
+                ],
                 "type": "object"
             },
             "immerle.playQueueCommandRequest": {
@@ -11998,6 +12005,7 @@
         },
         "/me/password": {
             "put": {
+                "description": "Requires the current password. Every device session and API token of the account is revoked, including the one making the request.",
                 "requestBody": {
                     "content": {
                         "application/json": {
@@ -12009,13 +12017,13 @@
                                     {
                                         "$ref": "#/components/schemas/immerle.passwordRequest",
                                         "summary": "body",
-                                        "description": "New password"
+                                        "description": "Current and new password"
                                     }
                                 ]
                             }
                         }
                     },
-                    "description": "New password",
+                    "description": "Current and new password",
                     "required": true
                 },
                 "responses": {

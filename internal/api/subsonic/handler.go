@@ -237,7 +237,10 @@ func boolParam(r *http.Request, name string, def bool) bool {
 // unauthorized → "wrong credentials", anything else logged and genericized.
 // notFoundMsg is the message used for the not-found case.
 func (h *Handler) writeServiceError(w http.ResponseWriter, r *http.Request, err error, notFoundMsg string) {
+	var invalid *core.ValidationError
 	switch {
+	case errors.As(err, &invalid):
+		writeError(w, r, ErrGeneric, invalid.Error())
 	case isNotFound(err):
 		writeError(w, r, ErrDataNotFound, notFoundMsg)
 	case errors.Is(err, core.ErrForbidden):

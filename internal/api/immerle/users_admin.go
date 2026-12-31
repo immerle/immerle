@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/immerle/immerle/internal/api/httputil"
 	"github.com/immerle/immerle/internal/core"
 	"github.com/immerle/immerle/internal/models"
 )
@@ -194,16 +195,18 @@ func (h *Handler) handleDeleteUser(w http.ResponseWriter, r *http.Request) {
 
 // passwordRequest is the body for PUT /me/password.
 type passwordRequest struct {
-	Password string `json:"password" validate:"optional"`
+	CurrentPassword string `json:"currentPassword"`
+	Password        string `json:"password"`
 }
 
 // handleChangePassword changes the caller's own password.
 //
 // @Summary  Change own password
+// @Description  Requires the current password. Every device session and API token of the account is revoked, including the one making the request.
 // @Tags     account
 // @Security BearerAuth
 // @Accept   json
-// @Param    body  body  passwordRequest  true  "New password"
+// @Param    body  body  passwordRequest  true  "Current and new password"
 // @Success  204  "No Content"
 // @Failure  400  {object}  errorResponse
 // @Failure  401  {object}  errorResponse
@@ -218,7 +221,7 @@ func (h *Handler) handleChangePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	caller := userFrom(r.Context())
-	if err := h.Services.Users.ChangePassword(r.Context(), caller, caller.Username, req.Password); err != nil {
+	if err := h.Services.Users.ChangeOwnPassword(r.Context(), caller, req.CurrentPassword, req.Password, httputil.ClientIP(r)); err != nil {
 		writeServiceError(w, err)
 		return
 	}

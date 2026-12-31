@@ -112,6 +112,12 @@ func (r *DeviceRepo) Revoke(ctx context.Context, id, userID string) (bool, error
 	return n > 0, nil
 }
 
+// RevokeAll revokes every device of a user.
+func (r *DeviceRepo) RevokeAll(ctx context.Context, userID string) error {
+	_, err := r.bexec(ctx, r.mel.NewUpdate("devices").Set("revoked", 1).Where("user_id", "=", userID))
+	return err
+}
+
 // TouchSeen buffers a device's last-seen time/IP in memory rather than
 // writing to the DB on every authenticated request. dev is the caller's
 // current view of the device (already fetched via Get), so a flush can

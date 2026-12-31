@@ -21,7 +21,7 @@ func TestAdminUserManagement(t *testing.T) {
 
 	var created adminUserView
 	resp := do(t, srv, http.MethodPost, "/admin/users", adminToken, map[string]any{
-		"username": "bob", "password": "bobpw", "email": "bob@x.dev",
+		"username": "bob", "password": "bob-password", "email": "bob@x.dev",
 	})
 	if resp.StatusCode != http.StatusCreated {
 		resp.Body.Close()
@@ -33,7 +33,7 @@ func TestAdminUserManagement(t *testing.T) {
 	}
 
 	// A non-admin may not list users.
-	bobToken := login(t, srv, "bob")
+	bobToken := loginWith(t, srv, "bob", "bob-password")
 	if st := doStatus(t, srv, http.MethodGet, "/admin/users", bobToken, nil); st != http.StatusForbidden {
 		t.Fatalf("non-admin list: expected 403, got %d", st)
 	}
@@ -59,7 +59,20 @@ func TestAdminUserManagement(t *testing.T) {
 		t.Fatalf("get deleted: expected 404, got %d", st)
 	}
 
-	if st := doStatus(t, srv, http.MethodPut, "/me/password", adminToken, map[string]any{"password": "newpw"}); st != http.StatusNoContent {
+	for _, body := range []map[string]any{
+		{"password": "new-password"},                             // current password missing
+		{"currentPassword": "wrong", "password": "new-password"}, // current password wrong
+		{"currentPassword": "adminpw", "password": "short"},      // new password too short
+	} {
+		if st := doStatus(t, srv, http.MethodPut, "/me/password", adminToken, body); st != http.StatusBadRequest {
+			t.Fatalf("change password %v: expected 400, got %d", body, st)
+		}
+	}
+	if st := doStatus(t, srv, http.MethodPut, "/me/password", adminToken, map[string]any{"currentPassword": "adminpw", "password": "new-password"}); st != http.StatusNoContent {
 		t.Fatalf("change password: status %d", st)
+	}
+	// The change signs the account out everywhere.
+	if st := doStatus(t, srv, http.MethodGet, "/me", adminToken, nil); st != http.StatusUnauthorized {
+		t.Fatalf("old session after password change: expected 401, got %d", st)
 	}
 }

@@ -119,7 +119,8 @@ func NormalizeDisplayName(name string) string {
 	return name
 }
 
-// SetPassword changes a user's password.
+// SetPassword changes a user's password and signs the account out everywhere: every
+// device session and API token is revoked.
 func (a *AuthService) SetPassword(ctx context.Context, userID, password string) error {
 	u, err := a.users.GetByID(ctx, userID)
 	if err != nil {
@@ -130,7 +131,18 @@ func (a *AuthService) SetPassword(ctx context.Context, userID, password string) 
 		return err
 	}
 	u.PasswordHash = enc
-	return a.users.Update(ctx, u)
+	if err := a.users.Update(ctx, u); err != nil {
+		return err
+	}
+	if a.devices != nil {
+		if err := a.devices.RevokeAll(ctx, userID); err != nil {
+			return err
+		}
+	}
+	if a.tokens != nil {
+		return a.tokens.RevokeAll(ctx, userID)
+	}
+	return nil
 }
 
 // Authenticate validates credentials and returns the user.
