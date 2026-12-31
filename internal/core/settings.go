@@ -196,6 +196,7 @@ func sanitizeSettings(rs models.RuntimeSettings) models.RuntimeSettings {
 	if rs.Scan.IntervalSeconds < 0 {
 		rs.Scan.IntervalSeconds = 0
 	}
+	rs.Scan.Workers = max(1, min(rs.Scan.Workers, 32))
 	if rs.Auth.DeviceTokenTTLSeconds < 0 {
 		rs.Auth.DeviceTokenTTLSeconds = 0
 	}
@@ -229,6 +230,9 @@ func (s *SettingsService) SearchTimeout() time.Duration {
 func (s *SettingsService) ScanInterval() time.Duration {
 	return time.Duration(s.Get().Scan.IntervalSeconds) * time.Second
 }
+
+// ScanWorkers returns how many files a scan reads at once.
+func (s *SettingsService) ScanWorkers() int { return s.Get().Scan.Workers }
 
 // ImportSources returns the per-source import config (keyed by source name),
 // read live so credential edits apply without a restart.

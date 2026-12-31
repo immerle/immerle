@@ -63,7 +63,7 @@ func newTestEnv(t *testing.T) *testEnv {
 
 	coversDir := filepath.Join(t.TempDir(), "covers")
 	scan := scanner.New(store.Catalog, store.Genres, scanner.NewExtractor("ffprobe"), coversDir, logger)
-	if _, err := scan.ScanPaths(ctx, []string{lib}); err != nil {
+	if _, err := scan.ScanPaths(ctx, []string{lib}, scanner.ScanOptions{}); err != nil {
 		t.Fatal(err)
 	}
 

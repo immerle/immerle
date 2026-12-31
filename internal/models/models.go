@@ -297,6 +297,10 @@ type ProviderRuntime struct {
 type ScanRuntime struct {
 	IntervalSeconds int  `json:"intervalSeconds"` // 0 disables periodic rescan
 	Watch           bool `json:"watch"`
+	// OnStartup scans the library each time the server starts.
+	OnStartup bool `json:"onStartup"`
+	// Workers is how many files a scan reads at once.
+	Workers int `json:"workers"`
 }
 
 // FederationRuntime configures the hub connection (hot-reloadable). The hub URL
@@ -339,7 +343,7 @@ func DefaultRuntimeSettings() RuntimeSettings {
 			},
 		},
 		Providers: ProviderRuntime{AutoDownloadOnPlay: true, SearchTimeoutSeconds: 3},
-		Scan:      ScanRuntime{IntervalSeconds: 600, Watch: true},
+		Scan:      ScanRuntime{IntervalSeconds: 600, Watch: true, OnStartup: true, Workers: 4},
 		Cleanup:   CleanupRuntime{Enabled: true, MaxAgeSeconds: 720 * 3600, IntervalSeconds: 6 * 3600},
 		// Import sources that go through the hub (e.g. spotify) need no per-source
 		// config here — they use the federation hub credentials. This map is for

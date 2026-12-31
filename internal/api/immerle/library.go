@@ -3,8 +3,10 @@ package immerle
 import (
 	"context"
 	"net/http"
+	"strconv"
 
 	"github.com/immerle/immerle/internal/models"
+	"github.com/immerle/immerle/internal/services/scanner"
 )
 
 // handleLibraryStats returns the cached library analytics: catalog counts plus
@@ -60,14 +62,15 @@ func (h *Handler) handleScanStatus(w http.ResponseWriter, r *http.Request) {
 	writeResource(w, http.StatusOK, st)
 }
 
-// handleStartScan starts a library scan in the background. Every scan walks all
-// the library roots (it re-reads each file); starting one while another runs
-// is a no-op.
+// handleStartScan starts a library scan in the background. A scan walks all the
+// library roots and reads the new and changed files, or every file when full is
+// set; starting one while another runs is a no-op.
 //
 // @Summary      Start a library scan
 // @Tags         admin
 // @Security     BearerAuth
 // @Produce      json
+// @Param        full  query  bool  false  "read every file again, even the unchanged ones"
 // @Success      202  {object}  scanStatusView
 // @Failure      403  {object}  errorResponse
 // @Failure      503  {object}  errorResponse  "no scanner or no library path"
@@ -77,13 +80,14 @@ func (h *Handler) handleStartScan(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusServiceUnavailable, "unavailable", "library scanning is not configured")
 		return
 	}
+	full, _ := strconv.ParseBool(r.URL.Query().Get("full"))
 	go func() {
 		// The scan outlives this request.
-		if _, err := h.Scanner.ScanPaths(context.Background(), h.LibraryPaths); err != nil {
+		if _, err := h.Scanner.ScanPaths(context.Background(), h.LibraryPaths, scanner.ScanOptions{Full: full}); err != nil {
 			h.Logger.Warn("admin-triggered scan failed", "error", err)
 		}
 	}()
-	h.Logger.Info("library scan started", "by", userFrom(r.Context()).Username)
+	h.Logger.Info("library scan started", "full", full, "by", userFrom(r.Context()).Username)
 	st, err := h.scanStatus(r)
 	if err != nil {
 		writeInternal(w, err)

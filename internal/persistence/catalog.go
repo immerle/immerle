@@ -1100,6 +1100,53 @@ func (r *CatalogRepo) AllTrackPaths(ctx context.Context) (map[string]string, err
 	return out, rows.Err()
 }
 
+// ScannedFile is an audio file as the scanner last read it, with the local
+// track it belongs to.
+type ScannedFile struct {
+	Path      string
+	Signature string
+	TrackID   string
+	// TrackPath differs from Path when identical files share one track.
+	TrackPath   string
+	AlbumID     string
+	AlbumArtist string
+}
+
+// ScannedFiles returns the files already read into a local track, by path.
+func (r *CatalogRepo) ScannedFiles(ctx context.Context) (map[string]ScannedFile, error) {
+	rows, err := r.query(ctx, `SELECT f.path, f.signature, t.id, t.path, t.album_id, aa.name
+		FROM scanned_files f JOIN tracks t ON t.id = f.track_id
+		JOIN albums al ON al.id = t.album_id JOIN artists aa ON aa.id = al.artist_id
+		WHERE t.remote = 0`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := make(map[string]ScannedFile)
+	for rows.Next() {
+		var f ScannedFile
+		if err := rows.Scan(&f.Path, &f.Signature, &f.TrackID, &f.TrackPath, &f.AlbumID, &f.AlbumArtist); err != nil {
+			return nil, err
+		}
+		out[f.Path] = f
+	}
+	return out, rows.Err()
+}
+
+// SaveScannedFile records that path was read with this signature into trackID.
+func (r *CatalogRepo) SaveScannedFile(ctx context.Context, path, signature, trackID string) error {
+	_, err := r.exec(ctx, `INSERT INTO scanned_files (path, signature, track_id) VALUES (?, ?, ?)
+		ON CONFLICT(path) DO UPDATE SET signature = excluded.signature, track_id = excluded.track_id`,
+		path, signature, trackID)
+	return err
+}
+
+// DeleteScannedFile forgets a file that is gone.
+func (r *CatalogRepo) DeleteScannedFile(ctx context.Context, path string) error {
+	_, err := r.exec(ctx, `DELETE FROM scanned_files WHERE path = ?`, path)
+	return err
+}
+
 // Search performs a simple LIKE search across artists, albums and tracks. The
 // LOWER(col) LIKE filters (plus JOIN/subquery columns) can't be expressed by
 // melody, so these queries stay hand-written. A count of 0 skips that type's

@@ -3,6 +3,8 @@ package subsonic
 import (
 	"context"
 	"net/http"
+
+	"github.com/immerle/immerle/internal/services/scanner"
 )
 
 func (h *Handler) handlePing(w http.ResponseWriter, r *http.Request) {
@@ -42,9 +44,11 @@ func (h *Handler) handleStartScan(w http.ResponseWriter, r *http.Request) {
 	}
 	started := h.Scanner != nil && len(h.MusicFolderPaths) > 0
 	if started {
+		// fullScan is Navidrome's extension of startScan, sent by its clients.
+		opts := scanner.ScanOptions{Full: boolParam(r, "fullScan", false)}
 		go func() {
 			// Detached background context: the scan must outlive this request.
-			_, _ = h.Scanner.ScanPaths(context.Background(), h.MusicFolderPaths)
+			_, _ = h.Scanner.ScanPaths(context.Background(), h.MusicFolderPaths, opts)
 		}()
 	}
 	resp := newResponse()
