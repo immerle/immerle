@@ -614,6 +614,79 @@ func (r *CatalogRepo) SetTrackTitle(ctx context.Context, trackID, title string) 
 	return err
 }
 
+// AlbumTrackLink is a local track with its performer and album artist names.
+type AlbumTrackLink struct {
+	ID, Path, Artist, AlbumID, AlbumArtist string
+	UpdatedAt                              time.Time
+}
+
+// TracksByAlbumName lists the local tracks on any album named name, with their
+// performer and album artist (the scanner uses it to spot various-artists
+// albums with no album-artist tag).
+func (r *CatalogRepo) TracksByAlbumName(ctx context.Context, name string) ([]AlbumTrackLink, error) {
+	rows, err := r.query(ctx, `SELECT t.id, t.path, ar.name, t.album_id, aa.name, t.updated_at
+		FROM tracks t JOIN albums al ON al.id = t.album_id
+		JOIN artists ar ON ar.id = t.artist_id JOIN artists aa ON aa.id = al.artist_id
+		WHERE al.name = ? AND t.remote = 0`, name)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []AlbumTrackLink
+	for rows.Next() {
+		var l AlbumTrackLink
+		var updated int64
+		if err := rows.Scan(&l.ID, &l.Path, &l.Artist, &l.AlbumID, &l.AlbumArtist, &updated); err != nil {
+			return nil, err
+		}
+		l.UpdatedAt = db.FromMillis(updated)
+		out = append(out, l)
+	}
+	return out, rows.Err()
+}
+
+// SetTrackAlbum moves a track to another album.
+func (r *CatalogRepo) SetTrackAlbum(ctx context.Context, trackID, albumID string) error {
+	_, err := r.bexec(ctx, r.mel.NewUpdate("tracks").
+		Set("album_id", albumID).Set("updated_at", db.Millis(time.Now())).Where("id", "=", trackID))
+	return err
+}
+
+// MergeEmptyAlbum removes the album from once its last track has moved to the
+// album into, handing over what users attached to it: stars, ratings and play
+// stats (combined per user), shares and activity. No-op while from has tracks.
+func (r *CatalogRepo) MergeEmptyAlbum(ctx context.Context, from, into string) error {
+	return r.withTx(ctx, func(tx *sql.Tx) error {
+		var tracks int
+		if err := tx.QueryRowContext(ctx, r.rebind(`SELECT COUNT(*) FROM tracks WHERE album_id = ?`), from).Scan(&tracks); err != nil || tracks > 0 {
+			return err
+		}
+		for _, st := range []struct {
+			q    string
+			args []any
+		}{
+			{`INSERT INTO annotations (user_id, item_type, item_id, starred_at, rating, play_count, last_played)
+				SELECT user_id, item_type, CAST(? AS TEXT), starred_at, rating, play_count, last_played
+				FROM annotations WHERE item_type = 'album' AND item_id = ?
+				ON CONFLICT (user_id, item_type, item_id) DO UPDATE SET
+					starred_at = COALESCE(annotations.starred_at, excluded.starred_at),
+					rating = CASE WHEN excluded.rating > annotations.rating THEN excluded.rating ELSE annotations.rating END,
+					play_count = annotations.play_count + excluded.play_count,
+					last_played = CASE WHEN annotations.last_played IS NULL OR excluded.last_played > annotations.last_played
+						THEN excluded.last_played ELSE annotations.last_played END`, []any{into, from}},
+			{`DELETE FROM annotations WHERE item_type = 'album' AND item_id = ?`, []any{from}},
+			{`UPDATE shares SET item_id = ? WHERE item_type = 'album' AND item_id = ?`, []any{into, from}},
+			{`UPDATE activity_events SET item_id = ? WHERE item_type = 'album' AND item_id = ?`, []any{into, from}},
+			{`DELETE FROM albums WHERE id = ?`, []any{from}},
+		} {
+			if _, err := tx.ExecContext(ctx, r.rebind(st.q), st.args...); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
 // SetTrackCover points a track at a custom cover id (a file under coversDir).
 func (r *CatalogRepo) SetTrackCover(ctx context.Context, trackID, coverArt string) error {
 	_, err := r.bexec(ctx, r.mel.NewUpdate("tracks").
