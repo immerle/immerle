@@ -6236,10 +6236,10 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Audio file */
-            requestBody: {
+            /** @description Audio file | Relative path of the file in an uploaded folder (keeps its sub-directories) */
+            requestBody?: {
                 content: {
-                    "application/x-www-form-urlencoded": Record<string, never>;
+                    "application/x-www-form-urlencoded": Record<string, never> | string;
                     "multipart/form-data": Record<string, never>;
                 };
             };
@@ -6255,6 +6255,24 @@ export interface paths {
                 };
                 /** @description missing file or unreadable audio */
                 400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description same file already in the library (params.trackId) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description file too large */
+                413: {
                     headers: {
                         [name: string]: unknown;
                     };

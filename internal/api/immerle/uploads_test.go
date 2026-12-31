@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -234,5 +235,84 @@ func TestUploadValidation(t *testing.T) {
 	resp.Body.Close()
 	if resp.StatusCode != http.StatusUnsupportedMediaType {
 		t.Fatalf("expected 415 for non-audio, got %d", resp.StatusCode)
+	}
+}
+
+func TestSafeRelDir(t *testing.T) {
+	cases := map[string]string{
+		"":                                "",
+		"song.mp3":                        "",
+		"Music/Artist/Album/01 Intro.mp3": filepath.Join("Music", "Artist", "Album"),
+		`iTunes\Artist\Album\01.m4a`:      filepath.Join("iTunes", "Artist", "Album"),
+		"../../etc/passwd.mp3":            "etc",
+		"/abs/dir/x.mp3":                  filepath.Join("abs", "dir"),
+		"a/../../../b/x.mp3":              "b",
+		"./a/./b//x.mp3":                  filepath.Join("a", "b"),
+		"..":                              "",
+	}
+	for in, want := range cases {
+		if got := safeRelDir(in); got != want {
+			t.Errorf("safeRelDir(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+// uploadAt posts an audio file with the folder-upload "path" field.
+func uploadAt(t *testing.T, srv *httptest.Server, token, relPath string, content []byte) *http.Response {
+	t.Helper()
+	var buf bytes.Buffer
+	mw := multipart.NewWriter(&buf)
+	_ = mw.WriteField("path", relPath)
+	fw, _ := mw.CreateFormFile("file", filepath.Base(relPath))
+	_, _ = fw.Write(content)
+	_ = mw.Close()
+	req, _ := http.NewRequest(http.MethodPost, srv.URL+apiBase+"/library/uploads", &buf)
+	req.Header.Set("Content-Type", mw.FormDataContentType())
+	req.Header.Set("Authorization", "Bearer "+token)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return resp
+}
+
+func TestFolderUploadKeepsLayoutAndSkipsDuplicates(t *testing.T) {
+	srv, store, _, _ := newLibraryServer(t)
+	alice := login(t, srv, "alice")
+	src := filepath.Join(t.TempDir(), "a.mp3")
+	testutil.GenerateAudio(t, src, testutil.AudioTags{Title: "Intro", Artist: "Art", Album: "Alb", Track: 1})
+	data, err := os.ReadFile(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	resp := uploadAt(t, srv, alice, "../../Music/Art/Alb/01 Intro.mp3", data)
+	var song songView
+	_ = json.NewDecoder(resp.Body).Decode(&song)
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("first upload: got %d", resp.StatusCode)
+	}
+	tr, err := store.Catalog.GetTrack(context.Background(), song.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := filepath.Join("Music", "Art", "Alb", "01 Intro.mp3"); !strings.HasSuffix(tr.Path, string(filepath.Separator)+want) {
+		t.Fatalf("path %q should end with %q (traversal stripped, layout kept)", tr.Path, want)
+	}
+
+	// Same bytes again (even under another folder) is a duplicate, not a new track.
+	resp = uploadAt(t, srv, alice, "Other/01 Intro.mp3", data)
+	var body errorResponse
+	_ = json.NewDecoder(resp.Body).Decode(&body)
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusConflict || body.Error.Code != "duplicate" || body.Error.Params["trackId"] != song.ID {
+		t.Fatalf("duplicate upload: got %d %+v", resp.StatusCode, body.Error)
+	}
+	if entries, _ := os.ReadDir(filepath.Join(filepath.Dir(tr.Path), "..", "..", "..", "Other")); len(entries) != 0 {
+		t.Fatalf("duplicate left files behind: %v", entries)
+	}
+	if again, _ := store.Catalog.GetTrack(context.Background(), song.ID); again.Path != tr.Path {
+		t.Fatalf("duplicate moved the original track to %q", again.Path)
 	}
 }

@@ -2,9 +2,13 @@ package immerle
 
 import (
 	"context"
+	"crypto/md5" //nolint:gosec // matches the scanner's file hash, not used for security
+	"encoding/hex"
+	"errors"
 	"io"
 	"net/http"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 	"time"
@@ -163,8 +167,11 @@ func (h *Handler) handleLocalSongs(w http.ResponseWriter, r *http.Request) {
 // @Accept       multipart/form-data
 // @Produce      json
 // @Param        file  formData  file  true  "Audio file"
+// @Param        path  formData  string  false  "Relative path of the file in an uploaded folder (keeps its sub-directories)"
 // @Success      201  {object}  songView
 // @Failure      400  {object}  errorResponse  "missing file or unreadable audio"
+// @Failure      409  {object}  errorResponse  "same file already in the library (params.trackId)"
+// @Failure      413  {object}  errorResponse  "file too large"
 // @Failure      415  {object}  errorResponse  "unsupported audio format"
 // @Failure      503  {object}  errorResponse  "uploads not configured"
 // @Router       /library/uploads [post]
@@ -177,6 +184,11 @@ func (h *Handler) handleUpload(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxUploadBytes)
 	file, header, err := r.FormFile("file")
 	if err != nil {
+		var tooBig *http.MaxBytesError
+		if errors.As(err, &tooBig) {
+			writeError(w, http.StatusRequestEntityTooLarge, "too_large", "audio file exceeds the 200 MiB limit")
+			return
+		}
 		writeError(w, http.StatusBadRequest, "invalid_body", "missing audio file (multipart field \"file\")")
 		return
 	}
@@ -188,13 +200,32 @@ func (h *Handler) handleUpload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	dir := filepath.Join(h.UploadsDir, user.ID)
+	// An optional client-side relative path (folder uploads) keeps the
+	// Artist/Album layout on disk; it is sanitized and confined to the user's dir.
+	dir := filepath.Join(h.UploadsDir, user.ID, safeRelDir(r.FormValue("path")))
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		writeInternal(w, err)
 		return
 	}
+	// Write under a non-audio name first so neither the watcher nor a rescan
+	// indexes it before the duplicate check below.
+	tmp, sum, err := saveTemp(dir, file)
+	if err != nil {
+		writeInternal(w, err)
+		return
+	}
+	if id, dup, err := h.Catalog.TrackExistsByMBIDOrHash(r.Context(), "", sum); err != nil || dup {
+		_ = os.Remove(tmp)
+		if err != nil {
+			writeInternal(w, err)
+			return
+		}
+		writeErrorParams(w, http.StatusConflict, "duplicate", "this file is already in the library", map[string]any{"trackId": id})
+		return
+	}
 	dest := uniquePath(dir, name)
-	if err := saveFile(dest, file); err != nil {
+	if err := os.Rename(tmp, dest); err != nil {
+		_ = os.Remove(tmp)
 		writeInternal(w, err)
 		return
 	}
@@ -202,6 +233,7 @@ func (h *Handler) handleUpload(w http.ResponseWriter, r *http.Request) {
 	trackID, err := h.Scanner.IngestFile(r.Context(), dest)
 	if err != nil {
 		_ = os.Remove(dest)
+		h.Logger.Warn("upload ingest failed", "file", name, "error", err)
 		writeError(w, http.StatusBadRequest, "ingest_failed", "could not read the audio file")
 		return
 	}
@@ -413,15 +445,35 @@ func uniquePath(dir, name string) string {
 	return filepath.Join(dir, uuid.NewString()[:8]+"-"+name)
 }
 
-func saveFile(dest string, src io.Reader) error {
-	out, err := os.Create(dest)
+// saveTemp streams src into a hidden ".part" file in dir and returns its path
+// and md5 (hex, the same digest the scanner stores as the track's file hash).
+func saveTemp(dir string, src io.Reader) (string, string, error) {
+	out, err := os.CreateTemp(dir, ".upload-*.part")
 	if err != nil {
-		return err
+		return "", "", err
 	}
-	defer func() { _ = out.Close() }()
-	if _, err := io.Copy(out, src); err != nil {
-		_ = os.Remove(dest)
-		return err
+	sum := md5.New()
+	_, err = io.Copy(io.MultiWriter(out, sum), src)
+	if cerr := out.Close(); err == nil {
+		err = cerr
 	}
-	return nil
+	if err != nil {
+		_ = os.Remove(out.Name())
+		return "", "", err
+	}
+	return out.Name(), hex.EncodeToString(sum.Sum(nil)), nil
+}
+
+// safeRelDir turns a client-supplied relative file path (e.g. a browser's
+// webkitRelativePath "Music/Artist/Album/01.mp3") into its directory part,
+// cleaned so it can never escape the upload dir: no "..", no absolute or
+// volume prefix. Anything unusable yields "" (the user's root dir).
+func safeRelDir(p string) string {
+	p = path.Dir(strings.ReplaceAll(p, "\\", "/"))
+	p = strings.TrimPrefix(path.Clean("/"+p), "/")
+	p = filepath.FromSlash(p)
+	if p == "" || !filepath.IsLocal(p) {
+		return ""
+	}
+	return p
 }

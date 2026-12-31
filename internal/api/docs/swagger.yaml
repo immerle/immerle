@@ -7493,13 +7493,16 @@ paths:
         content:
           application/x-www-form-urlencoded:
             schema:
-              title: file
-              type: file
+              oneOf:
+              - title: file
+                type: file
+              - title: path
+                type: string
           multipart/form-data:
             schema:
               type: object
-        description: Audio file
-        required: true
+        description: Audio file | Relative path of the file in an uploaded folder
+          (keeps its sub-directories)
       responses:
         "201":
           content:
@@ -7513,6 +7516,18 @@ paths:
               schema:
                 $ref: '#/components/schemas/immerle.errorResponse'
           description: missing file or unreadable audio
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/immerle.errorResponse'
+          description: same file already in the library (params.trackId)
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/immerle.errorResponse'
+          description: file too large
         "415":
           content:
             application/json:
