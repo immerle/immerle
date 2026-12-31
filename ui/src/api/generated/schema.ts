@@ -10976,6 +10976,8 @@ export interface components {
             composer?: string;
             contentType?: string;
             coverArt: string;
+            /** @description Created is when the track entered the library. */
+            created?: string;
             discNo?: number;
             duration: number;
             genre?: string;

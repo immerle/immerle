@@ -120,6 +120,9 @@ components:
           type: string
         coverArt:
           type: string
+        created:
+          description: Created is when the track entered the library.
+          type: string
         discNo:
           type: integer
         duration:
