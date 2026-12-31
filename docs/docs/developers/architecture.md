@@ -12,7 +12,6 @@ boundaries between them:
 ```
 cmd/immerle              server entrypoint
 cmd/iml                  terminal client
-radio/                   built-in internet radio stations (embedded)
 ui/                      Expo app (web, Electron desktop, iOS, Android)
 internal/
   app                    wiring
@@ -36,6 +35,7 @@ internal/
                          free-music-archive, http)
     autoplaylists        genre/decade/personal/recommendation playlist sync
     charts               chart playlists
+    radiosync            built-in radio stations, from radio.immerle.com
     spotifyplaylists     on-demand public Spotify playlists
     importer             playlist import (Spotify, Deezer) and track matching
     concerts             concert discovery (ticketmaster/skiddle/eventim sources)

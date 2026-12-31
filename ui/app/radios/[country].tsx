@@ -15,6 +15,7 @@ import { RadioStation } from '../../src/api/immerle/types';
 import { useColors } from '../../src/theme/colors';
 import { useT } from '../../src/i18n/store';
 import { text } from '../../src/theme/text';
+import { radioCountryName } from '../../src/utils/radioCountry';
 
 /** Stations of one country group, or the user's favorites when country=favorites. */
 export default function CountryRadios() {
@@ -37,7 +38,7 @@ export default function CountryRadios() {
         .sort((a, b) => a.name.localeCompare(b.name)),
     [q.data, country, isFav],
   );
-  const title = isFav ? t('radio.favorites') : t(`radio.country.${country}`);
+  const title = isFav ? t('radio.favorites') : radioCountryName(country);
   const coverStation = stations.find((s) => s.hasCover);
   const heroUrl = coverStation && client ? client.radioCoverUrl(coverStation.id) : undefined;
 

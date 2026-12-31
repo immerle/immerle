@@ -16,6 +16,7 @@ package config
 import (
 	"bufio"
 	"fmt"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -34,6 +35,9 @@ type Config struct {
 	// DiscoverURL is the resolved immerle-discover endpoint: DefaultDiscoverURL,
 	// overridden by DEV_IMMERLE_DISCOVER_URL, same as HubURL.
 	DiscoverURL string
+	// RadioStationsURL is where the built-in radio stations are synced from
+	// (RADIO_STATIONS_URL). Empty turns the sync off.
+	RadioStationsURL string
 }
 
 // ServerConfig holds HTTP server settings. CORS is a runtime setting, not here.
@@ -107,6 +111,9 @@ const DefaultHubURL = "https://hub.immerle.com"
 // scrobbles and suggestions). Same override rules as DefaultHubURL.
 const DefaultDiscoverURL = "https://discover.immerle.com"
 
+// DefaultRadioStationsURL is the station list published by immerle/radio.
+const DefaultRadioStationsURL = "https://radio.immerle.com/v1/stations.json"
+
 // FederationConfig configures the optional immerle-hub connection. It is no
 // longer part of the bootstrap Config (it is a runtime setting); the type is
 // kept because the federation service consumes it — app builds it from the
@@ -139,6 +146,8 @@ func Default() Config {
 		Library:     LibraryConfig{DataDir: "data"},
 		HubURL:      DefaultHubURL,
 		DiscoverURL: DefaultDiscoverURL,
+
+		RadioStationsURL: DefaultRadioStationsURL,
 	}
 }
 
@@ -183,6 +192,12 @@ func (c Config) Validate() error {
 	}
 	if (c.Auth.AdminUsername == "") != (c.Auth.AdminPassword == "") {
 		return fmt.Errorf("ADMIN_USERNAME and ADMIN_PASSWORD must both be set, or neither")
+	}
+	if v := c.RadioStationsURL; v != "" {
+		u, err := url.Parse(v)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			return fmt.Errorf("RADIO_STATIONS_URL must be an http(s) URL, or empty to turn the sync off")
+		}
 	}
 	return nil
 }
@@ -257,6 +272,9 @@ func applyEnv(c *Config, lookup func(string) (string, bool)) {
 	setString(&c.Library.DataDir, lookup, "LIBRARY_DATA_DIR")
 	if v, ok := lookup("LIBRARY_PATHS"); ok && v != "" {
 		c.Library.Paths = splitAndTrim(v)
+	}
+	if v, ok := lookup("RADIO_STATIONS_URL"); ok {
+		c.RadioStationsURL = strings.TrimSpace(v)
 	}
 	// Dev-only: point federation at a local hub. Works from a real env var or
 	// .env (real env wins, via lookup); ignored when blank.

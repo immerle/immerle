@@ -85,6 +85,21 @@ func TestHubURLOverride(t *testing.T) {
 	}
 }
 
+func TestRadioStationsURL(t *testing.T) {
+	load := func() (Config, error) { return Load(filepath.Join(t.TempDir(), ".env")) }
+	if cfg, err := load(); err != nil || cfg.RadioStationsURL != DefaultRadioStationsURL {
+		t.Fatalf("default = %q, %v", cfg.RadioStationsURL, err)
+	}
+	t.Setenv("RADIO_STATIONS_URL", "")
+	if cfg, err := load(); err != nil || cfg.RadioStationsURL != "" {
+		t.Fatalf("an empty value should turn the sync off, got %q, %v", cfg.RadioStationsURL, err)
+	}
+	t.Setenv("RADIO_STATIONS_URL", "file:///etc/passwd")
+	if _, err := load(); err == nil {
+		t.Fatal("expected an error for a non-http URL")
+	}
+}
+
 func TestValidateRejectsUnknownDriver(t *testing.T) {
 	cfg := Default()
 	cfg.Database.Driver = "mysql"

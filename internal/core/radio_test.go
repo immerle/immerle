@@ -25,7 +25,7 @@ func TestRadioServiceRules(t *testing.T) {
 		t.Fatalf("clearing the name should be rejected, got %v", err)
 	}
 
-	if err := store.Radio.EnsureBuiltins(ctx); err != nil {
+	if err := store.Radio.SyncBuiltins(ctx, []models.RadioStation{{ID: "builtin:fip", Name: "FIP", StreamURL: "https://fip.example/"}}, true); err != nil {
 		t.Fatal(err)
 	}
 	all, err := store.Radio.ListForUser(ctx, "")

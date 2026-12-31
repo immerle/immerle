@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"errors"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -14,7 +15,7 @@ import (
 var ErrInvalidStation = errors.New("name and a http(s) streamUrl are required")
 
 // ErrBuiltinStation is returned when editing or deleting a built-in station:
-// built-ins are server-managed (refreshed from the embedded list on boot).
+// built-ins are server-managed (synced from the published list, see radiosync).
 var ErrBuiltinStation = errors.New("built-in stations are read-only")
 
 // RadioService holds the custom-station rules shared by the Subsonic and native
@@ -82,4 +83,11 @@ func validStation(st *models.RadioStation) error {
 		return ErrInvalidStation
 	}
 	return nil
+}
+
+// RadioCoverPath is where a station's logo is kept on disk. The id may contain
+// ':' (e.g. "builtin:nrj"), so it is sanitized for the filesystem.
+func RadioCoverPath(coversDir, id string) string {
+	safe := strings.NewReplacer("/", "_", ":", "_", "\\", "_").Replace(id)
+	return filepath.Join(coversDir, "radio", safe)
 }

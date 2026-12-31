@@ -17,7 +17,6 @@ import (
 	"github.com/immerle/immerle/internal/api/httputil"
 	"github.com/immerle/immerle/internal/core"
 	"github.com/immerle/immerle/internal/models"
-	"github.com/immerle/immerle/radio"
 )
 
 // radioRoutes mounts internet radio: listing and likes for everyone, station
@@ -71,7 +70,7 @@ type stationView struct {
 	// HasCover tells clients whether to load the station cover endpoint.
 	HasCover bool `json:"hasCover"`
 	// CoverURL is the external logo source URL (for prefilling the admin edit
-	// form). Empty for built-ins whose logo is an embedded asset.
+	// form). Empty for built-ins, whose logo comes with the station list.
 	CoverURL string `json:"coverUrl"`
 	// Liked is true when the caller has favorited this station.
 	Liked bool `json:"liked"`
@@ -247,7 +246,7 @@ func (h *Handler) handleRadioUpdate(w http.ResponseWriter, r *http.Request) {
 	if st.CoverArt != before.CoverArt {
 		// The logo changed: drop the stale cached image so the next request
 		// re-fetches from the new source.
-		_ = os.Remove(radioCoverPath(h.CoversDir, st.ID))
+		_ = os.Remove(core.RadioCoverPath(h.CoversDir, st.ID))
 	}
 	writeResource(w, http.StatusOK, toStationView(st))
 }
@@ -272,18 +271,11 @@ func (h *Handler) handleRadioDelete(w http.ResponseWriter, r *http.Request) {
 		writeRadioError(w, err)
 		return
 	}
-	_ = os.Remove(radioCoverPath(h.CoversDir, id)) // drop the cached logo too
+	_ = os.Remove(core.RadioCoverPath(h.CoversDir, id)) // drop the cached logo too
 	writeResource(w, http.StatusNoContent, nil)
 }
 
 // --- station logo (cached + served locally) ---
-
-// radioCoverPath is the on-disk cache path for a station's logo. The id may
-// contain ':' (e.g. "builtin:nrj"), so it is sanitized for the filesystem.
-func radioCoverPath(coversDir, id string) string {
-	safe := strings.NewReplacer("/", "_", ":", "_", "\\", "_").Replace(id)
-	return filepath.Join(coversDir, "radio", safe)
-}
 
 // handleRadioCover serves a station's logo, fetching and caching it locally on
 // first request. Public (logos aren't sensitive) so clients load it as a plain
@@ -302,7 +294,7 @@ func (h *Handler) handleRadioCover(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := radioPathID(r)
-	path := radioCoverPath(h.CoversDir, id)
+	path := core.RadioCoverPath(h.CoversDir, id)
 	if _, err := os.Stat(path); err == nil {
 		w.Header().Set("Cache-Control", "public, max-age=86400")
 		http.ServeFile(w, r, path)
@@ -313,13 +305,8 @@ func (h *Handler) handleRadioCover(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	// Built-in logos are embedded in the binary — serve them straight from there.
-	if data, ctype, ok := radio.CoverFile(st.CoverArt); ok {
-		w.Header().Set("Content-Type", ctype)
-		w.Header().Set("Cache-Control", "public, max-age=604800")
-		_, _ = w.Write(data)
-		return
-	}
+	// Only a custom logo URL is fetched here. Synced logos are put on disk by
+	// radiosync: when one is missing, fetchRadioCover refuses its "synced:" scheme.
 	data, ctype, err := fetchRadioCover(r.Context(), st.CoverArt)
 	if err != nil {
 		http.NotFound(w, r)

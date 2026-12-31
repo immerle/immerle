@@ -3372,7 +3372,7 @@
                         "type": "string"
                     },
                     "coverUrl": {
-                        "description": "CoverURL is the external logo source URL (for prefilling the admin edit\nform). Empty for built-ins whose logo is an embedded asset.",
+                        "description": "CoverURL is the external logo source URL (for prefilling the admin edit\nform). Empty for built-ins, whose logo comes with the station list.",
                         "type": "string"
                     },
                     "deletable": {

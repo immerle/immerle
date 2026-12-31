@@ -14,18 +14,38 @@ the app.
 
 ## Internet radio
 
-A curated set of stations ships **embedded in the binary**, grouped by country
-(France, Spain, UK, US, Switzerland, plus an international group), each with
-its logo bundled so nothing is hotlinked at runtime. Stations show up on their
-own Radio screen and in the global search; each user can like stations to
-keep them in a favorites list.
+A curated set of stations comes with Immerle, grouped by country, each with its
+logo. You can browse and play them on
+[radio.immerle.com](https://radio.immerle.com). Stations show up on their own
+Radio screen and in the global search; each user can like stations to keep them
+in a favorites list.
 
-An admin can add, edit or delete stations from the admin settings, and switch
-the whole feature off (it's on by default; the app hides Radio entirely when
-it's off).
+An admin can add, edit or delete their own stations from the admin settings, and
+switch the whole feature off (it's on by default; the app hides Radio entirely
+when it's off).
 
-Adding a built-in station or country to Immerle itself is a one-folder change
-in the repo: a `stations.json` plus a `covers/` folder under `radio/<country>/`.
+### Where the stations come from
+
+The server downloads the list from `radio.immerle.com` at startup and then once
+a day, so new stations and fixed streams arrive without an update. The stations
+and their logos are then stored on your server:
+
+- If the site or your connection is down, nothing changes: the stations you have
+  keep working, and the server tries again an hour later.
+- A station removed from the list is removed from your server at the next sync.
+  The stations added by an admin are never touched.
+- A new server needs to reach the site once to get its first stations.
+
+Set [`RADIO_STATIONS_URL`](../configuration/bootstrap.md) to an empty value to
+turn the sync off, or to the address of your own list, in the
+[same format](https://github.com/immerle/radio#data). Nothing is downloaded
+either while the radio feature is off.
+
+### Add a station for everyone
+
+Use [the form on radio.immerle.com](https://radio.immerle.com/contribute): it
+opens the pull request on [immerle/radio](https://github.com/immerle/radio) for
+you.
 
 ## Podcasts
 
