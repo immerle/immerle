@@ -78,6 +78,8 @@ export interface Song {
   bitRate?: number;
   /** How many times this account played it. */
   playCount?: number;
+  /** When it entered the library. */
+  created?: string;
   path?: string;
   albumId?: string;
   artistId?: string;

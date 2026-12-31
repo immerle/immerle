@@ -6,6 +6,7 @@ import TrackPlayer, {
 } from '@rntp/player';
 import { Platform } from 'react-native';
 import { EngineEmitter } from './emitter';
+import { knownDuration } from './knownDuration';
 import { registerBackgroundHandler, wireRemoteEvents } from './service.native';
 import { AudioEngine, EngineState, PlayableTrack, RepeatMode } from './types';
 
@@ -129,7 +130,9 @@ class NativeAudioEngine implements AudioEngine {
   }
 
   private pollProgress(): void {
-    const { position, duration } = TrackPlayer.getProgress();
+    const progress = TrackPlayer.getProgress();
+    const position = progress.position;
+    const duration = knownDuration(progress.duration, TrackPlayer.getActiveMediaItem()?.duration ?? 0);
     this.position = position;
     this.duration = duration;
     this.emitter.emit('progress', position, duration);
@@ -148,12 +151,12 @@ class NativeAudioEngine implements AudioEngine {
 
   /** Volume follows the time left, so a seek out of the window restores it. */
   private fadeOutTick(): void {
-    const { position, duration } = TrackPlayer.getProgress();
-    if (!this.inFadeOutWindow(position, duration)) {
+    const { position } = TrackPlayer.getProgress();
+    if (!this.inFadeOutWindow(position, this.duration)) {
       this.stopFade();
       return;
     }
-    TrackPlayer.setVolume(this.volume * Math.max(0, (duration - position) / this.crossfade));
+    TrackPlayer.setVolume(this.volume * Math.max(0, (this.duration - position) / this.crossfade));
   }
 
   private fadeIn(): void {

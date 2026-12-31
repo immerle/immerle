@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 import { create } from 'zustand';
-import { tError } from '../i18n';
+import { t, tError } from '../i18n';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { normalizeServerUrl } from '../utils/serverUrl';
 import { createAuthedImmerleApi, createImmerleApi } from '../api/immerleApi';
@@ -199,7 +199,7 @@ export const useAuth = create<AuthState>((set, get) => ({
       set({
         status: 'unauthenticated',
         // fetch rejects with a TypeError when the server cannot be reached.
-        error: tError(e instanceof TypeError ? new Error('server_unreachable') : e),
+        error: e instanceof Error ? tError(e instanceof TypeError ? new Error('server_unreachable') : e) : t('errors.login_failed'),
       });
       throw e;
     }

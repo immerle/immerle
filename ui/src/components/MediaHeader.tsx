@@ -18,6 +18,7 @@ export function MediaHeader({
   meta,
   badges,
   actions,
+  fluid,
   children,
 }: {
   cover: (size: number) => ReactNode;
@@ -30,6 +31,8 @@ export function MediaHeader({
   badges?: ReactNode;
   /** Buttons, the main one first. */
   actions?: ReactNode;
+  /** Desktop: let the children span the page like the track list, instead of a readable text width. */
+  fluid?: boolean;
   children?: ReactNode;
 }) {
   const wide = useWindowDimensions().width >= WIDE_BREAKPOINT;
@@ -51,7 +54,7 @@ export function MediaHeader({
           </View>
         </HeroBackdrop>
         {actions ? <View className="flex-row items-center gap-5 px-4 py-4">{actions}</View> : null}
-        {children ? <View className="w-full max-w-2xl px-4 pb-4">{children}</View> : null}
+        {children ? <View className={`w-full px-4 pb-4 ${fluid ? '' : 'max-w-2xl'}`}>{children}</View> : null}
       </View>
     );
   }

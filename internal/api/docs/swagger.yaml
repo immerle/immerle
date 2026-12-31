@@ -272,6 +272,8 @@ components:
           type: string
         coverArt:
           type: string
+        created:
+          type: string
         duration:
           type: integer
         genre:
@@ -280,6 +282,8 @@ components:
           type: string
         name:
           type: string
+        playCount:
+          type: integer
         songCount:
           type: integer
         starred:
@@ -2286,6 +2290,9 @@ components:
         contentType:
           type: string
         coverArt:
+          type: string
+        created:
+          description: Created is when the track entered the library.
           type: string
         duration:
           type: integer
@@ -5769,6 +5776,27 @@ paths:
         name: toYear
         schema:
           type: integer
+      - description: Sort key, replaces the type's ordering
+        in: query
+        name: sort
+        schema:
+          enum:
+          - name
+          - artist
+          - year
+          - created
+          - songCount
+          - duration
+          - playCount
+          type: string
+      - description: Sort order
+        in: query
+        name: order
+        schema:
+          enum:
+          - asc
+          - desc
+          type: string
       responses:
         "200":
           content:
@@ -5776,6 +5804,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/immerle.albumListView'
           description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/immerle.errorResponse'
+          description: Bad Request
         "401":
           content:
             application/json:
@@ -7318,13 +7352,16 @@ paths:
         content:
           application/x-www-form-urlencoded:
             schema:
-              title: file
-              type: file
+              oneOf:
+              - title: file
+                type: file
+              - title: path
+                type: string
           multipart/form-data:
             schema:
               type: object
-        description: Audio file
-        required: true
+        description: Audio file | Relative path of the file in an uploaded folder
+          (keeps its sub-directories)
       responses:
         "201":
           content:
@@ -7338,6 +7375,18 @@ paths:
               schema:
                 $ref: '#/components/schemas/immerle.errorResponse'
           description: missing file or unreadable audio
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/immerle.errorResponse'
+          description: same file already in the library (params.trackId)
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/immerle.errorResponse'
+          description: file too large
         "415":
           content:
             application/json:
@@ -9341,13 +9390,43 @@ paths:
       - smartPlaylists
   /songs:
     get:
-      description: Returns songs tagged with the given genre (paged).
+      description: Returns songs tagged with the given genre (paged). Without a genre,
+        returns the whole local library, sorted by `sort` (title, artist, album, duration,
+        year, genre, track, created, playCount; default newest first) and filtered
+        by `query`.
       parameters:
       - description: Genre name
         in: query
         name: genre
-        required: true
         schema:
+          type: string
+      - description: Case-insensitive search over title/artist/album (without genre)
+        in: query
+        name: query
+        schema:
+          type: string
+      - description: Sort key (without genre)
+        in: query
+        name: sort
+        schema:
+          enum:
+          - title
+          - artist
+          - album
+          - duration
+          - year
+          - genre
+          - track
+          - created
+          - playCount
+          type: string
+      - description: Sort order (without genre)
+        in: query
+        name: order
+        schema:
+          enum:
+          - asc
+          - desc
           type: string
       - description: Page size
         in: query
@@ -9381,7 +9460,7 @@ paths:
           description: Unauthorized
       security:
       - BearerAuth: []
-      summary: List songs by genre
+      summary: List songs
       tags:
       - catalog
   /songs/{id}:
