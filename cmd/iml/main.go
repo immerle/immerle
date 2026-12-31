@@ -16,8 +16,8 @@ import (
 	"strings"
 	"time"
 
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"golang.org/x/term"
 )
 
@@ -395,46 +395,54 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.width, m.height = msg.Width, msg.Height
 		return m, nil
 
-	case tea.KeyMsg:
-		switch msg.Type {
-		case tea.KeyCtrlC:
+	case tea.PasteMsg:
+		if m.typing {
+			return m.typeText(strings.Join(strings.Fields(msg.Content), " "))
+		}
+
+	case tea.KeyPressMsg:
+		switch msg.String() {
+		case "ctrl+c":
 			return m, tea.Quit
-		case tea.KeyTab:
+		case "tab":
 			m.scope = (m.scope + 1) % scopeCount
 			m.cursor = 0
 			return m, m.searchCmd()
-		case tea.KeyEnter:
+		case "enter":
 			if m.cursor < len(m.results) {
 				r := m.results[m.cursor]
 				return m, m.loadTracksCmd(r)
 			}
-		case tea.KeyUp:
+		case "up":
 			if m.cursor > 0 {
 				m.cursor--
 			}
-		case tea.KeyDown:
+		case "down":
 			if m.cursor < len(m.results)-1 {
 				m.cursor++
 			}
-		case tea.KeyEsc:
+		case "esc":
 			m.typing = false
 			m.status = "controls: / to search"
-		case tea.KeyBackspace:
+		case "backspace":
 			if m.typing && len(m.query) > 0 {
 				r := []rune(m.query)
 				m.query = string(r[:len(r)-1])
 				return m, m.searchCmd()
 			}
-		case tea.KeySpace:
+		case "space":
 			if m.typing {
 				return m.typeText(" ")
 			}
 			m.player.TogglePause()
-		case tea.KeyRunes:
-			if m.typing {
-				return m.typeText(string(msg.Runes))
+		default:
+			if msg.Text == "" {
+				return m, nil
 			}
-			switch string(msg.Runes) {
+			if m.typing {
+				return m.typeText(msg.Text)
+			}
+			switch msg.Text {
 			case "/":
 				m.typing = true
 				m.status = "searching: esc for controls"
@@ -526,7 +534,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-func (m model) View() string {
+func (m model) View() tea.View {
 	width, height := m.width, m.height
 	if width <= 0 {
 		width = defaultWidth
@@ -571,7 +579,9 @@ func (m model) View() string {
 	}
 	list.WriteString(more)
 
-	return lipgloss.JoinVertical(lipgloss.Left, header, "", list.String(), status, help)
+	view := tea.NewView(lipgloss.JoinVertical(lipgloss.Left, header, "", list.String(), status, help))
+	view.AltScreen = true
+	return view
 }
 
 // version is stamped at build time via -ldflags "-X main.version=...".
@@ -756,7 +766,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	program = tea.NewProgram(initialModel(client, player), tea.WithAltScreen())
+	program = tea.NewProgram(initialModel(client, player))
 	if _, err := program.Run(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
