@@ -4,14 +4,14 @@ import (
 	"errors"
 	"testing"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 )
 
 func press(m model, keys ...string) model {
 	for _, k := range keys {
-		msg := tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(k)}
+		msg := tea.KeyPressMsg{Code: []rune(k)[0], Text: k}
 		if k == "esc" {
-			msg = tea.KeyMsg{Type: tea.KeyEsc}
+			msg = tea.KeyPressMsg{Code: tea.KeyEsc}
 		}
 		next, _ := m.Update(msg)
 		m = next.(model)
@@ -29,6 +29,14 @@ func TestSearchBarTakesEveryLetterWhileTyping(t *testing.T) {
 	m = press(m, "esc", "r", "/", "x")
 	if m.repeat == repeatOff || m.query != "qnrsx" || !m.typing {
 		t.Fatalf("controls then search: query=%q repeat=%v typing=%v", m.query, m.repeat, m.typing)
+	}
+}
+
+func TestSpaceAndPasteGoToTheSearchBar(t *testing.T) {
+	m := press(model{typing: true, client: &Client{}}, "a", " ")
+	next, _ := m.Update(tea.PasteMsg{Content: "b\nc"})
+	if m = next.(model); m.query != "a b c" {
+		t.Fatalf("query=%q", m.query)
 	}
 }
 
