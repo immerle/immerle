@@ -1,6 +1,8 @@
 ---
 sidebar_position: 2
-title: Bootstrap (.env)
+title: "Environment variables"
+sidebar_label: "Bootstrap (.env)"
+description: "Every Immerle environment variable: port, authentication, first admin account, SQLite or Postgres database, logging and library paths."
 ---
 
 # Bootstrap (`.env`)

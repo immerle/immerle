@@ -1,4 +1,10 @@
 {
+  "a11y": {
+    "close": "Fermer",
+    "clear": "Effacer",
+    "removeTrack": "Retirer {{title}}",
+    "addUser": "Ajouter un utilisateur"
+  },
   "uiKit": {
     "title": "Système de design", "subtitle": "Direction Spotify · minimaliste · vert #1ED760",
     "colors": "Couleurs", "typography": "Typographie", "display": "Display", "heading": "Titre",
@@ -25,7 +31,30 @@
     "bytes": { "b": "o", "kb": "Ko", "mb": "Mo", "gb": "Go", "tb": "To" },
     "relative": { "now": "à l'instant", "minute": "{{count}} min", "hour": "{{count}} h", "day": "{{count}} j", "week": "{{count}} sem", "month": "{{count}} mois", "year": { "one": "{{count}} an", "other": "{{count}} ans" } }
   },
+  "library": {
+    "selection": {"count": {"one": "{{count}} sélectionné", "other": "{{count}} sélectionnés"}, "selectAll": "Tout sélectionner", "cancel": "Annuler", "edit": "Modifier les infos ({{count}})"},
+    "albums": "Albums",
+    "artists": "Artistes",
+    "genres": "Genres",
+    "loadError": "Impossible de charger votre bibliothèque.",
+    "empty": "Rien ici pour l'instant",
+    "emptySubtitle": "Votre musique apparaît ici une fois scannée par le serveur.",
+    "noGenres": "Aucun de vos fichiers n'indique de genre.",
+    "filterArtists": "Filtrer les artistes",
+    "tracks": "Morceaux",
+    "filterTracks": "Filtrer les morceaux",
+    "sortBy": "Trier par {{column}}",
+    "sortedBy": "Trié par {{column}}",
+    "view": { "grid": "Afficher en vignettes", "list": "Afficher en liste" },
+    "column": { "title": "Titre", "artist": "Artiste", "album": "Album", "year": "Année", "genre": "Genre", "duration": "Durée", "tracks": "Morceaux", "added": "Ajouté", "plays": "Écoutes" },
+    "sort": {
+      "alphabeticalByName": "Par titre",
+      "alphabeticalByArtist": "Par artiste",
+      "newest": "Ajoutés récemment"
+    }
+  },
   "smart": {
+    "deleteTitle": "Supprimer cette playlist intelligente ?",
     "title": "Playlists intelligentes",
     "tabSubtitle": "Basées sur des règles, mises à jour auto",
     "new": "Nouvelle",
@@ -33,11 +62,11 @@
     "editTitle": "Modifier la playlist intelligente",
     "editSubtitle": "Les titres se mettent à jour automatiquement selon vos règles",
     "unavailableTitle": "Playlists intelligentes indisponibles",
-    "unavailableSubtitle": "Ce serveur les a désactivées.",
+    "unavailableSubtitle": "Elles sont désactivées dans cette version de l'application.",
     "loadError": "Impossible de charger les playlists intelligentes.",
     "emptyTitle": "Aucune playlist intelligente",
     "emptySubtitle": "Créez-en une pour collecter des titres par règles.",
-    "conditionCount": "{{count}} règle(s)",
+    "conditionCount": { "one": "{{count}} règle", "other": "{{count}} règles" },
     "untitled": "Sans titre",
     "name": "Nom",
     "namePlaceholder": "ex. Rotation lourde",
@@ -56,7 +85,7 @@
     "orderAsc": "Croissant",
     "orderDesc": "Décroissant",
     "preview": "Aperçu",
-    "previewCount": "{{count}} titres",
+    "previewCount": { "one": "{{count}} titre", "other": "{{count}} titres" },
     "play": "Lire",
     "save": "Enregistrer",
     "delete": "Supprimer",
@@ -77,7 +106,7 @@
     "emptyTitle": "Aucune station",
     "emptySubtitle": "Demandez à un administrateur d'en ajouter.",
     "favorites": "Favoris",
-    "stationCount": "{{count}} stations",
+    "stationCount": { "one": "{{count}} station", "other": "{{count}} stations" },
     "noFavorites": "Aucun favori",
     "noFavoritesSubtitle": "Touchez le cœur d'une station pour l'ajouter ici.",
     "like": "Ajouter aux favoris",
@@ -116,7 +145,7 @@
     "topTracks": "Top titres",
     "topArtists": "Top artistes",
     "topGenres": "Top genres",
-    "playsShort": "{{count}} écoutes",
+    "playsShort": { "one": "{{count}} écoute", "other": "{{count}} écoutes" },
     "month": { "jan": "J", "feb": "F", "mar": "M", "apr": "A", "may": "M", "jun": "J", "jul": "J", "aug": "A", "sep": "S", "oct": "O", "nov": "N", "dec": "D" }
   },
   "bandcamp": {
@@ -145,7 +174,7 @@
   "offline": {
     "title": "Téléchargements hors-ligne",
     "subtitle": "Titres enregistrés sur cet appareil",
-    "summary": "{{count}} titres · {{size}}",
+    "summary": { "one": "{{count}} titre · {{size}}", "other": "{{count}} titres · {{size}}" },
     "emptyTitle": "Aucun téléchargement",
     "emptySubtitle": "Utilisez le menu ··· d'un titre pour le télécharger et l'écouter hors-ligne.",
     "clearAll": "Tout supprimer",
@@ -207,6 +236,8 @@
     "logout": "Se déconnecter"
   },
   "errors": {
+    "server_unreachable": "Le serveur n'a pas répondu. Vérifiez son adresse et votre connexion.",
+    "invalid_credentials": "Identifiant ou mot de passe incorrect.",
     "unknown": "Une erreur est survenue.",
     "internal": "Erreur serveur. Réessayez.",
     "validation": "Certains champs sont invalides.",
@@ -220,13 +251,13 @@
     "forbidden": "Action non autorisée.",
     "invalid_setup_token": "Token de setup invalide.",
     "setup_failed": "La création a échoué. Réessayez.",
-    "providers_failed": "Impossible de charger les providers.",
-    "provider_upsert_failed": "Impossible d'enregistrer le provider.",
-    "provider_enable_failed": "Impossible de basculer le provider.",
+    "providers_failed": "Impossible de charger les fournisseurs.",
+    "provider_upsert_failed": "Impossible d'enregistrer le fournisseur.",
+    "provider_enable_failed": "Impossible de basculer le fournisseur.",
     "provider_capability_failed": "Impossible de modifier la capacité.",
-    "provider_delete_failed": "Impossible de supprimer le provider.",
-    "provider_reorder_failed": "Impossible de réordonner les providers.",
-    "provider_create_failed": "Impossible de créer le provider (vérifiez son endpoint /capabilities).",
+    "provider_delete_failed": "Impossible de supprimer le fournisseur.",
+    "provider_reorder_failed": "Impossible de réordonner les fournisseurs.",
+    "provider_create_failed": "Impossible de créer le fournisseur (vérifiez son endpoint /capabilities).",
     "cleanup_failed": "Impossible de charger l'état du nettoyage.",
     "cleanup_toggle_failed": "Impossible de basculer le nettoyage.",
     "cleanup_run_failed": "Le nettoyage a échoué.",
@@ -237,6 +268,7 @@
     "users_failed": "Impossible de charger la liste des utilisateurs.",
     "jam_create_failed": "Impossible de créer le jam.",
     "jam_join_failed": "Impossible de rejoindre le jam.",
+    "login_failed": "Connexion impossible.",
     "jam_state_failed": "Impossible de charger le jam.",
     "jam_update_failed": "Impossible de mettre à jour le jam.",
     "jam_leave_failed": "Impossible de quitter le jam.",
@@ -277,16 +309,18 @@
       "submit": "Se connecter"
     },
     "setup": {
+      "errPasswordShort": "Ce mot de passe est trop court : 8 caractères minimum.",
+      "errUsername": "Saisissez un nom composé uniquement de lettres, chiffres, points, tirets et tirets bas.",
       "subtitleUrl": "Configuration initiale du serveur",
       "subtitleForm": "Créer le compte administrateur",
-      "haveAccount": "J'ai déjà un compte — Se connecter",
+      "haveAccount": "J'ai déjà un compte",
       "contacting": "Contact du serveur…",
       "contactError": "Impossible de contacter le serveur.",
       "changeAddress": "Changer d'adresse",
       "serverAddressLabel": "Adresse du serveur",
       "serverAddressHelp": "L'app vérifiera si ce serveur nécessite une configuration initiale.",
       "continue": "Continuer",
-      "insecureWarning": "⚠ Connexion non chiffrée — le mot de passe transitera en clair. Utilisez HTTPS.",
+      "insecureWarning": "Cette connexion n'est pas chiffrée : votre mot de passe peut être lu sur le réseau. Utilisez HTTPS si possible.",
       "tokenLabel": "Token de setup",
       "tokenPlaceholder": "Token affiché au démarrage du serveur",
       "tokenHelp": "Token affiché dans les logs du serveur (ou fichier data/setup-token).",
@@ -310,7 +344,7 @@
       "errTokenRequired": "Token requis.",
       "errPasswordMismatch": "Les mots de passe ne correspondent pas.",
       "errEmailInvalid": "Format d'email invalide.",
-      "errNetwork": "Erreur réseau — vérifiez la connexion au serveur.",
+      "errNetwork": "Erreur réseau. Vérifiez la connexion au serveur.",
       "errFieldInvalid": "Champ invalide.",
       "errCreateFailed": "La création a échoué. Réessayez."
     }
@@ -325,7 +359,9 @@
       "settings": "Réglages"
     },
     "home": {
-      "greeting": "Bonjour",
+      "greetingNamed": "Bonjour {{name}}",
+      "resume": "Reprendre",
+      "listen": "Écouter",
       "defaultName": "Mélomane",
       "recentlyPlayed": "Écoutés récemment",
       "mostPlayed": "Les plus écoutés",
@@ -348,7 +384,7 @@
     "playlists": {
       "title": "Playlists",
       "likedTracks": "Titres likés",
-      "likedSubtitle": "{{count}} titres · likés",
+      "likedSubtitle": { "one": "{{count}} titre liké", "other": "{{count}} titres likés" },
       "open": "Ouvrir",
       "publicPlaylists": "Playlists publiques",
       "newPlaylist": "Nouvelle playlist",
@@ -357,7 +393,7 @@
       "loadError": "Impossible de charger les playlists.",
       "empty": "Aucune playlist",
       "emptySubtitle": "Créez-en une avec le bouton +.",
-      "trackCount": "{{count}} titres"
+      "trackCount": { "one": "{{count}} titre", "other": "{{count}} titres" }
     },
     "admin": {
       "restricted": "Accès réservé",
@@ -374,7 +410,7 @@
       "autoDetected": "Détecté automatiquement · {{version}}",
       "feature": {
         "immerleAuth": "Auth Immerle",
-        "dynamicProviders": "Providers dynamiques",
+        "dynamicProviders": "Fournisseurs dynamiques",
         "federation": "Fédération",
         "jam": "Sessions Jam",
         "collaborativePlaylists": "Playlists collaboratives",
@@ -391,7 +427,7 @@
           "subtitle": "Scan & statistiques"
         },
         "providers": {
-          "title": "Providers",
+          "title": "Fournisseurs",
           "subtitle": "Sources de contenu dynamiques"
         },
         "radio": {
@@ -439,6 +475,7 @@
       "someone": "Quelqu'un",
       "verbListened": "a écouté un titre",
       "verbPlaylist": "a mis à jour une playlist",
+      "verbCreatedPlaylist": "a créé une playlist",
       "verbLiked": "a aimé un titre",
       "verbDefault": "a fait quelque chose"
     },
@@ -488,7 +525,7 @@
       "you": "Vous",
       "statPlays": "Écoutes",
       "statHours": "Heures",
-      "statPlaylists": "Playlists",
+      "statPlaylists": "Playlists publiques",
       "hallOfFame": "Hall of Fame",
       "seeAll": "Tout voir ({{count}})",
       "recentPlays": "Écoutes récentes",
@@ -513,25 +550,25 @@
       "emptyTitle": "Aucune playlist publique",
       "emptySubtitle": "Rien à découvrir pour l'instant.",
       "subscribeHint": "Abonnez-vous pour ajouter une playlist à votre bibliothèque (lecture seule).",
-      "byOwner": "par {{owner}} · {{count}} titres",
+      "byOwner": { "one": "par {{owner}} · {{count}} titre", "other": "par {{owner}} · {{count}} titres" },
       "subscribed": "Abonné",
       "subscribe": "S'abonner"
     }
   },
   "admin": {
     "providers": {
-      "title": "Providers",
+      "title": "Fournisseurs",
       "webOnlyTitle": "Disponible sur le web",
-      "webOnlySubtitle": "La gestion des providers se fait depuis le client web.",
-      "loadError": "Impossible de charger les providers.",
+      "webOnlySubtitle": "La gestion des fournisseurs se fait depuis le client web.",
+      "loadError": "Impossible de charger les fournisseurs.",
       "headerSubtitle": "Sources de contenu dynamiques",
       "add": "Ajouter",
       "behaviour": "Comportement",
       "configured": "Configurés",
-      "emptyTitle": "Aucun provider",
+      "emptyTitle": "Aucun fournisseur",
       "emptySubtitle": "Ajoutez-en un pour commencer.",
       "close": "Fermer",
-      "behaviourDescription": "Réglages globaux de recherche et de téléchargement à la demande. Le provider primaire est le premier activé dans l'ordre de la liste.",
+      "behaviourDescription": "Réglages globaux de recherche et de téléchargement à la demande. Le fournisseur primaire est le premier activé dans l'ordre de la liste.",
       "searchTimeout": "Timeout de recherche (s)",
       "autoDownload": "Télécharger automatiquement à la lecture",
       "cancel": "Annuler",
@@ -546,7 +583,7 @@
       "invalidEndpoint": "Endpoint invalide (http(s)://…).",
       "invalidConfig": "Config JSON invalide.",
       "editTitle": "Modifier « {{name}} »",
-      "newTitle": "Nouveau provider",
+      "newTitle": "Nouveau fournisseur",
       "nameLabel": "Nom (slug)",
       "nameHelpLocked": "Le nom n'est pas modifiable.",
       "nameHelp": "Identifiant unique : a-z, 0-9, -, _.",
@@ -559,9 +596,9 @@
       "enableNow": "Activer immédiatement",
       "create": "Créer",
       "confirmDelete": "Confirmer la suppression",
-      "delete": "Supprimer ce provider",
+      "delete": "Supprimer ce fournisseur",
       "capabilitiesTitle": "Capacités",
-      "capabilitiesSubtitle": "Désactivez ce qu'on ne doit jamais demander à ce provider : une capacité désactivée ne lui envoie aucune requête.",
+      "capabilitiesSubtitle": "Désactivez ce qu'on ne doit jamais demander à ce fournisseur : une capacité désactivée ne lui envoie aucune requête.",
       "capability": {
         "trackSearch": "Recherche de titres",
         "artists": "Artistes et albums",
@@ -569,7 +606,7 @@
         "playlistSearch": "Recherche de playlists"
       },
       "logsTitle": "Erreurs et avertissements",
-      "logsSubtitle": "Problèmes récents enregistrés pour ce provider.",
+      "logsSubtitle": "Problèmes récents enregistrés pour ce fournisseur.",
       "logsEmpty": "Aucune erreur ni avertissement enregistré.",
       "logsError": "Impossible de charger les journaux."
     },
@@ -606,7 +643,7 @@
     },
     "settings": {
       "title": "Réglages",
-      "headerSubtitle": "Configuration runtime de l'instance",
+      "headerSubtitle": "Configuration du serveur",
       "loadError": "Impossible de charger les réglages.",
       "restartTranscode": "Transcodage",
       "restartScanWatch": "Surveillance de la bibliothèque",
@@ -639,10 +676,10 @@
       "profiles": "Profils",
       "cleanupDescription": "Purge les fichiers téléchargés de plus de {{days}} j, toutes les {{hours}} h.",
       "autoSweep": "Balayage automatique",
-      "removedCount": "{{count}} supprimé(s)",
+      "removedCount": { "one": "{{count}} supprimé", "other": "{{count}} supprimés" },
       "runCleanup": "Lancer le nettoyage maintenant",
       "chartsDescription": "Playlists publiques synchronisées chaque semaine depuis les classements Spotify mondiaux (top titres par pays).",
-      "chartsSyncedCount": "{{count}} synchronisée(s)",
+      "chartsSyncedCount": { "one": "{{count}} synchronisée", "other": "{{count}} synchronisées" },
       "runChartsSync": "Synchroniser les charts maintenant",
       "concertsTitle": "Découverte de concerts",
       "concertsDescription": "Compare les artistes les plus écoutés de chaque utilisateur à chaque source ci-dessous, une fois par jour, dans le pays ci-dessous — le même pays pour toute l'instance.",
@@ -655,7 +692,7 @@
       "keyConfigured": "Configurée — laisser vide pour la conserver",
       "keyNotConfigured": "Non définie",
       "concertsKeysHelp": "Les clés sont à écriture seule : plus jamais affichées une fois enregistrées.",
-      "concertsSyncedCount": "{{count}} nouveau(x) concert(s)",
+      "concertsSyncedCount": { "one": "{{count}} nouveau concert", "other": "{{count}} nouveaux concerts" },
       "runConcertsSync": "Synchroniser les concerts maintenant",
       "lastFmTitle": "Last.fm",
       "lastFmSubtitle": "Identifiants de l'application de scrobble",
@@ -666,7 +703,7 @@
       "lastFmKeysHelp": "Les clés sont à écriture seule : plus jamais affichées une fois enregistrées.",
       "logsTitle": "Journaux",
       "logsSubtitle": "Rétention des journaux de diagnostic",
-      "logsDescription": "Un balayage quotidien supprime les journaux persistés (erreurs et avertissements des providers) plus anciens que la fenêtre de rétention.",
+      "logsDescription": "Un balayage quotidien supprime les journaux persistés (erreurs et avertissements des fournisseurs) plus anciens que la fenêtre de rétention.",
       "logRetention": "Rétention (jours)",
       "logRetentionHelp": "0 conserve les journaux indéfiniment.",
       "featuresTitle": "Fonctionnalités",
@@ -690,7 +727,7 @@
       "sonicWorkersHelp": "Plus c'est rapide, plus ça consomme de CPU. 1 convient bien à un Raspberry Pi.",
       "sonicUnavailable": "ffmpeg est introuvable (voir Transcodage), l'analyse audio ne peut pas tourner.",
       "sonicProgress": "{{analyzed}} / {{total}} morceaux analysés",
-      "sonicFailed": "{{count}} n'ont pas pu être analysés",
+      "sonicFailed": { "one": "{{count}} n'a pas pu être analysé", "other": "{{count}} n'ont pas pu être analysés" },
       "sonicFeatures": "Fonctionnalités",
       "sonicRadio": "Radio par morceau",
       "sonicNeedsAnalysis": "Nécessite l'analyse",
@@ -725,7 +762,7 @@
       "deleteConfirmTitle": "Supprimer cet utilisateur ?",
       "cancel": "Annuler",
       "delete": "Supprimer",
-      "accountCount": "{{count}} compte(s)",
+      "accountCount": { "one": "{{count}} compte", "other": "{{count}} comptes" },
       "newUser": "Nouvel utilisateur",
       "usernameLabel": "Identifiant",
       "displayNameLabel": "Nom affiché (optionnel)",
@@ -748,12 +785,12 @@
       "search": "Rechercher les doublons",
       "loadError": "Impossible de charger les doublons.",
       "none": "Aucun doublon trouvé.",
-      "groupCount": "{{count}} groupe(s) de doublons",
+      "groupCount": { "one": "{{count}} groupe de doublons", "other": "{{count}} groupes de doublons" },
       "keep": "À garder"
     },
     "tracks": {
       "title": "Morceaux",
-      "trackCount": "{{count}} morceau(x)",
+      "trackCount": { "one": "{{count}} titre", "other": "{{count}} titres" },
       "searchLabel": "Rechercher",
       "searchPlaceholder": "Titre, artiste ou album",
       "loadError": "Impossible de charger les morceaux.",
@@ -763,13 +800,39 @@
       "genreLabel": "Genre",
       "yearLabel": "Année",
       "trackNoLabel": "N° de piste",
+      "artistLabel": "Artiste",
+      "albumLabel": "Album",
+      "albumArtistLabel": "Artiste de l'album",
+      "discNoLabel": "N° disque",
+      "saveError": "Enregistrement impossible. Vérifiez les champs (titre, artiste et album sont obligatoires).",
+      "writesToFile": "Les modifications sont écrites dans les tags du fichier.",
+      "readOnly": {
+        "read_only": "Fichier en lecture seule : les modifications sont enregistrées dans Immerle uniquement, et un nouveau scan de la bibliothèque rétablira les tags du fichier.",
+        "unsupported_format": "Ce format de fichier ne peut pas être tagué : les modifications sont enregistrées dans Immerle uniquement, et un nouveau scan de la bibliothèque rétablira les tags du fichier.",
+        "write_failed": "Impossible d'écrire les tags dans le fichier : les modifications ont été enregistrées dans Immerle uniquement, et un nouveau scan de la bibliothèque rétablira les tags du fichier.",
+        "missing": "Le fichier est introuvable sur le disque : les modifications sont enregistrées dans Immerle uniquement.",
+        "remote": "Pas encore téléchargé : les modifications sont enregistrées dans Immerle uniquement."
+      },
       "save": "Enregistrer",
       "delete": "Supprimer",
       "cancel": "Annuler",
       "deleteConfirmTitle": "Supprimer ce morceau ?",
+      "deleteConfirmMessage": "« {{title}} » sera supprimé, avec son fichier audio sur le serveur. Cette action est définitive.",
       "prev": "Précédent",
       "next": "Suivant",
-      "range": "{{from}}–{{to}} sur {{total}}"
+      "range": "{{from}}–{{to}} sur {{total}}",
+      "editorTitle": "Infos du morceau",
+      "bulkTitle": {"one": "Modifier {{count}} morceau", "other": "Modifier {{count}} morceaux"},
+      "multipleValues": "Plusieurs valeurs",
+      "applyField": "Appliquer « {{field}} » à tous",
+      "readOnlyCount": {"one": "{{count}} fichier sur {{total}} :", "other": "{{count}} fichiers sur {{total}} :"},
+      "changeCoverAll": {"one": "Changer la pochette", "other": "Changer la pochette des {{count}} morceaux"},
+      "saveCount": {"one": "Enregistrer", "other": "Enregistrer les {{count}} morceaux"},
+      "saved": "Modifications enregistrées",
+      "bulkSaved": {"one": "{{count}} morceau modifié", "other": "{{count}} morceaux modifiés"},
+      "bulkCatalogOnly": {"one": "{{count}} dans Immerle uniquement (fichier non modifiable)", "other": "{{count}} dans Immerle uniquement (fichiers non modifiables)"},
+      "bulkFailed": {"one": "{{count}} n'a pas pu être modifié", "other": "{{count}} n'ont pas pu être modifiés"},
+      "suggestions": "Suggestions"
     },
     "scan": {
       "title": "Bibliothèque",
@@ -785,7 +848,7 @@
       "idleDescription": "Lancez un scan pour détecter les nouveaux fichiers ou reconstruire l'index complet.",
       "full": "Scan complet",
       "autoScan": "Scan automatique",
-      "intervalLabel": "Intervalle de scan (s, 0 = jamais)",
+      "intervalLabel": "Intervalle de scan (en minutes, 0 = jamais)",
       "watchFiles": "Surveiller les fichiers en continu",
       "restart": "Redémarrage",
       "restartNotice": "Redémarrez l'instance pour appliquer la surveillance.",
@@ -813,7 +876,7 @@
     "album": {
       "notFound": "Album introuvable.",
       "label": "Album",
-      "trackCount": "{{count}} titres",
+      "trackCount": { "one": "{{count}} titre", "other": "{{count}} titres" },
       "play": "Lecture de l'album",
       "shuffle": "Aléatoire",
       "radio": "Lancer la radio"
@@ -821,10 +884,11 @@
     "artist": {
       "notFound": "Artiste introuvable.",
       "label": "Artiste",
-      "albumCount": "{{count}} albums",
+      "albumCount": { "one": "{{count}} album", "other": "{{count}} albums" },
       "play": "Lire l'artiste",
       "shuffle": "Aléatoire",
       "radio": "Lancer la radio",
+      "topSongs": "Les plus écoutés",
       "discography": "Discographie"
     },
     "genre": {
@@ -843,7 +907,7 @@
       "deleteMessage": "« {{name}} » sera supprimée.",
       "deleteConfirm": "Supprimer",
       "namePlaceholder": "Nom de la playlist",
-      "trackCount": "{{count}} titres",
+      "trackCount": { "one": "{{count}} titre", "other": "{{count}} titres" },
       "subscriptionBadge": "Abonnement",
       "publicBadge": "Publique",
       "edit": "Modifier",
@@ -852,7 +916,7 @@
       "play": "Lecture de la playlist",
       "autoDj": "Lire en Auto-DJ",
       "publicToggle": "Playlist publique",
-      "publicHint": "Visible dans « Playlists publiques » ; abonnement opt-in.",
+      "publicHint": "Visible dans « Playlists publiques ». Les autres peuvent choisir de la suivre.",
       "reorderHandle": "Glisser pour réordonner",
       "collaborator": "Collaborateur",
       "usernamePlaceholder": "Nom d'utilisateur",
@@ -911,7 +975,7 @@
     },
     "hallOfFame": {
       "title": "Hall of Fame",
-      "trackCount": "{{count}} titres",
+      "trackCount": { "one": "{{count}} titre", "other": "{{count}} titres" },
       "loadError": "Impossible de charger votre Hall of Fame.",
       "empty": "Votre Hall of Fame est vide",
       "emptySubtitle": "Ajoutez des titres depuis le menu d'un morceau.",
@@ -925,7 +989,7 @@
     },
     "liked": {
       "title": "Titres likés",
-      "trackCount": "{{count}} titres",
+      "trackCount": { "one": "{{count}} titre", "other": "{{count}} titres" },
       "shuffle": "Aléatoire",
       "play": "Lire les titres likés",
       "loadError": "Impossible de charger les titres likés.",
@@ -933,10 +997,12 @@
       "emptySubtitle": "Appuyez sur ♥ pour en ajouter."
     },
     "queue": {
+      "clear": "Vider la suite",
+      "move": "Déplacer {{title}} (flèches haut et bas)",
+      "remove": "Retirer {{title}} de la file d'attente",
       "empty": "File vide",
       "emptySubtitle": "Lancez un titre pour commencer.",
-      "autoDj": "Auto-DJ",
-      "autoDjHint": "Réordonner la suite pour des enchaînements fluides"
+      "autoDj": "Auto-DJ"
     },
     "player": {
       "nothingPlaying": "Aucune lecture en cours",
@@ -944,7 +1010,7 @@
       "nowPlaying": "En lecture",
       "playbackFailed": "La lecture a échoué. Vérifiez le morceau et réessayez.",
       "playerNotReady": "Le lecteur démarre encore. Réessayez dans un instant.",
-      "queue": "File",
+      "queue": "File d'attente",
       "repeat": "Répéter",
       "previous": "Précédent",
       "next": "Suivant",
@@ -961,14 +1027,14 @@
     },
     "local": {
       "title": "Musiques locales",
-      "trackCount": "{{count}} titres",
+      "trackCount": { "one": "{{count}} titre", "other": "{{count}} titres" },
       "play": "Lire les musiques locales",
       "loadError": "Impossible de charger les musiques locales.",
       "empty": "Aucune musique locale",
       "emptySubtitle": "Glissez-déposez vos fichiers audio ci-dessus pour les importer.",
       "lookingFor": "Vous cherchiez : {{name}}",
-      "dropHere": "Déposez vos fichiers audio ici",
-      "dropHint": "ou cliquez pour parcourir",
+      "dropHere": "Déposez vos fichiers audio ou des dossiers entiers ici",
+      "dropHint": "Les sous-dossiers sont importés aussi ; les fichiers non audio sont ignorés.",
       "uploading": "Import en cours…",
       "webOnly": "L'import par glisser-déposer est disponible depuis le navigateur.",
       "editTitle": "Modifier la musique",
@@ -977,7 +1043,17 @@
       "save": "Enregistrer",
       "cancel": "Annuler",
       "delete": "Supprimer",
-      "deleteConfirm": "Supprimer cette musique définitivement ?"
+      "deleteConfirm": "Supprimer cette musique définitivement ?",
+      "chooseFiles": "Choisir des fichiers",
+      "chooseFolder": "Choisir un dossier",
+      "progress": "Import de {{done}} / {{total}} fichiers…",
+      "cancelled": "Annulé après {{done}} / {{total}} fichiers",
+      "finished": "Import terminé",
+      "close": "Fermer",
+      "uploaded": { "one": "{{count}} importé", "other": "{{count}} importés" },
+      "duplicates": { "one": "{{count}} déjà dans la bibliothèque", "other": "{{count}} déjà dans la bibliothèque" },
+      "failed": { "one": "{{count}} en échec", "other": "{{count}} en échec" },
+      "skipped": { "one": "{{count}} fichier non audio ignoré", "other": "{{count}} fichiers non audio ignorés" }
     }
   },
   "tools": {
@@ -1001,8 +1077,8 @@
       "statusError": "Erreur",
       "matchedCount": "{{matched}}/{{total}} trouvés",
       "doubtfulCount": "{{count}} douteux",
-      "missingCount": "{{count}} manquants",
-      "failedCount": "{{count}} échecs"
+      "missingCount": { "one": "{{count}} manquant", "other": "{{count}} manquants" },
+      "failedCount": { "one": "{{count}} échec", "other": "{{count}} échecs" }
     },
     "importDetail": {
       "notFound": "Import introuvable.",
@@ -1108,6 +1184,11 @@
       "hallOfFame": "Hall of Fame"
     },
     "player": {
+      "region": "Lecteur",
+      "seek": "Position de lecture",
+      "seekValue": "{{position}} sur {{duration}}",
+      "playNamed": "Écouter {{name}}",
+      "startError": "Impossible de lancer la lecture.",
       "nothingPlaying": "Aucune lecture en cours",
       "play": "Lecture",
       "pause": "Pause",
@@ -1165,9 +1246,19 @@
       "edit": "Modifier",
       "download": "Télécharger hors-ligne",
       "downloading": "Téléchargement…",
-      "removeDownload": "Retirer le téléchargement"
+      "removeDownload": "Retirer le téléchargement",
+      "getInfo": "Modifier les infos",
+      "getInfoCount": "Modifier les infos ({{count}})",
+      "select": "Sélectionner"
+    },
+    "confirm": {
+      "cancel": "Annuler"
     },
     "search": {
+      "failed": "La recherche est indisponible. Vérifiez la connexion à votre serveur.",
+      "searchingOnline": "Recherche dans les catalogues en ligne…",
+      "online": "Dans les catalogues en ligne",
+      "onlineFailed": "Les catalogues en ligne n'ont pas répondu. Seule votre bibliothèque est affichée.",
       "searchTitle": "Rechercher",
       "searchSubtitle": "Artistes, albums, titres…",
       "recentSearches": "Recherches récentes",

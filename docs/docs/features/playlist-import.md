@@ -1,6 +1,8 @@
 ---
 sidebar_position: 4
-title: Playlist import
+title: "Import Spotify and Deezer playlists"
+sidebar_label: "Playlist import"
+description: "Import public Spotify and Deezer playlists into your self-hosted music server, and review the tracks that were not matched."
 ---
 
 # Playlist import

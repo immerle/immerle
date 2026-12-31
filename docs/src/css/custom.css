@@ -4,11 +4,13 @@
  * work well for content-centric websites.
  */
 
-/* Display + mono faces for the landing page (scoped via CSS vars below). */
-@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Space+Mono:wght@400;700&display=swap');
+/* Display + mono faces for the landing page (scoped via CSS vars below), served
+   from our own domain so that nothing blocks the first paint. */
+@import url('@fontsource-variable/bricolage-grotesque/wght.css');
+@import url('@fontsource/space-mono/latin-400.css');
 
 :root {
-  --immerle-display: 'Bricolage Grotesque', system-ui, sans-serif;
+  --immerle-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
   --immerle-mono: 'Space Mono', ui-monospace, monospace;
 
   /* Black navbar + footer on every page, to match the landing. */
@@ -40,7 +42,7 @@
   --ifm-footer-background-color: #0a0a0c;
 }
 
-/* Homepage: navbar overlays the hero — transparent at the top, ink once
+/* Homepage: navbar overlays the hero: transparent at the top, ink once
    scrolled. The `home-page` / `nav-scrolled` classes are toggled in index.tsx. */
 body.home-page .navbar {
   position: fixed;

@@ -12,10 +12,14 @@ import { queryClient } from '../src/query/queryClient';
 import { useAuth } from '../src/auth/store';
 import { useTheme } from '../src/theme/store';
 import { usePlayer } from '../src/audio/store';
+import { usePlayerShortcuts } from '../src/audio/shortcuts';
 import { useSearchUI } from '../src/search/store';
 import { useDownloads } from '../src/offline/store';
 import { useOfflineCatalog } from '../src/offline/catalog';
+import { QueuePanel } from '../src/components/QueuePanel';
 import { TrackMenu } from '../src/components/trackMenu';
+import { TrackEditorSheet } from '../src/components/TrackEditor';
+import { ConfirmHost } from '../src/components/ConfirmHost';
 import { ToastHost } from '../src/components/Toast';
 import { PlayerBar } from '../src/components/PlayerBar';
 import { TopBar } from '../src/components/TopBar';
@@ -26,6 +30,8 @@ import { LibrarySidebar } from '../src/components/LibrarySidebar';
 import { AdminSidebar } from '../src/components/AdminSidebar';
 import { MobileDrawer } from '../src/components/MobileDrawer';
 import { useUI } from '../src/stores/ui';
+import { useLibraryView } from '../src/stores/libraryView';
+import { i18n } from '../src/i18n';
 import { useLocale, useT } from '../src/i18n/store';
 import { useSelfServer } from '../src/api/selfServer';
 import { authRedirectHref, isPublicAuthPath } from '../src/auth/routeGuard';
@@ -33,6 +39,20 @@ import { palette } from '../src/theme/colors';
 import { WIDE_BREAKPOINT } from '../src/theme/layout';
 import { documentTitle } from '../src/utils/documentTitle';
 import { installRouterKeyStripper } from '../src/utils/routerKey';
+
+const OWN_HEADER = [
+  'admin/federation',
+  'admin/logs',
+  'admin/providers',
+  'admin/radio',
+  'admin/scan',
+  'admin/settings',
+  'admin/users',
+  'halloffame',
+  'halloffame/[username]',
+  'radios/index',
+  'radios/[country]',
+];
 
 /**
  * Root layout: wires global providers (gesture handler, safe area, query
@@ -43,6 +63,7 @@ import { installRouterKeyStripper } from '../src/utils/routerKey';
 export default function RootLayout() {
   const t = useT();
   const locale = useLocale((s) => s.preference);
+  usePlayerShortcuts();
   const { colorScheme } = useColorScheme();
   const { width } = useWindowDimensions();
   const pathname = usePathname();
@@ -54,6 +75,7 @@ export default function RootLayout() {
   const hydratePlayer = usePlayer((s) => s.hydrateSettings);
   const loadRecents = useSearchUI((s) => s.loadRecents);
   const hydrateUI = useUI((s) => s.hydrate);
+  const hydrateLibraryView = useLibraryView((s) => s.hydrate);
   const hydrateLocale = useLocale((s) => s.hydrate);
   const hydrateDownloads = useDownloads((s) => s.hydrate);
   const hydrateOfflineCatalog = useOfflineCatalog((s) => s.hydrate);
@@ -78,11 +100,12 @@ export default function RootLayout() {
     void initPlayer();
     void loadRecents();
     void hydrateUI();
+    void hydrateLibraryView();
     void hydrateLocale();
     void hydrateDownloads();
     void hydrateOfflineCatalog();
     void detectSelf();
-  }, [hydrateTheme, restore, hydratePlayer, initPlayer, loadRecents, hydrateUI, hydrateLocale, hydrateDownloads, hydrateOfflineCatalog, detectSelf]);
+  }, [hydrateTheme, restore, hydratePlayer, initPlayer, loadRecents, hydrateUI, hydrateLibraryView, hydrateLocale, hydrateDownloads, hydrateOfflineCatalog, detectSelf]);
 
   // Web only: expo-router disables automatic document titles, so set the
   // browser tab title from the current route.
@@ -99,6 +122,11 @@ export default function RootLayout() {
     if (Platform.OS === 'web') document.title = documentTitle(pathname);
   }, [pathname, locale]);
 
+  // Screen readers and the browser's translator rely on the page language.
+  useEffect(() => {
+    if (Platform.OS === 'web') document.documentElement.lang = i18n.locale;
+  }, [locale]);
+
   // Once the session is authenticated, the server is the source of truth for
   // the accent — pull it so the choice follows the user across devices.
   useEffect(() => {
@@ -114,6 +142,8 @@ export default function RootLayout() {
   // except on the immersive full-screen surfaces (player / queue).
   const immersive = pathname === '/player' || pathname === '/queue';
   const showSidebar = wide && authStatus === 'authenticated' && !immersive;
+  const queueOpen = useUI((s) => s.queueOpen);
+  const showQueue = queueOpen && wide && authStatus === 'authenticated' && pathname !== '/queue';
   // Inside the admin section the left rail becomes a page-nav menu instead of
   // the playlist library (immich-style).
   const inAdmin = pathname === '/admin' || pathname.startsWith('/admin/');
@@ -140,12 +170,13 @@ export default function RootLayout() {
             {/* Desktop: sidebar persists beside the content. Mobile: full width. */}
             <View style={{ flex: 1, flexDirection: 'row' }}>
               {showSidebar ? inAdmin ? <AdminSidebar /> : <LibrarySidebar /> : null}
-              <View style={{ flex: 1 }}>
+              <View role="main" style={{ flex: 1 }}>
                 <Stack
                   screenOptions={{
                     headerStyle: { backgroundColor: colors.background },
                     headerTitleStyle: { color: colors.foreground },
                     headerTintColor: colors.primary,
+                    headerShadowVisible: false,
                     contentStyle: { backgroundColor: colors.background },
                     // Otherwise the back button falls back to the previous
                     // screen's route name — e.g. the literal "(tabs)" group
@@ -162,8 +193,13 @@ export default function RootLayout() {
                   <Stack.Screen name="album/[id]" options={{ title: t('media.album.label'), headerShown: !wide }} />
                   <Stack.Screen name="artist/[id]" options={{ title: t('media.artist.label'), headerShown: !wide }} />
                   <Stack.Screen name="profile/[username]" options={{ title: t('settings.profile'), headerShown: !wide }} />
+                  <Stack.Screen name="library/[section]" options={{ headerShown: !wide }} />
                   <Stack.Screen name="genre/[id]" options={{ title: t('navigation.genre'), headerShown: !wide }} />
                   <Stack.Screen name="playlist/[id]" options={{ title: t('components.sidebar.playlist'), headerShown: !wide }} />
+                  {/* These draw their own header, from the first frame on. */}
+                  {OWN_HEADER.map((name) => (
+                    <Stack.Screen key={name} name={name} options={{ headerShown: false }} />
+                  ))}
                   <Stack.Screen name="liked" options={{ title: t('components.sidebar.likedSongs'), headerShown: !wide }} />
                   <Stack.Screen name="local" options={{ title: t('media.local.title'), headerShown: !wide }} />
                   <Stack.Screen name="jam/[id]" options={{ title: t('navigation.jam'), headerShown: !wide }} />
@@ -181,12 +217,17 @@ export default function RootLayout() {
                   <Stack.Screen name="discover" options={{ title: t('components.sidebar.publicPlaylists'), headerShown: !wide }} />
                 </Stack>
               </View>
+              {showQueue ? <QueuePanel /> : null}
             </View>
-            <PlayerBar />
+            <View role="region" aria-label={t('components.player.region')}>
+              <PlayerBar />
+            </View>
           </View>
           <TrackMenu />
+          <TrackEditorSheet />
           <SearchOverlay />
           {!wide ? <MobileDrawer /> : null}
+          <ConfirmHost />
           <ToastHost />
           </AccentScope>
         </QueryClientProvider>

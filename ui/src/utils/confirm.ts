@@ -1,13 +1,15 @@
 import { Alert, Platform } from 'react-native';
+import { i18n } from '../i18n';
+import { ConfirmRequest, useConfirm } from '../stores/confirm';
 
-/** Cross-platform yes/no confirm (window.confirm on web, Alert on native). */
-export function confirm(message: string, onYes: () => void, labels?: { cancel: string; ok: string }) {
+/** Asks before a destructive action: in-app dialog on web, system alert on native. */
+export function confirm(request: ConfirmRequest) {
   if (Platform.OS === 'web') {
-    if (window.confirm(message)) onYes();
+    useConfirm.getState().ask(request);
     return;
   }
-  Alert.alert(message, undefined, [
-    { text: labels?.cancel ?? 'Cancel', style: 'cancel' },
-    { text: labels?.ok ?? 'OK', style: 'destructive', onPress: onYes },
+  Alert.alert(request.title, request.message, [
+    { text: i18n.t('components.confirm.cancel'), style: 'cancel' },
+    { text: request.confirmLabel, style: 'destructive', onPress: request.onConfirm },
   ]);
 }

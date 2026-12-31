@@ -2979,6 +2979,8 @@ export interface paths {
                     limit?: number;
                     /** @description Offset for pagination */
                     offset?: number;
+                    /** @description Comma-separated track ids (max 200): returns just those tracks (unknown ids are skipped), ignoring query and pagination */
+                    ids?: string;
                 };
                 header?: never;
                 path?: never;
@@ -2993,6 +2995,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["immerle.trackListView"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -3029,7 +3040,71 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Edit many tracks' metadata
+         * @description Admin only. Sets the given fields (artist, album, album artist, genre, year, disc number) on every listed track, like editing a multi-selection in iTunes: fields left out of set are not touched. Each track goes through the single-track edit (tags written into the file when writable, catalog re-linked), so the tracks given the same album and album artist land on one album. Every edit is validated before any is applied. Returns a result per track and totals.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            /** @description Tracks and the fields to set on all of them */
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never> | components["schemas"]["immerle.trackBulkUpdateRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.trackBulkUpdateView"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+            };
+        };
         trace?: never;
     };
     "/admin/tracks/{id}": {
@@ -3107,7 +3182,7 @@ export interface paths {
         head?: never;
         /**
          * Edit track metadata
-         * @description Admin only. Edits a track's title, genre, year and track/disc number. Album and artist links are not changed.
+         * @description Admin only. Edits a track's title, artist, album, album artist, genre, year and track/disc number. The tags are written into the audio file when it is writable; otherwise (tagsWritable=false, see tagsReadOnlyReason) they are saved in Immerle only and a rescan restores the file's tags. A changed artist or album re-links the track as a rescan would.
          */
         patch: {
             parameters: {
@@ -3132,7 +3207,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.songView"];
+                        "application/json": components["schemas"]["immerle.adminTrackView"];
                     };
                 };
                 /** @description Bad Request */
@@ -3194,7 +3269,7 @@ export interface paths {
         get?: never;
         /**
          * Upload track cover
-         * @description Admin only. Replaces a single track's cover art with an uploaded image (multipart form field "file").
+         * @description Admin only. Replaces a single track's cover art with an uploaded image (multipart form field "file"), also embedding it in the audio file when that is writable (see tagsWritable).
          */
         put: {
             parameters: {
@@ -3220,7 +3295,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["immerle.songView"];
+                        "application/json": components["schemas"]["immerle.adminTrackView"];
                     };
                 };
                 /** @description Bad Request */
@@ -3655,6 +3730,10 @@ export interface paths {
                     fromYear?: number;
                     /** @description To year (for byYear) */
                     toYear?: number;
+                    /** @description Sort key, replaces the type's ordering */
+                    sort?: "name" | "artist" | "year" | "created" | "songCount" | "duration" | "playCount";
+                    /** @description Sort order */
+                    order?: "asc" | "desc";
                 };
                 header?: never;
                 path?: never;
@@ -3669,6 +3748,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["immerle.albumListView"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -4194,6 +4282,60 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/artists/{id}/top-songs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List an artist's top songs
+         * @description Returns the artist's tracks ranked by the caller's own play count. Tracks never played come last, with no playCount.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Maximum number of songs */
+                    count?: number;
+                };
+                header?: never;
+                path: {
+                    /** @description Artist id */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.songListView"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -6094,10 +6236,10 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Audio file */
-            requestBody: {
+            /** @description Audio file | Relative path of the file in an uploaded folder (keeps its sub-directories) */
+            requestBody?: {
                 content: {
-                    "application/x-www-form-urlencoded": Record<string, never>;
+                    "application/x-www-form-urlencoded": Record<string, never> | string;
                     "multipart/form-data": Record<string, never>;
                 };
             };
@@ -6113,6 +6255,24 @@ export interface paths {
                 };
                 /** @description missing file or unreadable audio */
                 400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description same file already in the library (params.trackId) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description file too large */
+                413: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -8816,7 +8976,7 @@ export interface paths {
         };
         /**
          * Search the catalog
-         * @description Searches artists, albums, songs, public playlists and radio stations (merging remote-provider results when enabled, plus public Spotify playlists when the built-in spotify-playlist provider is enabled), returned as one list ranked by relevance to the query. `type` scopes the search server-side to just that result type.
+         * @description Searches artists, albums, songs, public playlists and radio stations (merging remote-provider results when enabled, plus public Spotify playlists when the built-in spotify-playlist provider is enabled), returned as one list ranked by relevance to the query. `type` scopes the search server-side to just that result type. `source=local` leaves the remote providers and Spotify out, so clients can show the library right away while the full search runs.
          */
         get: {
             parameters: {
@@ -8825,6 +8985,8 @@ export interface paths {
                     q: string;
                     /** @description Scope to one result type: artist, album, song, playlist or radio (default: all) */
                     type?: string;
+                    /** @description Set to local to search only this server (default: all sources) */
+                    source?: string;
                     /** @description Max artists */
                     artistCount?: number;
                     /** @description Max albums */
@@ -9415,14 +9577,20 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List songs by genre
-         * @description Returns songs tagged with the given genre (paged).
+         * List songs
+         * @description Returns songs tagged with the given genre (paged). Without a genre, returns the whole local library, sorted by `sort` (title, artist, album, duration, year, genre, track, created, playCount; default newest first) and filtered by `query`.
          */
         get: {
             parameters: {
-                query: {
+                query?: {
                     /** @description Genre name */
-                    genre: string;
+                    genre?: string;
+                    /** @description Case-insensitive search over title/artist/album (without genre) */
+                    query?: string;
+                    /** @description Sort key (without genre) */
+                    sort?: "title" | "artist" | "album" | "duration" | "year" | "genre" | "track" | "created" | "playCount";
+                    /** @description Sort order (without genre) */
+                    order?: "asc" | "desc";
                     /** @description Page size */
                     count?: number;
                     /** @description Offset */
@@ -10867,6 +11035,68 @@ export interface components {
         "immerle.addCollaboratorBody": {
             username?: string;
         };
+        "immerle.adminTrackView": {
+            album: string;
+            albumArtist: string;
+            albumId: string;
+            artist: string;
+            artistId: string;
+            bitRate?: number;
+            bpm?: number;
+            /**
+             * @description Comment is a personal nostalgia note on this track (e.g. "listened to
+             *     this in college"). Only populated on Hall of Fame entries.
+             */
+            comment?: string;
+            composer?: string;
+            contentType?: string;
+            coverArt: string;
+            /** @description Created is when the track entered the library. */
+            created?: string;
+            discNo?: number;
+            duration: number;
+            genre?: string;
+            id: string;
+            lyrics?: string;
+            movementName?: string;
+            movementNumber?: number;
+            participants?: components["schemas"]["immerle.participantView"][];
+            playCount?: number;
+            rating?: number;
+            /**
+             * @description Remote marks a track not yet downloaded (an on-demand provider result,
+             *     not a row in the local catalog). Playing it streams progressively — the
+             *     server can't yet serve byte ranges for it, so seeking isn't available
+             *     until the background download finishes and it's replayed.
+             */
+            remote?: boolean;
+            replayGainAlbum?: number;
+            replayGainTrack?: number;
+            size?: number;
+            /**
+             * @description Per-user annotation state, populated only on catalog reads (album/artist/
+             *     song/search/playlist). Absent on upload/admin views, where it is not loaded.
+             */
+            starred?: string;
+            suffix?: string;
+            /**
+             * @description TagsReadOnlyReason says why tagsWritable is false: remote,
+             *     unsupported_format, read_only, missing or write_failed.
+             */
+            tagsReadOnlyReason?: string;
+            tagsWritable: boolean;
+            title: string;
+            titleSort?: string;
+            track?: number;
+            /**
+             * @description Unresolved marks a federated-playlist entry not yet matched to a local
+             *     track: id is empty and only title/artist/album are populated. Resolve it
+             *     via POST /playlists/{id}/tracks/{position}/resolve before playing.
+             */
+            unresolved?: boolean;
+            work?: string;
+            year?: number;
+        };
         "immerle.adminUserCreateRequest": {
             admin?: boolean;
             displayName?: string;
@@ -10899,10 +11129,12 @@ export interface components {
             artist: string;
             artistId: string;
             coverArt?: string;
+            created?: string;
             duration: number;
             genre?: string;
             id: string;
             name: string;
+            playCount?: number;
             songCount: number;
             starred?: string;
             tracks?: components["schemas"]["immerle.songView"][];
@@ -11838,6 +12070,8 @@ export interface components {
             composer?: string;
             contentType?: string;
             coverArt: string;
+            /** @description Created is when the track entered the library. */
+            created?: string;
             duration: number;
             genre?: string;
             id: string;
@@ -11958,16 +12192,45 @@ export interface components {
         "immerle.toggleRequest": {
             enabled?: boolean;
         };
+        "immerle.trackBulkResult": {
+            /** @description Error is not_found or internal: the track was not edited at all. */
+            error?: string;
+            fileWritten: boolean;
+            id: string;
+            /** @description TagsReadOnlyReason says why the file was left alone (see adminTrackView). */
+            tagsReadOnlyReason?: string;
+        };
+        "immerle.trackBulkSet": {
+            album?: string;
+            albumArtist?: string;
+            artist?: string;
+            discNo?: number;
+            genre?: string;
+            year?: number;
+        };
+        "immerle.trackBulkUpdateRequest": {
+            ids: string[];
+            set: components["schemas"]["immerle.trackBulkSet"];
+        };
+        "immerle.trackBulkUpdateView": {
+            failed: number;
+            filesWritten: number;
+            results: components["schemas"]["immerle.trackBulkResult"][];
+            updated: number;
+        };
         "immerle.trackListView": {
             limit: number;
             offset: number;
             total: number;
-            tracks: components["schemas"]["immerle.songView"][];
+            tracks: components["schemas"]["immerle.adminTrackView"][];
         };
         "immerle.trackTitleRequest": {
             title?: string;
         };
         "immerle.trackUpdateRequest": {
+            album?: string;
+            albumArtist?: string;
+            artist?: string;
             discNo?: number;
             genre?: string;
             title?: string;

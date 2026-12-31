@@ -33,6 +33,11 @@ type Scanner struct {
 	mu       sync.Mutex
 	scanning bool
 
+	// indexMu serializes the catalog writes of indexFile: artist/album rows are
+	// find-then-insert under unique indexes, so parallel ingests (bulk uploads)
+	// of one new album would otherwise collide.
+	indexMu sync.Mutex
+
 	// onComplete, if set, runs after every full scan (initial, periodic or
 	// manual). Used to refresh derived caches (library stats) and wake the artist
 	// image enricher.
@@ -250,47 +255,17 @@ func (s *Scanner) indexFile(ctx context.Context, path string, existingPaths map[
 	if err != nil {
 		return "", false, err
 	}
+	s.indexMu.Lock()
+	defer s.indexMu.Unlock()
 
 	now := time.Now()
 
-	// Resolve the artist. For compilations we still attribute the track to its
-	// performing artist, but album artist drives album grouping.
-	albumArtistName := firstNonEmpty(md.AlbumArtist, md.Artist)
-	albumArtistID, err := s.catalog.UpsertArtist(ctx, models.Artist{
-		ID:        uuid.NewString(),
-		Name:      albumArtistName,
-		SortName:  firstNonEmpty(md.AlbumArtistSort, md.ArtistSort, albumArtistName),
-		MBID:      md.MBArtistID,
-		CreatedAt: now,
-	})
-	if err != nil {
-		return "", false, err
-	}
-
-	trackArtistID := albumArtistID
-	if md.Artist != "" && md.Artist != albumArtistName {
-		trackArtistID, err = s.catalog.UpsertArtist(ctx, models.Artist{
-			ID:        uuid.NewString(),
-			Name:      md.Artist,
-			SortName:  firstNonEmpty(md.ArtistSort, md.Artist),
-			CreatedAt: now,
-		})
-		if err != nil {
-			return "", false, err
-		}
-	}
-
-	albumID, err := s.catalog.UpsertAlbum(ctx, models.Album{
-		ID:            uuid.NewString(),
-		Name:          md.Album,
-		SortName:      firstNonEmpty(md.AlbumSort, md.Album),
-		ArtistID:      albumArtistID,
-		MBID:          md.MBAlbumID,
-		Year:          md.Year,
-		Genre:         md.Genre,
-		IsCompilation: md.Compilation,
-		CreatedAt:     now,
-	})
+	trackArtistID, albumID, err := s.catalog.ResolveTrackLinks(ctx, persistence.TrackLinks{
+		Artist: md.Artist, ArtistSort: md.ArtistSort,
+		AlbumArtist: md.AlbumArtist, AlbumArtistSort: md.AlbumArtistSort, MBArtistID: md.MBArtistID,
+		Album: md.Album, AlbumSort: md.AlbumSort, MBAlbumID: md.MBAlbumID,
+		Genre: md.Genre, Year: md.Year, Compilation: md.Compilation,
+	}, now)
 	if err != nil {
 		return "", false, err
 	}

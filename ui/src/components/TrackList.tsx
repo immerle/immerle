@@ -1,13 +1,22 @@
 import { useCallback } from 'react';
+import { Platform } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { Song } from '../api/subsonic/types';
+import { useContentWidth } from '../theme/useContentWidth';
 import { TrackRow } from './TrackRow';
 import { usePlayer } from '../audio/store';
 import { useTrackMenu } from './trackMenu';
+import { anchorOf } from '../utils/menuAnchor';
+import type { TrackSelection } from './TrackSelection';
+
+/** Room for an album column beside the sidebar. */
+export const COLUMNS_MIN_WIDTH = 1000;
 
 interface TrackListProps {
   songs: Song[];
   showArtwork?: boolean;
+  /** See TrackRow: the artist not to repeat on every row. */
+  hideArtist?: string;
   /** Header rendered above the list (e.g. album hero). */
   header?: React.ReactElement;
   /** Footer (e.g. bottom padding for the mini-player). */
@@ -27,6 +36,8 @@ interface TrackListProps {
    * unresolved track hit later in playback can resolve itself instead of just
    * skipping (see resolveAndPlayUnresolved in audio/store.ts). */
   playlistId?: string;
+  /** Multi-selection for the admin tag editor (see useTrackSelection). */
+  selection?: TrackSelection;
 }
 
 /**
@@ -38,6 +49,7 @@ interface TrackListProps {
 export function TrackList({
   songs,
   showArtwork = true,
+  hideArtist,
   header,
   footer,
   refreshing,
@@ -46,10 +58,14 @@ export function TrackList({
   onEditTrack,
   onPlayUnresolved,
   playlistId,
+  selection,
 }: TrackListProps) {
   const playSongs = usePlayer((s) => s.playSongs);
   const current = usePlayer((s) => (s.index >= 0 ? s.songs[s.index]?.id : undefined));
   const openMenu = useTrackMenu((s) => s.open);
+
+  // An album's own page needs no album column.
+  const columns = useContentWidth() >= COLUMNS_MIN_WIDTH && Platform.OS === 'web' && showArtwork;
 
   const renderItem = useCallback(
     ({ item, index }: { item: Song; index: number }) => (
@@ -58,11 +74,21 @@ export function TrackList({
         active={item.id === current}
         showArtwork={showArtwork}
         rank={showRank ? index + 1 : undefined}
-        onPress={() => (item.unresolved ? onPlayUnresolved?.(item, index) : playSongs(songs, index, playlistId))}
-        onMore={() => openMenu(item, onEditTrack ? { onEdit: onEditTrack } : undefined)}
+        onPress={(e) => selection?.press(index, e) || (item.unresolved ? onPlayUnresolved?.(item, index) : playSongs(songs, index, playlistId))}
+        columns={columns}
+        hideArtist={hideArtist}
+        selected={selection?.active ? selection.selected.has(item.id) : undefined}
+        onMore={(e) =>
+          openMenu(item, {
+            onEdit: onEditTrack,
+            anchor: anchorOf(e),
+            onSelect: selection?.enabled && !selection.active ? () => selection.start(index) : undefined,
+            editIds: selection?.editIds(item.id),
+          })
+        }
       />
     ),
-    [songs, current, showArtwork, showRank, playSongs, openMenu, onEditTrack, onPlayUnresolved, playlistId],
+    [songs, current, columns, showArtwork, hideArtist, showRank, playSongs, openMenu, onEditTrack, onPlayUnresolved, playlistId, selection],
   );
 
   return (
@@ -70,6 +96,8 @@ export function TrackList({
       data={songs}
       keyExtractor={(item, i) => `${item.id}:${i}`}
       renderItem={renderItem}
+      // Rows are only drawn again when this changes: it follows the active track.
+      extraData={renderItem}
       estimatedItemSize={64}
       ListHeaderComponent={header}
       ListFooterComponent={footer}

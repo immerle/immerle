@@ -2,6 +2,8 @@ import { useMemo } from 'react';
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { areaColor } from '../../src/theme/plumage';
+import { heading } from '../../src/utils/heading';
 import { useRadioStations, useRadioLike } from '../../src/query/radio';
 import { useAuth } from '../../src/auth/store';
 import { usePlayer } from '../../src/audio/store';
@@ -12,6 +14,7 @@ import { Ionicon } from '../../src/components/Ionicon';
 import { RadioStation } from '../../src/api/immerle/types';
 import { useColors } from '../../src/theme/colors';
 import { useT } from '../../src/i18n/store';
+import { text } from '../../src/theme/text';
 
 /** Stations of one country group, or the user's favorites when country=favorites. */
 export default function CountryRadios() {
@@ -60,16 +63,16 @@ export default function CountryRadios() {
       <Stack.Screen options={{ headerShown: false }} />
       <View className="flex-1 bg-background">
         <ScrollView contentContainerStyle={{ paddingBottom: 16 }}>
-          <HeroBackdrop url={heroUrl} tint={colors.primary} height={wide ? 170 : 150 + insets.top}>
+          <HeroBackdrop url={heroUrl} tint={areaColor.radio} height={wide ? 170 : 150 + insets.top}>
             {!wide ? (
               <View className="absolute left-4 z-10" style={{ top: insets.top + 8 }}>
                 <IconButton name="chevron-back" size={24} color="#fff" onPress={() => router.back()} accessibilityLabel={t('components.admin.back')} />
               </View>
             ) : null}
             <View className="px-4 pb-3">
-              <Text
+              <Text {...heading(1)}
                 numberOfLines={1}
-                className={`font-extrabold tracking-tight text-white ${wide ? 'text-4xl' : 'text-3xl'}`}
+                className={wide ? text.heroWide : text.hero}
               >
                 {title}
               </Text>
@@ -85,10 +88,10 @@ export default function CountryRadios() {
                 <Pressable
                   key={s.id}
                   onPress={() => playRadio({ id: s.id, name: s.name, streamUrl: s.streamUrl, hasCover: s.hasCover })}
-                  className="flex-row items-center gap-3 rounded-xl bg-surface px-3 py-2 active:opacity-70"
+                  className="flex-row items-center gap-3 rounded-xl bg-surface px-3 py-2 web:hover:brightness-hover active:opacity-70"
                 >
                   <StationCover uri={s.hasCover && client ? client.radioCoverUrl(s.id) : undefined} size={48} rounded={8} />
-                  <Text numberOfLines={1} className="flex-1 text-base font-semibold text-foreground">{s.name}</Text>
+                  <Text numberOfLines={1} className={`flex-1 ${text.card}`}>{s.name}</Text>
                   <IconButton
                     name={s.liked ? 'heart' : 'heart-outline'}
                     color={s.liked ? colors.primary : colors.muted}

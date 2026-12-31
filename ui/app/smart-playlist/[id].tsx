@@ -123,13 +123,13 @@ export default function SmartPlaylistEditor() {
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
-      <AdminScroll header={<AdminHeader color={colors.primary} title={isNew ? t('smart.newTitle') : t('smart.editTitle')} subtitle={t('smart.editSubtitle')} />}>
+      <AdminScroll header={<AdminHeader title={isNew ? t('smart.newTitle') : t('smart.editTitle')} subtitle={t('smart.editSubtitle')} />}>
         <Card className="gap-3">
           <Field label={t('smart.name')} placeholder={t('smart.namePlaceholder')} value={name} onChangeText={setName} />
         </Card>
 
         <Card className="gap-3">
-          <CardTitle icon="funnel" color="#3b82f6" title={t('smart.conditions')} />
+          <CardTitle icon="funnel" title={t('smart.conditions')} />
           <View className="flex-row items-center gap-2">
             <Text className="text-sm text-muted">{t('smart.matchLabel')}</Text>
             <View className="flex-1">
@@ -189,7 +189,7 @@ export default function SmartPlaylistEditor() {
         </Card>
 
         <Card className="gap-3">
-          <CardTitle icon="swap-vertical" color="#a855f7" title={t('smart.sortTitle')} />
+          <CardTitle icon="swap-vertical" title={t('smart.sortTitle')} />
           <Select<string> value={sort} options={SORTS.filter((s) => sonic || !SONIC_KEYS.has(s)).map((s) => ({ value: s, label: t(`smart.sort.${s}`) }))} onChange={setSort} />
           {sort !== 'none' && sort !== 'random' ? (
             <Select<'asc' | 'desc'>

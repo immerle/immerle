@@ -1,8 +1,7 @@
 import { create } from 'zustand';
-import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { colorScheme } from 'nativewind';
-import { contrastForeground, hexToChannels, normalizeHex } from './accent';
+import { normalizeHex } from './accent';
 import { useAuth } from '../auth/store';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
@@ -12,7 +11,7 @@ const ACCENT_KEY = 'immerle.accent.v1';
 
 interface ThemeState {
   preference: ThemePreference;
-  /** Custom accent hex, or null for the default green. */
+  /** Custom accent hex, or null for the default one. */
   accent: string | null;
   /** True once persisted preferences have been read and applied (gates the UI). */
   hydrated: boolean;
@@ -29,31 +28,11 @@ interface ThemeState {
 }
 
 /**
- * On web, override the accent CSS variables on the document root so the change
- * reaches everything (including modals/portals). The neutral and semantic
- * variables are left untouched. (Native uses a `vars()` wrapper + `useColors`.)
- */
-function applyAccentWeb(hex: string | null) {
-  if (Platform.OS !== 'web' || typeof document === 'undefined') return;
-  const root = document.documentElement;
-  if (hex) {
-    const ch = hexToChannels(hex);
-    root.style.setProperty('--color-primary', ch);
-    root.style.setProperty('--color-accent', ch);
-    root.style.setProperty('--color-primary-foreground', hexToChannels(contrastForeground(hex)));
-  } else {
-    root.style.removeProperty('--color-primary');
-    root.style.removeProperty('--color-accent');
-    root.style.removeProperty('--color-primary-foreground');
-  }
-}
-
-/**
  * Drives the app's light/dark appearance through NativeWind's `colorScheme` and
  * the user's accent color. Both persist across restarts.
  */
 export const useTheme = create<ThemeState>((set) => ({
-  // Dark by default — the Spotify-style look; users can switch in Settings.
+  // Dark by default; users can switch in Settings.
   preference: 'dark',
   accent: null,
   hydrated: false,
@@ -64,7 +43,6 @@ export const useTheme = create<ThemeState>((set) => ({
       const pref = stored ?? 'dark';
       colorScheme.set(pref);
       const accent = normalizeHex((await AsyncStorage.getItem(ACCENT_KEY)) ?? '');
-      applyAccentWeb(accent);
       set({ preference: pref, accent, hydrated: true });
     } catch {
       colorScheme.set('dark');
@@ -80,7 +58,6 @@ export const useTheme = create<ThemeState>((set) => ({
 
   setAccent: (hex) => {
     const accent = hex ? normalizeHex(hex) : null;
-    applyAccentWeb(accent);
     set({ accent });
     if (accent) void AsyncStorage.setItem(ACCENT_KEY, accent);
     else void AsyncStorage.removeItem(ACCENT_KEY);
@@ -96,7 +73,6 @@ export const useTheme = create<ThemeState>((set) => ({
     try {
       const theme = await client.getTheme();
       const accent = normalizeHex(theme.accentColor ?? '');
-      applyAccentWeb(accent);
       set({ accent });
       if (accent) void AsyncStorage.setItem(ACCENT_KEY, accent);
       else void AsyncStorage.removeItem(ACCENT_KEY);

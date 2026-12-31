@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, Platform, Pressable, Switch, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
-import * as ImagePicker from 'expo-image-picker';
 import {
   useLibraryStats,
   useScanProgress,
@@ -12,13 +11,18 @@ import {
 import { useAdminTracks, useSonicDuplicates, useTrackMutations } from '../../src/query/tracks';
 import { useAuth } from '../../src/auth/store';
 import { Song } from '../../src/api/subsonic/types';
+import { AdminTrack } from '../../src/api/immerle/types';
 import { Badge, Button, Card, ErrorState, Field, Loading } from '../../src/components/ui';
-import { AdminHeader, AdminScroll, CardTitle } from '../../src/components/AdminUI';
+import { AdminHeader, AdminScroll, CardTitle, IconTile } from '../../src/components/AdminUI';
 import { CoverArt } from '../../src/components/CoverArt';
 import { Ionicon } from '../../src/components/Ionicon';
-import { formatBytes, formatCount, formatDuration } from '../../src/utils/format';
+import { formatBytes, formatCount, formatDateTime, formatDuration } from '../../src/utils/format';
 import { useColors } from '../../src/theme/colors';
 import { useT } from '../../src/i18n/store';
+import { confirm } from '../../src/utils/confirm';
+import { text } from '../../src/theme/text';
+import { Switch } from '../../src/components/Switch';
+import { TrackInfoForm } from '../../src/components/TrackEditor';
 
 const PAGE_SIZE = 50;
 
@@ -37,22 +41,22 @@ export default function AdminScan() {
     <>
       <Stack.Screen options={{ headerShown: false }} />
       <AdminScroll
-        header={<AdminHeader color="#f59e0b" title={t('admin.scan.title')} subtitle={t('admin.scan.headerSubtitle')} />}
+        header={<AdminHeader title={t('admin.scan.title')} subtitle={t('admin.scan.headerSubtitle')} />}
       >
         <View className="flex-row flex-wrap gap-2.5">
-          <StatTile icon="people" color="#3b82f6" label={t('admin.scan.artists')} value={formatCount(stats.data?.artistCount)} />
-          <StatTile icon="albums" color="#8b5cf6" label={t('admin.scan.albums')} value={formatCount(stats.data?.albumCount)} />
-          <StatTile icon="musical-notes" color="#1ed760" label={t('admin.scan.songs')} value={formatCount(stats.data?.songCount)} />
-          <StatTile icon="server" color="#f59e0b" label={t('admin.scan.space')} value={stats.data ? formatBytes(stats.data.totalSize) : '—'} />
+          <StatTile icon="people" label={t('admin.scan.artists')} value={formatCount(stats.data?.artistCount)} />
+          <StatTile icon="albums" label={t('admin.scan.albums')} value={formatCount(stats.data?.albumCount)} />
+          <StatTile icon="musical-notes" label={t('admin.scan.songs')} value={formatCount(stats.data?.songCount)} />
+          <StatTile icon="server" label={t('admin.scan.space')} value={stats.data ? formatBytes(stats.data.totalSize) : '—'} />
         </View>
         {stats.data?.lastScan ? (
-          <Text className="px-1 text-xs text-muted">{t('admin.scan.lastScan', { date: stats.data.lastScan })}</Text>
+          <Text className="px-1 text-xs text-muted">{t('admin.scan.lastScan', { date: formatDateTime(stats.data.lastScan) })}</Text>
         ) : null}
 
         <Card className="gap-3">
           <CardTitle
             icon={scanning ? 'sync' : 'checkmark-circle'}
-            color={scanning ? '#f59e0b' : colors.success}
+            color={scanning ? colors.primary : colors.success}
             title={scanning ? t('admin.scan.scanning') : t('admin.scan.upToDate')}
           />
 
@@ -94,7 +98,6 @@ export default function AdminScan() {
  * doesn't expose the settings endpoint. */
 function ScanConfigCard() {
   const t = useT();
-  const colors = useColors();
   const q = useSettings();
   const update = useUpdateSettings();
   const [interval, setIntervalS] = useState('');
@@ -103,7 +106,7 @@ function ScanConfigCard() {
   useEffect(() => {
     const s = q.data?.settings.scan;
     if (!s) return;
-    setIntervalS(String(s.intervalSeconds ?? 0));
+    setIntervalS(String(Number(((s.intervalSeconds ?? 0) / 60).toFixed(2))));
     setWatch(s.watch ?? false);
   }, [q.data?.settings.scan]);
 
@@ -111,11 +114,11 @@ function ScanConfigCard() {
   const pendingWatch = (q.data.pendingRestart ?? []).includes('scan.watch');
 
   const save = () =>
-    update.mutate({ scan: { intervalSeconds: Number(interval) || 0, watch } });
+    update.mutate({ scan: { intervalSeconds: Math.round((Number(interval.replace(',', '.')) || 0) * 60), watch } });
 
   return (
     <Card className="gap-3">
-      <CardTitle icon="time-outline" color="#0ea5e9" title={t('admin.scan.autoScan')} />
+      <CardTitle icon="time-outline" title={t('admin.scan.autoScan')} />
       <Field
         label={t('admin.scan.intervalLabel')}
         keyboardType="number-pad"
@@ -127,7 +130,7 @@ function ScanConfigCard() {
           <Text className="text-sm text-foreground">{t('admin.scan.watchFiles')}</Text>
           <Badge label={t('admin.scan.restart')} tone="default" />
         </View>
-        <Switch value={watch} onValueChange={setWatch} trackColor={{ true: colors.primary, false: colors.border }} />
+        <Switch accessibilityLabel={t('admin.scan.watchFiles')} value={watch} onValueChange={setWatch} />
       </View>
       {pendingWatch ? (
         <Text className="text-xs text-danger">{t('admin.scan.restartNotice')}</Text>
@@ -163,7 +166,7 @@ function TracksCard() {
 
   return (
     <Card className="gap-3">
-      <CardTitle icon="musical-notes" color="#1ed760" title={t('admin.tracks.title')} />
+      <CardTitle icon="musical-notes" title={t('admin.tracks.title')} />
       <Text className="text-xs text-muted">{t('admin.tracks.trackCount', { count: total })}</Text>
       <Field
         label={t('admin.tracks.searchLabel')}
@@ -233,19 +236,17 @@ function DuplicatesCard() {
 
   if (!client?.isFeatureEnabled('sonicDuplicates')) return null;
 
-  const confirmDelete = (track: Song) => {
-    const doDelete = () => remove.mutate(track.id);
-    if (Platform.OS === 'web') doDelete();
-    else
-      Alert.alert(t('admin.tracks.deleteConfirmTitle'), track.title, [
-        { text: t('admin.tracks.cancel'), style: 'cancel' },
-        { text: t('admin.tracks.delete'), style: 'destructive', onPress: doDelete },
-      ]);
-  };
+  const confirmDelete = (track: Song) =>
+    confirm({
+      title: t('admin.tracks.deleteConfirmTitle'),
+      message: t('admin.tracks.deleteConfirmMessage', { title: track.title }),
+      confirmLabel: t('admin.tracks.delete'),
+      onConfirm: () => remove.mutate(track.id),
+    });
 
   return (
     <Card className="gap-3">
-      <CardTitle icon="copy-outline" color="#f59e0b" title={t('admin.duplicates.title')} />
+      <CardTitle icon="copy-outline" title={t('admin.duplicates.title')} />
       <Text className="text-xs text-muted">{t('admin.duplicates.description')}</Text>
       {!asked ? (
         <Button title={t('admin.duplicates.search')} icon="search" variant="secondary" onPress={() => setAsked(true)} />
@@ -297,116 +298,55 @@ function TrackRow({
   expanded,
   onToggle,
 }: {
-  track: Song;
+  track: AdminTrack;
   first: boolean;
   expanded: boolean;
   onToggle: () => void;
 }) {
   const t = useT();
   const colors = useColors();
-  const { update, uploadCover, remove } = useTrackMutations();
+  const { remove } = useTrackMutations();
 
-  const [title, setTitle] = useState(track.title);
-  const [genre, setGenre] = useState(track.genre ?? '');
-  const [year, setYear] = useState(track.year ? String(track.year) : '');
-  const [trackNo, setTrackNo] = useState(track.track ? String(track.track) : '');
-
-  const save = () =>
-    update.mutate({
-      id: track.id,
-      edit: {
-        title: title.trim(),
-        genre: genre.trim(),
-        year: Number(year) || 0,
-        trackNo: Number(trackNo) || 0,
-      },
+  const confirmDelete = () =>
+    confirm({
+      title: t('admin.tracks.deleteConfirmTitle'),
+      message: t('admin.tracks.deleteConfirmMessage', { title: track.title }),
+      confirmLabel: t('admin.tracks.delete'),
+      onConfirm: () => remove.mutate(track.id),
     });
-
-  const pickCover = async () => {
-    if (Platform.OS !== 'web') {
-      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!perm.granted) return;
-    }
-    const res = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      quality: 0.9,
-    });
-    if (res.canceled || !res.assets?.length) return;
-    const asset = res.assets[0];
-    uploadCover.mutate({ id: track.id, uri: asset.uri, mime: asset.mimeType ?? 'image/jpeg' });
-  };
-
-  const confirmDelete = () => {
-    const doDelete = () => remove.mutate(track.id);
-    if (Platform.OS === 'web') doDelete();
-    else
-      Alert.alert(t('admin.tracks.deleteConfirmTitle'), track.title, [
-        { text: t('admin.tracks.cancel'), style: 'cancel' },
-        { text: t('admin.tracks.delete'), style: 'destructive', onPress: doDelete },
-      ]);
-  };
 
   return (
     <View className={first ? '' : 'border-t border-border'}>
-      <Pressable onPress={onToggle} className="flex-row items-center gap-3 px-3 py-2.5 active:bg-surface-alt">
+      <Pressable onPress={onToggle} className="flex-row items-center gap-3 px-3 py-2.5 web:hover:bg-surface-alt active:bg-surface-alt">
         <CoverArt coverArt={track.coverArt} size={44} />
         <View className="flex-1">
-          <Text className="text-base font-semibold text-foreground" numberOfLines={1}>
+          <Text className={text.card} numberOfLines={1}>
             {track.title}
           </Text>
           <Text className="text-xs text-muted" numberOfLines={1}>
             {track.artist} · {track.album}
           </Text>
         </View>
-        <Text className="text-xs text-muted">{formatDuration(track.duration)}</Text>
+        <Text className="text-xs text-muted" style={{ fontVariant: ['tabular-nums'] }}>{formatDuration(track.duration)}</Text>
         <Ionicon name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.muted} />
       </Pressable>
 
       {expanded ? (
-        <View className="gap-2 px-3 pb-3">
-          <View className="flex-row items-center gap-3">
-            <CoverArt coverArt={track.coverArt} size={64} />
-            <View className="flex-1">
-              <Button
-                title={t('admin.tracks.changeCover')}
-                size="sm"
-                variant="secondary"
-                icon="image-outline"
-                loading={uploadCover.isPending}
-                onPress={pickCover}
-              />
-            </View>
-          </View>
-
-          <Field label={t('admin.tracks.titleLabel')} value={title} onChangeText={setTitle} />
-          <Field label={t('admin.tracks.genreLabel')} value={genre} onChangeText={setGenre} />
-          <View className="flex-row gap-2">
-            <View className="flex-1">
-              <Field label={t('admin.tracks.yearLabel')} keyboardType="number-pad" value={year} onChangeText={setYear} />
-            </View>
-            <View className="flex-1">
-              <Field label={t('admin.tracks.trackNoLabel')} keyboardType="number-pad" value={trackNo} onChangeText={setTrackNo} />
-            </View>
-          </View>
-
-          <View className="flex-row gap-2">
-            <View className="flex-1">
-              <Button title={t('admin.tracks.save')} size="sm" icon="checkmark" loading={update.isPending} onPress={save} />
-            </View>
-            <Button title={t('admin.tracks.delete')} size="sm" icon="trash-outline" variant="danger" loading={remove.isPending} onPress={confirmDelete} />
-          </View>
+        <View className="px-3 pb-3">
+          <TrackInfoForm
+            tracks={[track]}
+            actions={<Button title={t('admin.tracks.delete')} size="sm" icon="trash-outline" variant="danger" loading={remove.isPending} onPress={confirmDelete} />}
+          />
         </View>
       ) : null}
     </View>
   );
 }
 
-function StatTile({ icon, color, label, value }: { icon: string; color: string; label: string; value: string }) {
+function StatTile({ icon, label, value }: { icon: string; label: string; value: string }) {
   return (
-    <View className="min-w-[46%] flex-1 flex-row items-center gap-3 rounded-2xl bg-surface p-3.5">
-      <View className="h-10 w-10 items-center justify-center rounded-xl" style={{ backgroundColor: color + '22' }}>
-        <Ionicon name={icon} size={20} color={color} />
-      </View>
+    <View className="min-w-[46%] flex-1 flex-row items-center gap-3 rounded-xl bg-surface p-3.5">
+      <IconTile icon={icon} />
       <View className="flex-1">
         <Text className="text-xl font-bold text-foreground" numberOfLines={1}>
           {value}

@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { searchNav, useSearchUI } from '../search/store';
+import { SEARCH_BAR_ID, searchNav, useSearchUI } from '../search/store';
 import { SearchResults } from './SearchResults';
 import { SearchTypeFilterButton } from './SearchTypeFilter';
 import { Field } from './ui';
@@ -71,6 +71,17 @@ export function SearchOverlay() {
     return () => document.removeEventListener('keydown', onKey, true);
   }, [wide, open, activeIndex, setActiveIndex, close]);
 
+  // The backdrop starts under the header, so it misses presses on the header itself.
+  useEffect(() => {
+    if (!wide || !open || typeof document === 'undefined') return;
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target instanceof Element ? e.target : null;
+      if (target?.closest('[role="banner"]') && !target.closest(`#${SEARCH_BAR_ID}`)) close();
+    };
+    document.addEventListener('pointerdown', onPointerDown, true);
+    return () => document.removeEventListener('pointerdown', onPointerDown, true);
+  }, [wide, open, close]);
+
   // --- Mobile: full-screen modal -----------------------------------------
   if (!wide) {
     return (
@@ -94,7 +105,7 @@ export function SearchOverlay() {
                 clearButtonMode="while-editing"
               />
             </View>
-            <Pressable onPress={close} hitSlop={8} className="active:opacity-60">
+            <Pressable onPress={close} hitSlop={8} className="web:hover:brightness-hover active:opacity-60">
               <Text className="text-base font-semibold text-primary">{t('components.search.cancel')}</Text>
             </Pressable>
           </View>
@@ -116,7 +127,7 @@ export function SearchOverlay() {
       <View pointerEvents="box-none" className="items-center">
         <View
           pointerEvents="auto"
-          className="mt-2 w-full max-w-[600px] overflow-hidden rounded-2xl border border-border bg-surface"
+          className="mt-2 w-full max-w-[600px] overflow-hidden rounded-xl border border-border bg-surface"
           style={{
             // Concrete px cap (not '80%'): the parent has auto height, so a
             // percentage maxHeight doesn't resolve on web and the inner

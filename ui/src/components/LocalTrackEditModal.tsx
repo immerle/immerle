@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, Modal, Platform, Pressable, Text, View } from 'react-native';
+import { Modal, Platform, Pressable, Text, View } from 'react-native';
 import { Song } from '../api/subsonic/types';
 import { CoverArt } from './CoverArt';
 import { Ionicon } from './Ionicon';
@@ -7,18 +7,8 @@ import { Field } from './ui';
 import { useDeleteTrack, useRenameTrack, useSetTrackCover } from '../query/local';
 import { useColors } from '../theme/colors';
 import { useT } from '../i18n/store';
-
-/** Cross-platform yes/no confirm (window.confirm on web, Alert on native). */
-function confirm(message: string, onYes: () => void) {
-  if (Platform.OS === 'web') {
-    if (window.confirm(message)) onYes();
-    return;
-  }
-  Alert.alert(message, undefined, [
-    { text: 'Annuler', style: 'cancel' },
-    { text: 'OK', style: 'destructive', onPress: onYes },
-  ]);
-}
+import { confirm } from '../utils/confirm';
+import { text } from '../theme/text';
 
 /** Pick a single image File via a transient input (web only). */
 function pickImage(): Promise<File | null> {
@@ -67,9 +57,13 @@ export function LocalTrackEditModal({ song, onClose }: { song: Song | null; onCl
     );
   };
 
-  const remove = () => {
-    confirm(t('media.local.deleteConfirm'), () => del.mutate(song.id, { onSuccess: onClose }));
-  };
+  const remove = () =>
+    confirm({
+      title: t('media.local.deleteConfirm'),
+      message: song.title,
+      confirmLabel: t('admin.tracks.delete'),
+      onConfirm: () => del.mutate(song.id, { onSuccess: onClose }),
+    });
 
   return (
     <Modal transparent animationType="slide" visible onRequestClose={onClose}>
@@ -79,15 +73,15 @@ export function LocalTrackEditModal({ song, onClose }: { song: Song | null; onCl
             <View className="h-1 w-10 rounded-full bg-border" />
           </View>
 
-          <Text className="pb-4 text-lg font-bold text-foreground">{t('media.local.editTitle')}</Text>
+          <Text className={`pb-4 ${text.dialog}`}>{t('media.local.editTitle')}</Text>
 
           <View className="flex-row items-center gap-4 pb-4">
-            <CoverArt coverArt={coverArt} size={72} rounded="rounded-lg" />
+            <CoverArt coverArt={coverArt} size={72} rounded="rounded-md" />
             {Platform.OS === 'web' ? (
               <Pressable
                 onPress={changeCover}
                 disabled={setCover.isPending}
-                className="flex-row items-center gap-2 rounded-xl border border-border px-4 py-3 active:opacity-70"
+                className="flex-row items-center gap-2 rounded-xl border border-border px-4 py-3 web:hover:brightness-hover active:opacity-70"
               >
                 <Ionicon name="image-outline" size={18} color={colors.foreground} />
                 <Text className="text-sm font-medium text-foreground">
@@ -109,19 +103,19 @@ export function LocalTrackEditModal({ song, onClose }: { song: Song | null; onCl
             <Pressable
               onPress={remove}
               disabled={del.isPending}
-              className="flex-row items-center gap-2 rounded-xl px-3 py-3 active:opacity-70"
+              className="flex-row items-center gap-2 rounded-xl px-3 py-3 web:hover:brightness-hover active:opacity-70"
             >
               <Ionicon name="trash-outline" size={18} color={colors.danger} />
               <Text className="font-medium text-danger">{t('media.local.delete')}</Text>
             </Pressable>
             <View className="flex-row gap-2">
-              <Pressable onPress={onClose} className="rounded-xl px-4 py-3 active:opacity-70">
+              <Pressable onPress={onClose} className="rounded-xl px-4 py-3 web:hover:brightness-hover active:opacity-70">
                 <Text className="font-medium text-muted">{t('media.local.cancel')}</Text>
               </Pressable>
             <Pressable
               onPress={save}
               disabled={rename.isPending || !title.trim()}
-              className="rounded-xl bg-primary px-4 py-3 active:opacity-80"
+              className="rounded-xl bg-primary px-4 py-3 web:hover:brightness-hover active:opacity-80"
             >
               <Text className="font-semibold text-primary-foreground">{t('media.local.save')}</Text>
             </Pressable>

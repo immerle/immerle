@@ -1,7 +1,9 @@
 ---
 slug: /
 sidebar_position: 1
-title: Introduction
+title: "What is Immerle? The self-hosted music server"
+sidebar_label: "Introduction"
+description: "Immerle is a free, open source, self-hosted music server with its own web, desktop and Android apps, a terminal client and Subsonic support."
 ---
 
 # Immerle

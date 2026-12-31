@@ -1,10 +1,14 @@
-import { Text, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { Stack } from 'expo-router';
+import { areaColor } from '../src/theme/plumage';
+import { PlumageCover } from '../src/components/PlumageCover';
+import { MediaHeader } from '../src/components/MediaHeader';
+import { WIDE_BREAKPOINT } from '../src/theme/layout';
 import { useStarred } from '../src/query/library';
+import { MediaPageSkeleton } from '../src/components/skeletons';
 import { TrackList } from '../src/components/TrackList';
-import { LikedCover } from '../src/components/LikedCover';
-import { PlayButton } from '../src/components/PlayButton';
-import { EmptyState, ErrorState, IconButton, Loading } from '../src/components/ui';
+import { ContextPlayButton } from '../src/components/ContextPlayButton';
+import { EmptyState, ErrorState, IconButton } from '../src/components/ui';
 import { usePlayer } from '../src/audio/store';
 import { formatDuration } from '../src/utils/format';
 import { useColors } from '../src/theme/colors';
@@ -14,6 +18,7 @@ import { useT } from '../src/i18n/store';
 export default function Liked() {
   const t = useT();
   const colors = useColors();
+  const wide = useWindowDimensions().width >= WIDE_BREAKPOINT;
   const q = useStarred();
   const playSongs = usePlayer((s) => s.playSongs);
   const playShuffled = usePlayer((s) => s.playShuffled);
@@ -23,35 +28,32 @@ export default function Liked() {
   const totalDuration = songs.reduce((n, s) => n + (s.duration ?? 0), 0);
 
   const Header = (
-    <View className="w-full max-w-2xl items-center gap-3 self-center px-4 pb-2 pt-2">
-      <LikedCover size={200} rounded={16} />
-      <Text className="text-2xl font-bold tracking-tight text-foreground">{t('media.liked.title')}</Text>
-      <Text className="text-xs text-muted">
-        {t('media.liked.trackCount', { count: songs.length })} · {formatDuration(totalDuration)}
-      </Text>
-      <View className="w-full flex-row items-center justify-between py-2">
-        <IconButton
-          name="shuffle"
-          size={26}
-          color={shuffleOn ? colors.primary : colors.muted}
-          onPress={() => playShuffled(songs)}
-          accessibilityLabel={t('media.liked.shuffle')}
-        />
-        <PlayButton
-          onPress={() => songs.length && playSongs(songs, 0)}
-          size={56}
-          accessibilityLabel={t('media.liked.play')}
-        />
-      </View>
-    </View>
+    <MediaHeader
+      cover={(size) => <PlumageCover area="liked" size={size} rounded={wide ? 6 : 16} />}
+      tint={areaColor.liked}
+      title={t('media.liked.title')}
+      meta={`${t('media.liked.trackCount', { count: songs.length })} · ${formatDuration(totalDuration)}`}
+      actions={
+        <>
+          <ContextPlayButton songs={songs} onStart={() => playSongs(songs, 0)} accessibilityLabel={t('media.liked.play')} />
+          <IconButton
+            name="shuffle"
+            size={26}
+            color={shuffleOn ? colors.primary : colors.muted}
+            onPress={() => playShuffled(songs)}
+            accessibilityLabel={t('media.liked.shuffle')}
+          />
+        </>
+      }
+    />
   );
 
   return (
     <>
-      <Stack.Screen options={{ title: t('media.liked.title') }} />
+      <Stack.Screen options={{ title: t('media.liked.title'), headerShown: !wide }} />
       <View className="flex-1 bg-background">
         {q.isLoading ? (
-          <Loading />
+          <MediaPageSkeleton wide={wide} height={wide ? 300 : 260} cover={wide ? 196 : 180} />
         ) : q.isError ? (
           <ErrorState message={t('media.liked.loadError')} onRetry={q.refetch} />
         ) : songs.length === 0 ? (

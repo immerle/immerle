@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Linking, Pressable, Switch, Text, View } from 'react-native';
+import { Linking, Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
+import { LinkPressable } from '../../src/components/LinkPressable';
 import { useAuth } from '../../src/auth/store';
 import { useTheme, ThemePreference } from '../../src/theme/store';
 import { useLocale, LocalePref } from '../../src/i18n/store';
@@ -9,12 +10,15 @@ import { useAccount, useUpdateAccount } from '../../src/query/account';
 import { useLastFmStatus, useStartLastFmConnect, useFinishLastFmConnect, useDisconnectLastFm } from '../../src/query/lastfm';
 import { QUALITY_PRESETS } from '../../src/audio/quality';
 import { Button, Card, Field, Select } from '../../src/components/ui';
-import { AdminHeader, AdminScroll, CardTitle, colorFor } from '../../src/components/AdminUI';
+import { Avatar } from '../../src/components/Avatar';
+import { AdminHeader, AdminScroll, CardTitle } from '../../src/components/AdminUI';
 import { Ionicon } from '../../src/components/Ionicon';
-import { ACCENT_PRESETS, DEFAULT_ACCENT, normalizeHex } from '../../src/theme/accent';
+import { ACCENT_PRESETS, contrastForeground, DEFAULT_ACCENT, normalizeHex } from '../../src/theme/accent';
 import { useColors } from '../../src/theme/colors';
 import { isSupported as offlineSupported } from '../../src/offline/fs';
 import { t } from '../../src/i18n';
+import { text } from '../../src/theme/text';
+import { Switch } from '../../src/components/Switch';
 
 const THEME_OPTIONS: { key: ThemePreference; icon: string }[] = [
   { key: 'light', icon: 'sunny' },
@@ -98,15 +102,13 @@ export default function Settings() {
 
   return (
     <AdminScroll
-      header={<AdminHeader color={colors.primary} title={t('settings.title')} subtitle={t('settings.subtitle')} showBack={false} />}
+      header={<AdminHeader title={t('settings.title')} subtitle={t('settings.subtitle')} showBack={false} />}
     >
       <Card>
         <View className="flex-row items-center gap-3">
-          <View className="h-12 w-12 items-center justify-center rounded-full" style={{ backgroundColor: colorFor(username) }}>
-            <Text className="text-lg font-bold text-white">{displayName.charAt(0).toUpperCase()}</Text>
-          </View>
+          <Avatar name={displayName} username={username} size={48} />
           <View className="flex-1">
-            <Text className="text-base font-semibold text-foreground">{displayName}</Text>
+            <Text className={text.card}>{displayName}</Text>
             <Text className="text-sm text-muted" numberOfLines={1}>
               {displayName !== username ? `@${username} · ` : ''}
               {client?.serverUrl}
@@ -122,7 +124,7 @@ export default function Settings() {
 
       {/* Self-service: display name + email only, not admin user management. */}
       <Card className="gap-3">
-        <CardTitle icon="person" color="#14b8a6" title={t('settings.profile')} />
+        <CardTitle icon="person" title={t('settings.profile')} />
         <Field label={t('settings.displayName')} placeholder={username} value={editName} onChangeText={setEditName} />
         <Field
           label={t('settings.email')}
@@ -149,7 +151,7 @@ export default function Settings() {
       </Card>
 
       <Card className="gap-4">
-        <CardTitle icon="disc" color="#eab308" title={t('settings.scrobbleSection')} />
+        <CardTitle icon="disc" title={t('settings.scrobbleSection')} />
 
         <View className="gap-3">
           <Text className="text-sm font-medium text-muted">{t('settings.listenBrainz')}</Text>
@@ -227,7 +229,7 @@ export default function Settings() {
       </Card>
 
       <Card className="gap-3">
-        <CardTitle icon="contrast" color="#3b82f6" title={t('settings.appearance')} />
+        <CardTitle icon="contrast" title={t('settings.appearance')} />
         <View className="flex-row gap-2">
           {THEME_OPTIONS.map((opt) => {
             const active = themePref === opt.key;
@@ -253,14 +255,14 @@ export default function Settings() {
           {ACCENT_PRESETS.map((p) => {
             const active = currentAccent.toLowerCase() === p.hex.toLowerCase();
             return (
-              <Pressable
+              <Pressable accessibilityRole="button"
                 key={p.id}
-                onPress={() => setAccent(p.id === 'green' ? null : p.hex)}
+                onPress={() => setAccent(p.hex === DEFAULT_ACCENT ? null : p.hex)}
                 accessibilityLabel={p.label}
                 className="h-10 w-10 items-center justify-center rounded-full"
                 style={{ backgroundColor: p.hex, borderWidth: active ? 3 : 0, borderColor: colors.foreground }}
               >
-                {active ? <Ionicon name="checkmark" size={18} color="#fff" /> : null}
+                {active ? <Ionicon name="checkmark" size={18} color={contrastForeground(p.hex)} /> : null}
               </Pressable>
             );
           })}
@@ -269,7 +271,7 @@ export default function Settings() {
           <View className="flex-1">
             <Field
               label={t('settings.customColor')}
-              placeholder="#1ed760"
+              placeholder={DEFAULT_ACCENT}
               autoCapitalize="none"
               autoCorrect={false}
               value={customHex}
@@ -284,7 +286,7 @@ export default function Settings() {
       </Card>
 
       <Card className="gap-3">
-        <CardTitle icon="musical-notes" color="#ec4899" title={t('settings.quality')} />
+        <CardTitle icon="musical-notes" title={t('settings.quality')} />
         <View className="overflow-hidden rounded-xl border border-border">
           {QUALITY_PRESETS.map((p, i) => {
             const active = p.id === qualityId;
@@ -292,7 +294,7 @@ export default function Settings() {
               <Pressable
                 key={p.id}
                 onPress={() => setQuality(p.id)}
-                className={`flex-row items-center justify-between px-3 py-2.5 ${i > 0 ? 'border-t border-border' : ''} ${active ? 'bg-primary/10' : 'active:bg-surface-alt'}`}
+                className={`flex-row items-center justify-between px-3 py-2.5 ${i > 0 ? 'border-t border-border' : ''} ${active ? 'bg-primary/10' : 'web:hover:bg-surface-alt active:bg-surface-alt'}`}
               >
                 <Text className={`text-base ${active ? 'font-semibold text-primary' : 'text-foreground'}`}>{t(p.labelKey)}</Text>
                 {active ? <Ionicon name="checkmark" size={20} color={colors.primary} /> : null}
@@ -305,7 +307,7 @@ export default function Settings() {
             <Text className="text-base text-foreground">{t('settings.adaptiveQuality')}</Text>
             <Text className="text-sm text-muted">{t('settings.adaptiveQualityHint')}</Text>
           </View>
-          <Switch value={adaptiveQuality} onValueChange={setAdaptiveQuality} trackColor={{ true: colors.primary, false: colors.border }} />
+          <Switch accessibilityLabel={t('settings.adaptiveQuality')} value={adaptiveQuality} onValueChange={setAdaptiveQuality} />
         </View>
         <View className="gap-1.5">
           <Text className="text-base text-foreground">{t('settings.crossfade')}</Text>
@@ -318,27 +320,27 @@ export default function Settings() {
               <Text className="text-base text-foreground">{t('settings.autoplay')}</Text>
               <Text className="text-sm text-muted">{t('settings.autoplayHint')}</Text>
             </View>
-            <Switch value={autoplay} onValueChange={setAutoplay} trackColor={{ true: colors.primary, false: colors.border }} />
+            <Switch accessibilityLabel={t('settings.autoplay')} value={autoplay} onValueChange={setAutoplay} />
           </View>
         ) : null}
       </Card>
 
       <Card className="gap-2">
-        <CardTitle icon="key" color="#14b8a6" title={t('settings.access')} />
+        <CardTitle icon="key" title={t('settings.access')} />
         {client?.isFeatureEnabled('wrapped') ? (
-          <NavRow icon="sparkles-outline" title={t('wrapped.entryTitle')} subtitle={t('wrapped.entrySubtitle')} onPress={() => router.push('/wrapped' as never)} />
+          <NavRow icon="sparkles-outline" title={t('wrapped.entryTitle')} subtitle={t('wrapped.entrySubtitle')} href="/wrapped" />
         ) : null}
         {client?.has('playlistImport') ? (
-          <NavRow icon="cloud-download-outline" title={t('settings.importTitle')} subtitle={t('settings.importSubtitle')} onPress={() => router.push('/import' as never)} />
+          <NavRow icon="cloud-download-outline" title={t('settings.importTitle')} subtitle={t('settings.importSubtitle')} href="/import" />
         ) : null}
         {offlineSupported && client?.isFeatureEnabled('offlineDownloads') ? (
-          <NavRow icon="cloud-offline-outline" title={t('offline.title')} subtitle={t('offline.subtitle')} onPress={() => router.push('/offline' as never)} />
+          <NavRow icon="cloud-offline-outline" title={t('offline.title')} subtitle={t('offline.subtitle')} href="/offline" />
         ) : null}
         {client?.isFeatureEnabled('bandcampImport') ? (
-          <NavRow icon="cart-outline" title={t('bandcamp.entryTitle')} subtitle={t('bandcamp.entrySubtitle')} onPress={() => router.push('/bandcamp' as never)} />
+          <NavRow icon="cart-outline" title={t('bandcamp.entryTitle')} subtitle={t('bandcamp.entrySubtitle')} href="/bandcamp" />
         ) : null}
-        <NavRow icon="phone-portrait-outline" title={t('settings.devicesTitle')} subtitle={t('settings.devicesSubtitle')} onPress={() => router.push('/devices' as never)} />
-        <NavRow icon="key-outline" title={t('settings.apiTitle')} subtitle={t('settings.apiSubtitle')} onPress={() => router.push('/api-tokens' as never)} />
+        <NavRow icon="phone-portrait-outline" title={t('settings.devicesTitle')} subtitle={t('settings.devicesSubtitle')} href="/devices" />
+        <NavRow icon="key-outline" title={t('settings.apiTitle')} subtitle={t('settings.apiSubtitle')} href="/api-tokens" />
       </Card>
 
       <View className="pt-2">
@@ -348,18 +350,18 @@ export default function Settings() {
   );
 }
 
-function NavRow({ icon, title, subtitle, onPress }: { icon: string; title: string; subtitle: string; onPress: () => void }) {
+function NavRow({ icon, title, subtitle, href }: { icon: string; title: string; subtitle: string; href: string }) {
   const colors = useColors();
   return (
-    <Pressable onPress={onPress} className="flex-row items-center gap-3 rounded-xl bg-surface-alt px-3 py-2.5 active:opacity-70">
-      <View className="h-9 w-9 items-center justify-center rounded-lg bg-primary/15">
-        <Ionicon name={icon} size={20} color={colors.primary} />
+    <LinkPressable href={href} className="flex-row items-center gap-3 rounded-xl bg-surface-alt px-3 py-2.5 web:hover:brightness-hover active:opacity-70">
+      <View className="w-9 items-center">
+        <Ionicon name={icon} size={20} color={colors.foreground} />
       </View>
       <View className="flex-1">
-        <Text className="text-base font-semibold text-foreground">{title}</Text>
+        <Text className={text.card}>{title}</Text>
         <Text className="text-xs text-muted">{subtitle}</Text>
       </View>
       <Ionicon name="chevron-forward" size={18} color={colors.muted} />
-    </Pressable>
+    </LinkPressable>
   );
 }

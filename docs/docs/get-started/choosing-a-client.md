@@ -1,6 +1,7 @@
 ---
 sidebar_position: 2
 title: Choosing a client
+description: "Install the Immerle app on macOS, Windows, Linux or Android, use the iml terminal client, or keep your Subsonic client."
 ---
 
 import Tabs from '@theme/Tabs';

@@ -26,6 +26,7 @@ import (
 func (h *Handler) catalogRoutes(r, admin chi.Router) {
 	r.Get("/artists", h.handleListArtists)
 	r.Get("/artists/{id}", h.handleGetArtist)
+	r.Get("/artists/{id}/top-songs", h.handleArtistTopSongs)
 	r.Get("/albums", h.handleListAlbums)
 	r.Get("/albums/{id}", h.handleGetAlbum)
 	r.Get("/songs", h.handleSongsByGenre)
@@ -57,6 +58,7 @@ func (h *Handler) catalogRoutes(r, admin chi.Router) {
 	admin.Get("/library/scan", h.handleScanStatus)
 	admin.Post("/library/scan", h.handleStartScan)
 	admin.Get("/tracks", h.handleAdminTracks)
+	admin.Patch("/tracks", h.handleAdminTracksBulkUpdate)
 	admin.Patch("/tracks/{id}", h.handleAdminTrackUpdate)
 	admin.Put("/tracks/{id}/cover", h.handleAdminTrackCover)
 	admin.Delete("/tracks/{id}", h.handleAdminTrackDelete)
@@ -125,6 +127,8 @@ type albumView struct {
 	Year      int        `json:"year,omitempty" validate:"optional"`
 	Genre     string     `json:"genre,omitempty" validate:"optional"`
 	Starred   *time.Time `json:"starred,omitempty" validate:"optional"`
+	PlayCount int        `json:"playCount,omitempty" validate:"optional"`
+	Created   *time.Time `json:"created,omitempty" validate:"optional"`
 	Tracks    []songView `json:"tracks,omitempty" validate:"optional"`
 }
 
@@ -142,8 +146,12 @@ func toAlbumView(a models.Album, ann *models.Annotation, tracks []songView) albu
 		CoverArt: coverIDForAlbum(a), SongCount: a.SongCount, Duration: a.Duration,
 		Year: a.Year, Genre: a.Genre, Tracks: tracks,
 	}
+	if !a.CreatedAt.IsZero() {
+		v.Created = &a.CreatedAt
+	}
 	if ann != nil {
 		v.Starred = ann.Starred
+		v.PlayCount = ann.PlayCount
 	}
 	return v
 }
@@ -273,6 +281,23 @@ func (h *Handler) handleGetArtist(w http.ResponseWriter, r *http.Request) {
 	writeResource(w, http.StatusOK, toArtistView(res.Artist, res.Annotation, albumEntriesToView(res.Albums)))
 }
 
+// handleArtistTopSongs returns an artist's tracks, most played first.
+//
+// @Summary      List an artist's top songs
+// @Description  Returns the artist's tracks ranked by the caller's own play count. Tracks never played come last, with no playCount.
+// @Tags         catalog
+// @Security     BearerAuth
+// @Produce      json
+// @Param        id     path   string  true   "Artist id"
+// @Param        count  query  int     false  "Maximum number of songs"  default(10)
+// @Success      200  {object}  songListView
+// @Failure      401  {object}  errorResponse
+// @Router       /artists/{id}/top-songs [get]
+func (h *Handler) handleArtistTopSongs(w http.ResponseWriter, r *http.Request) {
+	tracks := h.Services.Library.ArtistTopSongs(r.Context(), userFrom(r.Context()).ID, pathParam(r, "id"), intQuery(r, "count", 10))
+	writeResource(w, http.StatusOK, songList(trackEntriesToSongViews(tracks)))
+}
+
 // handleGetAlbum returns one album with its merged tracklist.
 //
 // @Summary      Get album
@@ -389,10 +414,17 @@ func (h *Handler) handleGetSongLyrics(w http.ResponseWriter, r *http.Request) {
 // @Param        genre     query  string  false  "Genre (for byGenre)"
 // @Param        fromYear  query  int     false  "From year (for byYear)"
 // @Param        toYear    query  int     false  "To year (for byYear)"
+// @Param        sort      query  string  false  "Sort key, replaces the type's ordering"  Enums(name, artist, year, created, songCount, duration, playCount)
+// @Param        order     query  string  false  "Sort order"  Enums(asc, desc)
 // @Success      200  {object}  albumListView
+// @Failure      400  {object}  errorResponse
 // @Failure      401  {object}  errorResponse
 // @Router       /albums [get]
 func (h *Handler) handleListAlbums(w http.ResponseWriter, r *http.Request) {
+	sortKey, desc, ok := sortParams(w, r, persistence.AlbumSortColumns)
+	if !ok {
+		return
+	}
 	albums, err := h.Services.Library.AlbumList(r.Context(), persistence.AlbumListOptions{
 		Type:     r.URL.Query().Get("type"),
 		Size:     intQuery(r, "size", 10),
@@ -401,6 +433,8 @@ func (h *Handler) handleListAlbums(w http.ResponseWriter, r *http.Request) {
 		FromYear: intQuery(r, "fromYear", 0),
 		ToYear:   intQuery(r, "toYear", 0),
 		UserID:   userFrom(r.Context()).ID,
+		Sort:     sortKey,
+		Desc:     desc,
 	})
 	if err != nil {
 		writeServiceError(w, err)
@@ -537,12 +571,13 @@ func searchCounts(r *http.Request) (artistCount, albumCount, songCount, playlist
 // remote-provider results), ranked together by relevance to the query.
 //
 // @Summary      Search the catalog
-// @Description  Searches artists, albums, songs, public playlists and radio stations (merging remote-provider results when enabled, plus public Spotify playlists when the built-in spotify-playlist provider is enabled), returned as one list ranked by relevance to the query. `type` scopes the search server-side to just that result type.
+// @Description  Searches artists, albums, songs, public playlists and radio stations (merging remote-provider results when enabled, plus public Spotify playlists when the built-in spotify-playlist provider is enabled), returned as one list ranked by relevance to the query. `type` scopes the search server-side to just that result type. `source=local` leaves the remote providers and Spotify out, so clients can show the library right away while the full search runs.
 // @Tags         catalog
 // @Security     BearerAuth
 // @Produce      json
 // @Param        q            query  string  true   "Search query"
 // @Param        type         query  string  false  "Scope to one result type: artist, album, song, playlist or radio (default: all)"
+// @Param        source       query  string  false  "Set to local to search only this server (default: all sources)"
 // @Param        artistCount  query  int     false  "Max artists"  default(20)
 // @Param        albumCount   query  int     false  "Max albums"   default(20)
 // @Param        songCount    query  int     false  "Max songs"    default(20)
@@ -553,8 +588,14 @@ func (h *Handler) handleSearch(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query().Get("q")
 	searchType := r.URL.Query().Get("type")
 	artistCount, albumCount, songCount, playlistCount := searchCounts(r)
-	spotifyHits := h.searchSpotify(r, q, searchType)
-	res, err := h.Services.Library.Search(r.Context(), userFrom(r.Context()).ID, q, artistCount, albumCount, songCount, playlistCount)
+	search := h.Services.Library.Search
+	spotifyHits := func() []spotifyweb.PlaylistSummary { return nil }
+	if r.URL.Query().Get("source") == "local" {
+		search = h.Services.Library.SearchLocal
+	} else {
+		spotifyHits = h.searchSpotify(r, q, searchType)
+	}
+	res, err := search(r.Context(), userFrom(r.Context()).ID, q, artistCount, albumCount, songCount, playlistCount)
 	if err != nil {
 		writeServiceError(w, err)
 		return
@@ -652,14 +693,18 @@ func (h *Handler) handleFavorites(w http.ResponseWriter, r *http.Request) {
 	writeResource(w, http.StatusOK, out)
 }
 
-// handleSongsByGenre returns a page of songs tagged with a genre.
+// handleSongsByGenre returns a page of songs: those tagged with a genre, or,
+// without one, the whole library sorted and filtered.
 //
-// @Summary  List songs by genre
-// @Description  Returns songs tagged with the given genre (paged).
+// @Summary  List songs
+// @Description  Returns songs tagged with the given genre (paged). Without a genre, returns the whole local library, sorted by `sort` (title, artist, album, duration, year, genre, track, created, playCount; default newest first) and filtered by `query`.
 // @Tags     catalog
 // @Security BearerAuth
 // @Produce  json
-// @Param    genre   query  string  true   "Genre name"
+// @Param    genre   query  string  false  "Genre name"
+// @Param    query   query  string  false  "Case-insensitive search over title/artist/album (without genre)"
+// @Param    sort    query  string  false  "Sort key (without genre)"  Enums(title, artist, album, duration, year, genre, track, created, playCount)
+// @Param    order   query  string  false  "Sort order (without genre)"  Enums(asc, desc)
 // @Param    count   query  int     false  "Page size"  default(200)
 // @Param    offset  query  int     false  "Offset"
 // @Success  200  {object}  songListView
@@ -669,7 +714,7 @@ func (h *Handler) handleFavorites(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) handleSongsByGenre(w http.ResponseWriter, r *http.Request) {
 	genre := r.URL.Query().Get("genre")
 	if genre == "" {
-		writeValidation(w, []fieldError{{Field: "genre", Message: "genre is required"}})
+		h.handleAllSongs(w, r)
 		return
 	}
 	tracks, err := h.Services.Library.SongsByGenre(r.Context(), userFrom(r.Context()).ID, genre, intQuery(r, "count", 200), intQuery(r, "offset", 0))
@@ -678,6 +723,44 @@ func (h *Handler) handleSongsByGenre(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeResource(w, http.StatusOK, songList(trackEntriesToSongViews(tracks)))
+}
+
+func (h *Handler) handleAllSongs(w http.ResponseWriter, r *http.Request) {
+	sortKey, desc, ok := sortParams(w, r, persistence.TrackSortColumns)
+	if !ok {
+		return
+	}
+	tracks, err := h.Services.Library.AllSongs(r.Context(), persistence.TrackListOptions{
+		Query:  strings.TrimSpace(r.URL.Query().Get("query")),
+		Size:   min(intQuery(r, "count", 200), 500),
+		Offset: intQuery(r, "offset", 0),
+		Sort:   sortKey,
+		Desc:   desc,
+		UserID: userFrom(r.Context()).ID,
+	})
+	if err != nil {
+		writeServiceError(w, err)
+		return
+	}
+	writeResource(w, http.StatusOK, songList(trackEntriesToSongViews(tracks)))
+}
+
+// sortParams reads ?sort= and ?order=, answering 400 for a key outside the
+// whitelist or an order other than asc/desc.
+func sortParams(w http.ResponseWriter, r *http.Request, allowed map[string]string) (string, bool, bool) {
+	sortKey, order := r.URL.Query().Get("sort"), r.URL.Query().Get("order")
+	var errs []fieldError
+	if _, ok := allowed[sortKey]; sortKey != "" && !ok {
+		errs = append(errs, fieldError{Field: "sort", Message: "unknown sort key"})
+	}
+	if order != "" && order != "asc" && order != "desc" {
+		errs = append(errs, fieldError{Field: "order", Message: "order must be asc or desc"})
+	}
+	if len(errs) > 0 {
+		writeValidation(w, errs)
+		return "", false, false
+	}
+	return sortKey, order == "desc", true
 }
 
 // handleOpenSpotifyPlaylist opens a public Spotify playlist found by search as

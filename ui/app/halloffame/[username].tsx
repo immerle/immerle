@@ -1,6 +1,7 @@
 import { Text, useWindowDimensions, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { heading } from '../../src/utils/heading';
 import { useUserHallOfFame } from '../../src/query/hallOfFame';
 import { HeroBackdrop } from '../../src/components/HeroBackdrop';
 import { HallOfFamePodium } from '../../src/components/HallOfFamePodium';
@@ -12,6 +13,7 @@ import { useAuth } from '../../src/auth/store';
 import { formatDuration } from '../../src/utils/format';
 import { useT } from '../../src/i18n/store';
 import { useWebTitle } from '../../src/utils/documentTitle';
+import { text } from '../../src/theme/text';
 
 /** Read-only view of another user's Hall of Fame — the profile page's "see
  * all" link. Editing (reorder, notes) stays on the caller's own /halloffame. */
@@ -58,9 +60,9 @@ export default function UserHallOfFameScreen() {
         ) : null}
         <View className={`pb-5 ${wide ? 'flex-row items-end justify-between gap-6 pl-4 pr-10' : 'items-center gap-4 px-4'}`}>
           <View className={wide ? 'min-w-0' : 'items-center'}>
-            <Text
+            <Text {...heading(1)}
               numberOfLines={2}
-              className={`font-extrabold tracking-tight text-white ${wide ? 'text-5xl' : 'text-center text-3xl'}`}
+              className={wide ? text.heroWide : `text-center ${text.hero}`}
             >
               {t('media.hallOfFame.title')}
             </Text>

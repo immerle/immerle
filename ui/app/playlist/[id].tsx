@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Alert, Modal, Platform, Pressable, Switch, Text, View } from 'react-native';
+import { Modal, Platform, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import DraggableFlatList, { RenderItemParams, ScaleDecorator } from 'react-native-draggable-flatlist';
+import { MediaHeader } from '../../src/components/MediaHeader';
+import { WIDE_BREAKPOINT } from '../../src/theme/layout';
 import { DragHandle } from '../../src/components/DragHandle';
 import {
   useDeletePlaylist,
@@ -16,9 +18,10 @@ import {
 } from '../../src/query/playlists';
 import { useOfflineCatalog } from '../../src/offline/catalog';
 import { PlaylistCover } from '../../src/components/PlaylistCover';
+import { MediaPageSkeleton } from '../../src/components/skeletons';
 import { TrackList } from '../../src/components/TrackList';
-import { Badge, Button, ErrorState, Field, IconButton, Loading } from '../../src/components/ui';
-import { PlayButton } from '../../src/components/PlayButton';
+import { Badge, Button, ErrorState, Field, IconButton } from '../../src/components/ui';
+import { ContextPlayButton } from '../../src/components/ContextPlayButton';
 import { DownloadButton } from '../../src/components/DownloadButton';
 import { usePlayer } from '../../src/audio/store';
 import { useAutoDj } from '../../src/query/sonic';
@@ -28,9 +31,11 @@ import { Song } from '../../src/api/subsonic/types';
 import { formatDuration } from '../../src/utils/format';
 import { useColors } from '../../src/theme/colors';
 import { useT } from '../../src/i18n/store';
+import { confirm } from '../../src/utils/confirm';
 import { autoPlaylistName, autoPlaylistSource } from '../../src/i18n/autoPlaylists';
 import { useToast } from '../../src/stores/toast';
 import { useWebTitle } from '../../src/utils/documentTitle';
+import { Switch } from '../../src/components/Switch';
 
 // DraggableFlatList needs a stable per-track key that isn't just position — and a
 // track id alone isn't unique if it appears twice. Assigned once on load into edit state.
@@ -45,12 +50,15 @@ export default function PlaylistDetail() {
   const t = useT();
   const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
+  const wide = useWindowDimensions().width >= WIDE_BREAKPOINT;
   const q = usePlaylist(id);
   const cached = useOfflineCatalog((s) => s.playlists[id]);
   const rename = useRenamePlaylist();
   const reorder = useReorderPlaylist();
   const del = useDeletePlaylist();
   const playSongs = usePlayer((s) => s.playSongs);
+  const playShuffled = usePlayer((s) => s.playShuffled);
+  const shuffleOn = usePlayer((s) => s.shuffle);
   const autoDj = useAutoDj();
 
   const client = useAuth((s) => s.client);
@@ -78,7 +86,7 @@ export default function PlaylistDetail() {
   }, [q.data]);
   useWebTitle(q.data ? autoPlaylistName(t, q.data.autoPlaylistKind, q.data.name) : undefined);
 
-  if (q.isLoading && !cached) return <Loading />;
+  if (q.isLoading && !cached) return <MediaPageSkeleton wide={wide} height={wide ? 300 : 260} cover={wide ? 196 : 180} />;
   if ((q.isError || !q.data) && !cached) return <ErrorState message={t('media.playlist.notFound')} onRetry={q.refetch} />;
 
   // Falls back to the offline snapshot when the server is unreachable; that path is
@@ -134,15 +142,17 @@ export default function PlaylistDetail() {
     );
   };
 
-  const confirmUnsubscribe = () => {
-    const doIt = () => unsubscribe.mutate(id, { onSuccess: () => router.back() });
-    if (Platform.OS === 'web') doIt();
-    else
-      Alert.alert(t('media.playlist.unsubscribeTitle'), t('media.playlist.unsubscribeMessage', { name: displayName }), [
-        { text: t('media.playlist.cancel'), style: 'cancel' },
-        { text: t('media.playlist.unsubscribeConfirm'), style: 'destructive', onPress: doIt },
-      ]);
-  };
+  // Opened from a direct link there is nothing to go back to: land on Home
+  // rather than staying on a playlist that is gone.
+  const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
+
+  const confirmUnsubscribe = () =>
+    confirm({
+      title: t('media.playlist.unsubscribeTitle'),
+      message: t('media.playlist.unsubscribeMessage', { name: displayName }),
+      confirmLabel: t('media.playlist.unsubscribeConfirm'),
+      onConfirm: () => unsubscribe.mutate(id, { onSuccess: leave }),
+    });
 
   const removeSong = (key: string) => {
     setOrdered((prev) => prev.filter((s) => s._key !== key));
@@ -161,50 +171,71 @@ export default function PlaylistDetail() {
     setEditing(false);
   };
 
-  const confirmDelete = () => {
-    const doDelete = () => del.mutate(id, { onSuccess: () => router.back() });
-    if (Platform.OS === 'web') {
-      doDelete();
-    } else {
-      Alert.alert(t('media.playlist.deleteTitle'), t('media.playlist.deleteMessage', { name: displayName }), [
-        { text: t('media.playlist.cancel'), style: 'cancel' },
-        { text: t('media.playlist.deleteConfirm'), style: 'destructive', onPress: doDelete },
-      ]);
-    }
-  };
+  const confirmDelete = () =>
+    confirm({
+      title: t('media.playlist.deleteTitle'),
+      message: t('media.playlist.deleteMessage', { name: displayName }),
+      confirmLabel: t('media.playlist.deleteConfirm'),
+      onConfirm: () => del.mutate(id, { onSuccess: leave }),
+    });
 
   const Header = (
-    <View className="w-full max-w-2xl items-center gap-3 self-center px-4 pb-4 pt-2">
-      <Pressable onPress={isOwner ? () => setCoverOpen(true) : undefined} disabled={!isOwner}>
-        <PlaylistCover
-          coverArt={playlist.coverArt}
-          covers={songs.slice(0, 4).map((s) => s.coverArt)}
-          size={180}
-          rounded="rounded-xl"
-        />
-      </Pressable>
-      {editing ? (
-        <View className="w-full">
-          <Field value={name} onChangeText={setName} placeholder={t('media.playlist.namePlaceholder')} />
-        </View>
-      ) : (
-        <Text className="text-center text-2xl font-bold text-foreground">{displayName}</Text>
+    <MediaHeader
+      cover={(size) => (
+        <Pressable onPress={isOwner ? () => setCoverOpen(true) : undefined} disabled={!isOwner}>
+          <PlaylistCover
+            coverArt={playlist.coverArt}
+            covers={songs.slice(0, 4).map((s) => s.coverArt)}
+            size={size}
+            rounded={wide ? 'rounded-md' : 'rounded-xl'}
+          />
+        </Pressable>
       )}
-      <Text className="text-xs text-muted">
-        {t('media.playlist.trackCount', { count: songs.length })} · {formatDuration(totalDuration)}
-      </Text>
-      {source ? <Text className="text-xs text-muted">{source}</Text> : null}
-      <View className="flex-row gap-2">
-        {!isOwner && playlist.subscribed ? <Badge label={t('media.playlist.subscriptionBadge')} /> : null}
-        {playlist.public ? <Badge label={t('media.playlist.publicBadge')} tone="primary" /> : null}
-      </View>
-      {!editing ? (
-        <View className="w-full flex-row items-center justify-between pt-1">
+      backdropUrl={client?.coverArtUrl(playlist.coverArt ?? songs[0]?.coverArt, 700)}
+      title={displayName}
+      titleField={editing ? <Field value={name} onChangeText={setName} placeholder={t('media.playlist.namePlaceholder')} /> : undefined}
+      meta={[t('media.playlist.trackCount', { count: songs.length }), formatDuration(totalDuration), source].filter(Boolean).join(' · ')}
+      badges={
+        (!isOwner && playlist.subscribed) || playlist.public ? (
+          <>
+            {!isOwner && playlist.subscribed ? <Badge label={t('media.playlist.subscriptionBadge')} /> : null}
+            {playlist.public ? <Badge label={t('media.playlist.publicBadge')} tone="primary" /> : null}
+          </>
+        ) : undefined
+      }
+      actions={
+        editing ? undefined : (
+          <>
+            <ContextPlayButton
+              songs={songs}
+              onStart={() => {
+                if (songs[0].unresolved) void playUnresolved(songs[0], 0);
+                else playSongs(songs, 0, id);
+              }}
+              accessibilityLabel={t('media.playlist.play')}
+            />
+            <IconButton
+              name="shuffle"
+              size={24}
+              color={shuffleOn ? colors.primary : colors.muted}
+              disabled={!songs.length}
+              onPress={() => void playShuffled(songs)}
+              accessibilityLabel={t('media.liked.shuffle')}
+            />
+            {autoDj.available && songs.length > 2 ? (
+              <IconButton
+                name="pulse-outline"
+                size={24}
+                color={colors.muted}
+                disabled={autoDj.busy}
+                onPress={() => void autoDj.play(songs)}
+                accessibilityLabel={t('media.playlist.autoDj')}
+              />
+            ) : null}
+            <DownloadButton songs={songs} size={24} snapshot={{ type: 'playlist', id: playlist.id, name: displayName, coverArt: playlist.coverArt }} />
           {isOwner ? (
             <IconButton name="create-outline" size={24} color={colors.muted} onPress={() => setEditing(true)} accessibilityLabel={t('media.playlist.edit')} />
-          ) : offline ? (
-            <View />
-          ) : playlist.subscribed ? (
+          ) : offline ? null : playlist.subscribed ? (
             <IconButton name="heart-dislike-outline" size={24} color={colors.danger} onPress={confirmUnsubscribe} accessibilityLabel={t('media.playlist.unsubscribe')} />
           ) : (
             <IconButton
@@ -216,30 +247,11 @@ export default function PlaylistDetail() {
               accessibilityLabel={t('media.playlist.subscribe')}
             />
           )}
-          <View className="flex-row items-center gap-4">
-            <DownloadButton songs={songs} size={24} snapshot={{ type: 'playlist', id: playlist.id, name: displayName, coverArt: playlist.coverArt }} />
-            {autoDj.available && songs.length > 2 ? (
-              <IconButton
-                name="pulse-outline"
-                size={24}
-                color={colors.muted}
-                disabled={autoDj.busy}
-                onPress={() => void autoDj.play(songs)}
-                accessibilityLabel={t('media.playlist.autoDj')}
-              />
-            ) : null}
-            <PlayButton
-              onPress={() => {
-                if (!songs.length) return;
-                if (songs[0].unresolved) void playUnresolved(songs[0], 0);
-                else playSongs(songs, 0, id);
-              }}
-              size={56}
-              accessibilityLabel={t('media.playlist.play')}
-            />
-          </View>
-        </View>
-      ) : (
+          </>
+        )
+      }
+    >
+      {editing ? (
         <View className="w-full gap-2 pt-1">
           {canPublic ? (
             <View className="flex-row items-center justify-between rounded-xl bg-surface px-3 py-2">
@@ -247,7 +259,7 @@ export default function PlaylistDetail() {
                 <Text className="text-base text-foreground">{t('media.playlist.publicToggle')}</Text>
                 <Text className="text-xs text-muted">{t('media.playlist.publicHint')}</Text>
               </View>
-              <Switch value={isPublic} onValueChange={togglePublic} trackColor={{ true: colors.primary, false: colors.border }} />
+              <Switch accessibilityLabel={t('media.playlist.publicToggle')} value={isPublic} onValueChange={togglePublic} />
             </View>
           ) : null}
           {canCollaborate ? (
@@ -274,11 +286,12 @@ export default function PlaylistDetail() {
               />
             </View>
           ) : null}
+          {wide ? <Button title={t('components.sidebar.cancel')} variant="secondary" onPress={() => setEditing(false)} /> : null}
           <Button title={t('media.playlist.save')} icon="checkmark" loading={reorder.isPending || rename.isPending} onPress={save} />
           <Button title={t('media.playlist.delete')} icon="trash-outline" variant="danger" onPress={confirmDelete} />
         </View>
-      )}
-    </View>
+      ) : null}
+    </MediaHeader>
   );
 
   return (
@@ -286,9 +299,10 @@ export default function PlaylistDetail() {
       <Stack.Screen
         options={{
           title: displayName,
+          headerShown: !wide,
           headerRight: () =>
             editing ? (
-              <IconButton name="close" color={colors.primary} onPress={() => setEditing(false)} />
+              <IconButton name="close" accessibilityLabel={t('a11y.close')} color={colors.primary} onPress={() => setEditing(false)} />
             ) : null,
         }}
       />
@@ -311,7 +325,7 @@ export default function PlaylistDetail() {
                       {item.artist}
                     </Text>
                   </View>
-                  <IconButton name="remove-circle" size={22} color={colors.danger} onPress={() => removeSong(item._key)} />
+                  <IconButton name="remove-circle" accessibilityLabel={t('a11y.removeTrack', { title: item.title })} size={22} color={colors.danger} onPress={() => removeSong(item._key)} />
                 </View>
               </ScaleDecorator>
             )}
@@ -338,7 +352,7 @@ export default function PlaylistDetail() {
             coverArt={playlist.coverArt}
             covers={songs.slice(0, 4).map((s) => s.coverArt)}
             size={280}
-            rounded="rounded-2xl"
+            rounded="rounded-xl"
           />
           <View className="mt-8 w-full max-w-sm gap-3">
             <Button

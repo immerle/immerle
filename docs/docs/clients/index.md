@@ -2,6 +2,7 @@
 slug: /clients
 sidebar_position: 1
 title: Connecting clients
+description: "Connect to Immerle from its web, desktop and Android apps, the iml terminal client, or Subsonic clients such as Symfonium, Supersonic and DSub."
 ---
 
 # Connecting clients

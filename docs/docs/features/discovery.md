@@ -1,6 +1,8 @@
 ---
 sidebar_position: 2
-title: Discovery & Hall of Fame
+title: "Discovery playlists, Wrapped and Hall of Fame"
+sidebar_label: "Discovery & Hall of Fame"
+description: "Automatic genre, decade, chart and personal playlists, recommendation mixes, a yearly Wrapped and a top tracks ranking on your own server."
 ---
 
 # Discovery & Hall of Fame

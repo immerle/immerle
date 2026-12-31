@@ -35,6 +35,16 @@ func (s *LibraryService) SongsByGenre(ctx context.Context, userID, genre string,
 	return s.annotateTracks(ctx, userID, tracks), nil
 }
 
+// AllSongs returns a page of the whole local library, sorted and filtered by
+// opt (powers the Tracks view). opt.UserID is the caller.
+func (s *LibraryService) AllSongs(ctx context.Context, opt persistence.TrackListOptions) ([]TrackEntry, error) {
+	tracks, err := s.catalog.ListAllTracks(ctx, opt)
+	if err != nil {
+		return nil, err
+	}
+	return s.annotateTracks(ctx, opt.UserID, tracks), nil
+}
+
 // AlbumList returns albums for getAlbumList/getAlbumList2. opt carries the sort
 // type, paging, filters and the user id (per-user play stats drive some sorts).
 func (s *LibraryService) AlbumList(ctx context.Context, opt persistence.AlbumListOptions) ([]AlbumEntry, error) {
@@ -57,7 +67,13 @@ func (s *LibraryService) TopSongs(ctx context.Context, userID, artistName string
 	if err != nil {
 		return nil
 	}
-	tracks, _ := s.catalog.ListTracksByArtist(ctx, artist.ID, 1000)
+	return s.ArtistTopSongs(ctx, userID, artist.ID, count)
+}
+
+// ArtistTopSongs is TopSongs for an artist id. An unknown id yields an empty
+// list too.
+func (s *LibraryService) ArtistTopSongs(ctx context.Context, userID, artistID string, count int) []TrackEntry {
+	tracks, _ := s.catalog.ListTracksByArtist(ctx, artistID, 1000)
 	ann, _ := s.annotations.AnnotationMap(ctx, userID, models.ItemTrack)
 	sort.SliceStable(tracks, func(i, j int) bool {
 		return ann[tracks[i].ID].PlayCount > ann[tracks[j].ID].PlayCount

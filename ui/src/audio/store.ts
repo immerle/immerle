@@ -1,3 +1,5 @@
+import { isFreshPosition } from './freshPosition';
+import { knownDuration } from './knownDuration';
 import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from '../auth/store';
@@ -158,6 +160,8 @@ interface AudioState {
   seekTo: (seconds: number) => Promise<void>;
   skipTo: (index: number) => Promise<void>;
   removeAt: (index: number) => Promise<void>;
+  /** Empties the queue after the current track. */
+  clearUpcoming: () => Promise<void>;
   move: (from: number, to: number) => Promise<void>;
   /**
    * Reorders the queue from the current track on to `ordered` (ids, current
@@ -210,6 +214,9 @@ let suppressEngineEvents = false;
 // over a real network, and missing a genuine late update briefly is far
 // cheaper than a stray event silently corrupting the saved position.
 const ENGINE_RELOAD_GRACE_MS = 3000;
+// When the last reload settled, and where playback was put at that point.
+// Null while a reload is running.
+let reloadSettled: { at: number; position: number } | null = null;
 // Whether the local engine holds the queue currently shown. False once this
 // device only mirrors another one (applyDisplaySnapshot): a local action then
 // reloads the shared queue first (takeControl) instead of resuming whatever
@@ -281,9 +288,11 @@ function acquireEngineReloadLock(): Promise<{ stale: () => boolean; release: () 
   });
   return previous.then(() => {
     suppressEngineEvents = true;
+    reloadSettled = null;
     return {
       stale: () => mySeq !== reloadSeq,
       release: () => {
+        reloadSettled = { at: Date.now(), position: usePlayer.getState().position };
         setTimeout(() => {
           suppressEngineEvents = false;
           releaseChain();
@@ -927,7 +936,7 @@ export const usePlayer = create<AudioState>((set, get) => ({
     engine.on('state', (s) => {
       if (isSpectating(get) || suppressEngineEvents) return;
       const wasPlaying = get().status === 'playing';
-      set({ status: s.status, index: s.index, duration: s.duration || get().duration });
+      set({ status: s.status, index: s.index, duration: knownDuration(s.duration, get().songs[s.index]?.duration ?? 0) });
       // Not throttled: a pause could sit unsaved indefinitely otherwise
       // (progress ticks, the other save trigger, stop once paused); a resume
       // would leave a spectator's UI stuck on "paused" for up to
@@ -935,9 +944,16 @@ export const usePlayer = create<AudioState>((set, get) => ({
       if (wasPlaying !== (s.status === 'playing')) flushSaveQueue(get, false, 'engine:state-change');
     });
     engine.on('progress', (position, duration) => {
-      if (isSpectating(get) || suppressEngineEvents) return;
-      set({ position, duration: duration || get().duration });
-      maybeScrobble(get, position, duration);
+      if (isSpectating(get)) return;
+      if (suppressEngineEvents) {
+        if (reloadSettled && isFreshPosition(position, reloadSettled.position, Date.now() - reloadSettled.at)) {
+          set({ position });
+        }
+        return;
+      }
+      const known = knownDuration(duration, get().songs[get().index]?.duration ?? 0);
+      set({ position, duration: known });
+      maybeScrobble(get, position, known);
       scheduleSaveQueue(get);
       void maybeAutoplay(get);
     });
@@ -1282,6 +1298,11 @@ export const usePlayer = create<AudioState>((set, get) => ({
     set({ songs });
     await engine.removeAt(index);
     flushSaveQueue(get, false, 'removeAt');
+  },
+
+  clearUpcoming: async () => {
+    // From the end, so the indexes left to remove never shift.
+    for (let i = get().songs.length - 1; i > get().index; i--) await get().removeAt(i);
   },
 
   move: async (from, to) => {

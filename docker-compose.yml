@@ -22,7 +22,7 @@ services:
       # cadence/watch and federation are runtime settings managed by an admin via
       # the API (POST /admin/settings) and persisted in the database.
       # By default the first admin is created via the setup API (POST
-      # /setup/init) from the web UI. Set to "true" to require the one-time
+      # /api/v1/setup) from the web UI. Set to "true" to require the one-time
       # startup token instead.
       AUTH_REQUIRE_SETUP_TOKEN: "false"
       # Uncomment to create the first admin from these instead (no interactive
@@ -33,6 +33,8 @@ services:
       LOG_FORMAT: "json"
     volumes:
       - ./music:/music:ro
+      # Using a host folder instead (./data:/data)? The server runs as uid 10001,
+      # so give it the folder first: mkdir -p data && sudo chown -R 10001:10001 data
       - immerle-data:/data
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4533/ping"]
@@ -45,7 +47,7 @@ services:
   # DATABASE_DRIVER=postgres and
   # DATABASE_DSN=postgres://immerle:immerle@postgres:5432/immerle?sslmode=disable
   postgres:
-    image: postgres:16-alpine@sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea
+    image: postgres:16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
     profiles: ["postgres"]
     environment:
       POSTGRES_USER: immerle

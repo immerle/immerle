@@ -56,15 +56,23 @@ func TestTrackAdminListEditDelete(t *testing.T) {
 		t.Fatalf("expected no hits, got %d", len(miss))
 	}
 
-	// Edit metadata.
-	if err := store.Catalog.UpdateTrackMetadata(ctx, local, "Harder Better", "House", 2001, 4, 1); err != nil {
+	// Edit metadata, re-linking to a new artist/album the way a scan would.
+	newArtist, newAlbum, err := store.Catalog.ResolveTrackLinks(ctx, persistence.TrackLinks{Artist: "Justice", Album: "Cross"}, now)
+	if err != nil || newArtist == artistID || newAlbum == albumID {
+		t.Fatalf("resolve links: %v %s %s", err, newArtist, newAlbum)
+	}
+	if again, _, _ := store.Catalog.ResolveTrackLinks(ctx, persistence.TrackLinks{Artist: "Daft Punk", Album: "Discovery"}, now); again != artistID {
+		t.Fatalf("existing artist should be reused, got %s", again)
+	}
+	if err := store.Catalog.UpdateTrackMetadata(ctx, local, "Harder Better", "House", 2001, 4, 1, newArtist, newAlbum); err != nil {
 		t.Fatal(err)
 	}
 	got, _ := store.Catalog.GetTrack(ctx, local)
-	if got.Title != "Harder Better" || got.Genre != "House" || got.Year != 2001 || got.TrackNo != 4 {
+	if got.Title != "Harder Better" || got.Genre != "House" || got.Year != 2001 || got.TrackNo != 4 ||
+		got.ArtistName != "Justice" || got.AlbumName != "Cross" {
 		t.Fatalf("metadata not updated: %+v", got)
 	}
-	if err := store.Catalog.UpdateTrackMetadata(ctx, "missing", "x", "", 0, 0, 0); err != persistence.ErrNotFound {
+	if err := store.Catalog.UpdateTrackMetadata(ctx, "missing", "x", "", 0, 0, 0, newArtist, newAlbum); err != persistence.ErrNotFound {
 		t.Fatalf("expected ErrNotFound for missing track, got %v", err)
 	}
 

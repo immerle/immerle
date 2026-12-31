@@ -1,6 +1,8 @@
 ---
 sidebar_position: 2
-title: Installation
+title: "Install Immerle with Docker or from source"
+sidebar_label: "Installation"
+description: "Install the Immerle music server with Docker, Docker Compose or from source, on amd64 or arm64, with SQLite or Postgres."
 ---
 
 # Installation
@@ -67,6 +69,23 @@ docker compose up -d
 
 Uncomment `ADMIN_USERNAME`/`ADMIN_PASSWORD` above to have the admin account
 created automatically, same as the plain `docker run` example.
+
+:::note[Using a host folder for /data]
+
+The container runs as an unprivileged user, **uid 10001**. The named volume
+above gets the right owner by itself, but a host folder (`./data:/data`) keeps
+its own. Give it to that user before the first start:
+
+```bash
+mkdir -p data
+sudo chown -R 10001:10001 data
+```
+
+Otherwise the container keeps restarting, see
+[Troubleshooting](./troubleshooting.md#the-container-keeps-restarting-unable-to-open-database-file).
+The music folder only needs to be readable by that user.
+
+:::
 
 ## From source
 

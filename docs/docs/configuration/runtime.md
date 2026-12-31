@@ -1,6 +1,8 @@
 ---
 sidebar_position: 3
-title: Runtime (admin API)
+title: "Runtime settings"
+sidebar_label: "Runtime (admin API)"
+description: "Settings Immerle applies without a restart: providers, library scans, transcoding, CORS and token lifetime, managed by an admin."
 ---
 
 # Runtime (admin API)

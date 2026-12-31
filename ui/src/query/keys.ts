@@ -4,11 +4,16 @@ import type { QueryClient } from '@tanstack/react-query';
 export const qk = {
   ping: ['ping'] as const,
   artist: (id: string) => ['artist', id] as const,
+  artistTopSongs: (id: string) => ['artist', id, 'topSongs'] as const,
   album: (id: string) => ['album', id] as const,
   albumList: (type: string, genre?: string) => ['albumList', type, genre ?? null] as const,
+  allAlbums: (type: string) => ['albumList', 'all', type] as const,
+  allSongs: (sort: string, query: string) => ['songs', 'all', sort, query] as const,
+  artists: ['artists'] as const,
+  genres: ['genres'] as const,
   songsByGenre: (genre: string) => ['songsByGenre', genre] as const,
   lyrics: (id: string) => ['lyrics', id] as const,
-  search: (query: string, type: string) => ['search', query, type] as const,
+  search: (query: string, type: string, source: 'local' | 'all') => ['search', query, type, source] as const,
   starred: ['starred'] as const,
   local: ['local'] as const,
   customPlaylists: ['customPlaylists'] as const,
@@ -62,6 +67,7 @@ export function invalidateCatalog(qc: QueryClient): void {
   qc.invalidateQueries({ queryKey: ['album'] });
   qc.invalidateQueries({ queryKey: ['albumList'] });
   qc.invalidateQueries({ queryKey: ['songsByGenre'] });
+  qc.invalidateQueries({ queryKey: ['songs'] });
   qc.invalidateQueries({ queryKey: ['search'] });
   qc.invalidateQueries({ queryKey: qk.starred });
   qc.invalidateQueries({ queryKey: ['playlist'] });

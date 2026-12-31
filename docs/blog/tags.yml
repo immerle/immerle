@@ -1,0 +1,15 @@
+release:
+  label: Release
+  description: Posts about a new version of Immerle.
+apps:
+  label: Apps
+  description: The web, desktop, Android and terminal apps.
+discovery:
+  label: Discovery
+  description: Playlists, mixes and other ways to find music.
+library:
+  label: Library
+  description: Browsing, importing and organizing music.
+streaming:
+  label: Streaming
+  description: Audio quality and playback.

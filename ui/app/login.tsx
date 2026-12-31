@@ -60,7 +60,7 @@ export default function Login() {
       subtitle={t('auth.login.subtitle')}
       footer={
         <>
-          <Pressable onPress={() => router.push('/setup' as never)} className="active:opacity-60">
+          <Pressable onPress={() => router.push('/setup' as never)} className="web:hover:brightness-hover active:opacity-60">
             <Text className="text-sm font-medium text-primary">{t('auth.login.setupLink')}</Text>
           </Pressable>
           <Text className="max-w-[320px] text-center text-xs text-muted">
@@ -83,7 +83,6 @@ export default function Login() {
       <Field
         label={t('auth.login.usernameLabel')}
         icon="person-outline"
-        placeholder={t('auth.login.usernamePlaceholder')}
         autoCapitalize="none"
         autoCorrect={false}
         autoComplete="username"
@@ -93,7 +92,6 @@ export default function Login() {
       <Field
         label={t('auth.login.passwordLabel')}
         icon="lock-closed-outline"
-        placeholder="••••••••"
         secureTextEntry={!reveal}
         autoComplete="current-password"
         value={password}

@@ -2,13 +2,14 @@ import { useRef, useState } from 'react';
 import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { router, usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Slider from '@react-native-community/slider';
+import { ProgressLine } from './ProgressLine';
 import { CoverArt } from './CoverArt';
 import { Button, Field, IconButton } from './ui';
 import { PlayButton } from './PlayButton';
 import { Ionicon } from './Ionicon';
 import { usePlayer } from '../audio/store';
 import { useAuth } from '../auth/store';
+import { useUI } from '../stores/ui';
 import {
   useAddToPlaylist,
   useCreatePlaylist,
@@ -23,10 +24,12 @@ import { queryClient } from '../query/queryClient';
 import { invalidateCatalog } from '../query/keys';
 import { Song } from '../api/subsonic/types';
 import { formatDuration } from '../utils/format';
+import { sliderKeyboardProps } from '../utils/sliderKeys';
 import { useColors } from '../theme/colors';
 import { WIDE_BREAKPOINT } from '../theme/layout';
 import { useT } from '../i18n/store';
 import { autoPlaylistName } from '../i18n/autoPlaylists';
+import { text } from '../theme/text';
 
 // Routes where the docked bar should not appear (its own full-screen surfaces,
 // and pre-auth screens).
@@ -64,7 +67,7 @@ export function PlayerBar({ embedded = false }: { embedded?: boolean } = {}) {
 
   return (
     <View
-      className="border-t border-border bg-surface"
+      className={`bg-surface ${song ? '' : 'border-t border-border'}`}
       // Embedded copy sits above the tab bar, which already owns the bottom inset.
       style={{ paddingBottom: embedded ? 0 : insets.bottom }}
     >
@@ -92,7 +95,7 @@ function IdleBar() {
         <Text className="text-sm text-muted">{t('components.player.nothingPlaying')}</Text>
       </View>
       <View className="flex-[1.5] items-center">
-        <PlayButton size={40} />
+        <PlayButton size={40} disabled />
       </View>
       <View className="flex-1 flex-row items-center justify-end gap-3">
         <OfflineIndicator />
@@ -130,12 +133,12 @@ function CompactBar({ song, status, position, duration }: BarProps) {
   const t = useT();
   const toggle = usePlayer((s) => s.toggle);
   const next = usePlayer((s) => s.next);
-  const progress = duration > 0 ? Math.min(position / duration, 1) : 0;
   const isPlaying = status === 'playing';
   const isRadio = useIsRadio(song.id);
 
   return (
     <View>
+      <ProgressLine position={position} duration={duration} live={isRadio} />
       <Pressable
         onPress={() => router.push('/player')}
         className="flex-row items-center gap-3 px-3 py-2 active:opacity-90"
@@ -153,9 +156,6 @@ function CompactBar({ song, status, position, duration }: BarProps) {
         <IconButton name={isPlaying ? 'pause' : 'play'} size={26} onPress={toggle} accessibilityLabel={isPlaying ? t('components.player.pause') : t('components.player.play')} />
         <IconButton name="play-skip-forward" size={22} onPress={next} disabled={isRadio} accessibilityLabel={t('components.player.next')} />
       </Pressable>
-      <View className="mx-2 mb-1 h-1 overflow-hidden rounded-full bg-white/15">
-        <View className="h-full rounded-full bg-foreground" style={{ width: `${progress * 100}%` }} />
-      </View>
     </View>
   );
 }
@@ -173,6 +173,8 @@ function WideBar({ song, status, position, duration }: BarProps) {
   const toggleShuffle = usePlayer((s) => s.toggleShuffle);
 
   const isPlaying = status === 'playing';
+  const queueOpen = useUI((s) => s.queueOpen);
+  const toggleQueue = useUI((s) => s.toggleQueue);
   const [scrub, setScrub] = useState<number | null>(null);
   const shown = scrub ?? position;
   // A live radio has no queue, no seeking and no prev/next: grey those out.
@@ -187,17 +189,21 @@ function WideBar({ song, status, position, duration }: BarProps) {
   const remoteControlled = !!castTargetId && castTargetId !== myId;
   const transportDisabled = isRadio;
   const playingElsewhere = usePlayingElsewhere();
-  // A not-yet-downloaded track streams progressively — the server can't serve
-  // byte ranges for it yet. The bar stays interactive though: dragging it
-  // triggers usePlayer.seekTo's check-and-upgrade-or-toast flow, which seeks
-  // for real once the background download has finished.
-  const seekDisabled = transportDisabled;
 
   return (
+    <View>
+    <ProgressLine
+      position={shown}
+      duration={duration}
+      live={isRadio}
+      disabled={transportDisabled}
+      onScrub={setScrub}
+      onSeek={(v) => void seekTo(v)}
+    />
     <View className="flex-row items-center gap-4 px-4 py-2">
       {/* Left — now playing */}
       <View className="min-w-0 flex-1 flex-row items-center gap-3">
-        <Pressable onPress={() => router.push('/player')} className="active:opacity-80">
+        <Pressable onPress={() => router.push('/player')} className="web:hover:brightness-hover active:opacity-80">
           <CoverArt coverArt={song.coverArt} url={song.coverUrl} size={56} rounded="rounded-md" />
         </Pressable>
         <View className="min-w-0 flex-1">
@@ -244,35 +250,22 @@ function WideBar({ song, status, position, duration }: BarProps) {
             ) : null}
           </View>
         </View>
-        <View className="w-full max-w-xl flex-row items-center gap-2">
-          <Text className="w-10 text-right text-[11px] text-muted">{formatDuration(shown)}</Text>
-          <Slider
-            style={{ flex: 1, opacity: seekDisabled ? 0.4 : song.remote ? 0.7 : 1 }}
-            disabled={seekDisabled}
-            minimumValue={0}
-            maximumValue={duration > 0 ? duration : 1}
-            value={shown}
-            minimumTrackTintColor={colors.primary}
-            maximumTrackTintColor={colors.border}
-            thumbTintColor={colors.primary}
-            onValueChange={setScrub}
-            onSlidingComplete={(v) => {
-              setScrub(null);
-              void seekTo(v);
-            }}
-          />
-          <Text className="w-10 text-[11px] text-muted">{formatDuration(duration)}</Text>
-        </View>
+        {isRadio ? null : (
+          <Text className="text-[11px] text-muted" style={{ fontVariant: ['tabular-nums'] }}>
+            {formatDuration(shown)} / {formatDuration(duration)}
+          </Text>
+        )}
       </View>
 
       {/* Right — queue + cast + volume + fullscreen */}
       <View className="flex-1 flex-row items-center justify-end gap-3">
         <OfflineIndicator />
-        <IconButton name="list" size={22} onPress={() => router.push('/queue')} disabled={isRadio} accessibilityLabel={t('components.player.queue')} />
+        <IconButton name="list" size={22} color={queueOpen ? colors.primary : undefined} onPress={toggleQueue} disabled={isRadio} accessibilityLabel={t('components.player.queue')} />
         <CastButton active={remoteControlled} disabled={isRadio} />
         <VolumeControl />
         <IconButton name="expand" size={20} onPress={() => router.push('/player')} accessibilityLabel={t('components.player.fullscreen')} />
       </View>
+    </View>
     </View>
   );
 }
@@ -314,7 +307,14 @@ function VolumeBar({ volume, onChange }: { volume: number; onChange: (v: number)
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       style={{ width: 96, height: 16, justifyContent: 'center' }}
       accessibilityRole="adjustable"
-      accessibilityLabel={t('components.player.volume')}
+      {...sliderKeyboardProps({
+        label: t('components.player.volume'),
+        value: volume * 100,
+        max: 100,
+        step: 5,
+        valueText: `${Math.round(volume * 100)} %`,
+        onChange: (v) => onChange(v / 100),
+      })}
       onStartShouldSetResponder={() => true}
       onMoveShouldSetResponder={() => true}
       onResponderGrant={(e) => apply(e.nativeEvent.locationX)}
@@ -431,13 +431,13 @@ function AddToPlaylistButton({ song, disabled }: { song: Song; disabled?: boolea
 
   return (
     <>
-      <Pressable
+      <Pressable accessibilityRole="button"
         ref={anchorRef}
         onPress={open}
         disabled={disabled}
         accessibilityState={{ disabled: !!disabled }}
         accessibilityLabel={t('components.player.addToPlaylist')}
-        className={`h-8 w-8 items-center justify-center rounded-full border border-border ${disabled ? 'opacity-40' : 'active:opacity-70'}`}
+        className={`h-8 w-8 items-center justify-center rounded-full border border-border ${disabled ? 'opacity-40' : 'web:hover:brightness-hover active:opacity-70'}`}
       >
         <Ionicon name="add" size={18} color={colors.foreground} />
       </Pressable>
@@ -448,10 +448,10 @@ function AddToPlaylistButton({ song, disabled }: { song: Song; disabled?: boolea
           {anchor ? (
             <View
               style={{ position: 'absolute', left: Math.max(8, anchor.x - 110), bottom: screenH - anchor.y + 8, width: 272 }}
-              className="overflow-hidden rounded-2xl border border-border bg-surface"
+              className="overflow-hidden rounded-xl border border-border bg-surface"
             >
               <Pressable onPress={(e) => e.stopPropagation()}>
-                <Text className="px-4 pb-1 pt-3 text-xs font-medium uppercase tracking-wider text-muted">
+                <Text className="px-4 pb-1 pt-3 text-xs font-medium text-muted">
                   {t('components.player.addToPlaylist')}
                 </Text>
                 <ScrollView style={{ maxHeight: 240 }} showsVerticalScrollIndicator>
@@ -484,9 +484,9 @@ function AddToPlaylistButton({ song, disabled }: { song: Song; disabled?: boolea
       {/* Create popin */}
       <Modal transparent visible={createOpen} animationType="fade" onRequestClose={() => setCreateOpen(false)}>
         <Pressable className="flex-1 items-center justify-center bg-black/60 px-6" onPress={() => setCreateOpen(false)}>
-          <Pressable className="w-full max-w-[400px] gap-3 rounded-2xl bg-surface p-5" onPress={(e) => e.stopPropagation()}>
+          <Pressable className="w-full max-w-[400px] gap-3 rounded-xl bg-surface p-5" onPress={(e) => e.stopPropagation()}>
             <View className="flex-row items-center justify-between">
-              <Text className="text-lg font-bold tracking-tight text-foreground">{t('components.player.newPlaylist')}</Text>
+              <Text className={text.dialog}>{t('components.player.newPlaylist')}</Text>
               <IconButton name="close" color={colors.muted} onPress={() => setCreateOpen(false)} accessibilityLabel={t('components.player.close')} />
             </View>
             <Field placeholder={t('components.player.playlistNamePlaceholder')} autoFocus value={newName} onChangeText={setNewName} onSubmitEditing={createAndAdd} />
@@ -524,7 +524,7 @@ function PlaylistCheckRow({ playlistId, name, songId }: { playlistId: string; na
   };
 
   return (
-    <Pressable onPress={toggle} disabled={busy} className="flex-row items-center gap-3 px-4 py-2.5 active:bg-surface-alt">
+    <Pressable onPress={toggle} disabled={busy} className="flex-row items-center gap-3 px-4 py-2.5 web:hover:bg-surface-alt active:bg-surface-alt">
       <View
         className={`h-5 w-5 items-center justify-center rounded-md border ${checked ? 'border-primary bg-primary' : 'border-border'}`}
       >
@@ -587,7 +587,7 @@ export function CastButton({ active, disabled }: { active?: boolean; disabled?: 
 
   return (
     <>
-      <Pressable
+      <Pressable accessibilityRole="button"
         ref={anchorRef}
         collapsable={false}
         hitSlop={12}
@@ -595,7 +595,7 @@ export function CastButton({ active, disabled }: { active?: boolean; disabled?: 
         disabled={disabled}
         accessibilityState={{ disabled: !!disabled }}
         accessibilityLabel={t('components.player.cast')}
-        className={`h-8 w-8 items-center justify-center rounded-full ${disabled ? 'opacity-40' : 'active:opacity-70'}`}
+        className={`h-8 w-8 items-center justify-center rounded-full ${disabled ? 'opacity-40' : 'web:hover:brightness-hover active:opacity-70'}`}
       >
         <Ionicon name={active ? 'tv' : 'tv-outline'} size={20} color={active ? colors.primary : colors.foreground} />
       </Pressable>
@@ -606,10 +606,10 @@ export function CastButton({ active, disabled }: { active?: boolean; disabled?: 
           {anchor ? (
             <View
               style={{ position: 'absolute', left: Math.max(8, anchor.x - 180), bottom: screenH - anchor.y + 8, width: 240 }}
-              className="overflow-hidden rounded-2xl border border-border bg-surface"
+              className="overflow-hidden rounded-xl border border-border bg-surface"
             >
               <Pressable onPress={(e) => e.stopPropagation()}>
-                <Text className="px-4 pb-1 pt-3 text-xs font-medium uppercase tracking-wider text-muted">
+                <Text className="px-4 pb-1 pt-3 text-xs font-medium text-muted">
                   {t('components.player.castTitle')}
                 </Text>
                 {myId ? (
@@ -636,7 +636,7 @@ export function CastButton({ active, disabled }: { active?: boolean; disabled?: 
 function CastRow({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   const colors = useColors();
   return (
-    <Pressable onPress={onPress} className="flex-row items-center gap-3 px-4 py-2.5 active:bg-surface-alt">
+    <Pressable onPress={onPress} className="flex-row items-center gap-3 px-4 py-2.5 web:hover:bg-surface-alt active:bg-surface-alt">
       <Text className="flex-1 text-sm text-foreground" numberOfLines={1}>
         {label}
       </Text>

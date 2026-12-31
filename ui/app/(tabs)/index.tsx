@@ -1,7 +1,9 @@
 import { useMemo } from 'react';
-import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { areaColor } from '../../src/theme/plumage';
+import { heading } from '../../src/utils/heading';
+import { LinkPressable } from '../../src/components/LinkPressable';
 import { useAlbumList, useStarred } from '../../src/query/library';
 import { useCustomPlaylists, useDiscoverPlaylists } from '../../src/query/playlists';
 import { useConcerts, useDismissConcert } from '../../src/query/concerts';
@@ -11,25 +13,33 @@ import { useDownloads, OfflineEntry } from '../../src/offline/store';
 import { useOfflineCatalog } from '../../src/offline/catalog';
 import { ScrollRow } from '../../src/components/ScrollRow';
 import { AlbumTile } from '../../src/components/AlbumCard';
+import { AlbumRanking } from '../../src/components/AlbumRanking';
+import { ResumeHero, resumeHeroHeight } from '../../src/components/ResumeHero';
+import { MediaTile } from '../../src/components/MediaTile';
+import { TileRowsSkeleton } from '../../src/components/skeletons';
 import { CoverArt } from '../../src/components/CoverArt';
 import { PlaylistCover } from '../../src/components/PlaylistCover';
 import { Ionicon } from '../../src/components/Ionicon';
-import { Button, Card, IconButton, Loading, SectionHeader } from '../../src/components/ui';
+import { Button, Card, IconButton, SectionHeader, Skeleton } from '../../src/components/ui';
+import { WIDE_BREAKPOINT } from '../../src/theme/layout';
 import { useColors } from '../../src/theme/colors';
 import { Album, Playlist, Song } from '../../src/api/subsonic/types';
 import { useT } from '../../src/i18n/store';
 import { autoPlaylistName } from '../../src/i18n/autoPlaylists';
+import { text } from '../../src/theme/text';
 
 const TILE = 150;
+/** Random picks are an aside: smaller than what the listener chose. */
+const SMALL_TILE = 120;
 
 /** Shortcut chip: background close to the page (subtle surface tint), icon/label in the accent color. */
-function ShortcutChip({ icon, label, onPress }: { icon: string; label: string; onPress: () => void }) {
+function ShortcutChip({ icon, label, href, color }: { icon: string; label: string; href: string; color?: string }) {
   const colors = useColors();
   return (
-    <Pressable onPress={onPress} className="flex-row items-center gap-2 rounded-full bg-surface-alt px-4 py-2 active:opacity-70">
-      <Ionicon name={icon} size={16} color={colors.foreground} />
+    <LinkPressable href={href} className="flex-row items-center gap-2 rounded-full bg-surface-alt px-4 py-2 web:hover:brightness-hover active:opacity-70">
+      <Ionicon name={icon} size={16} color={color ?? colors.foreground} />
       <Text className="text-sm font-semibold text-foreground">{label}</Text>
-    </Pressable>
+    </LinkPressable>
   );
 }
 
@@ -43,16 +53,16 @@ function QuickAccessRow() {
   const canHallOfFame = useAuth((s) => s.client?.isFeatureEnabled('hallOfFame') ?? false);
 
   return (
-    <ScrollRow showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingLeft: 12, paddingRight: 16 }}>
-      <ShortcutChip icon="heart" label={t('home.playlists.likedTracks')} onPress={() => router.push('/liked' as never)} />
-      <ShortcutChip icon="cloud-upload" label={t('components.sidebar.localSongs')} onPress={() => router.push('/local' as never)} />
+    <ScrollRow showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
+      <ShortcutChip icon="heart" color={areaColor.liked} label={t('home.playlists.likedTracks')} href="/liked" />
+      <ShortcutChip icon="cloud-upload" color={areaColor.local} label={t('components.sidebar.localSongs')} href="/local" />
       {canHallOfFame ? (
-        <ShortcutChip icon="trophy" label={t('components.sidebar.hallOfFame')} onPress={() => router.push('/halloffame' as never)} />
+        <ShortcutChip icon="trophy" color={areaColor.hallOfFame} label={t('components.sidebar.hallOfFame')} href="/halloffame" />
       ) : null}
       {canSmart ? (
-        <ShortcutChip icon="sparkles" label={t('smart.title')} onPress={() => router.push('/smart-playlists' as never)} />
+        <ShortcutChip icon="sparkles" label={t('smart.title')} href="/smart-playlists" />
       ) : null}
-      {canRadio ? <ShortcutChip icon="radio" label={t('radio.title')} onPress={() => router.push('/radios' as never)} /> : null}
+      {canRadio ? <ShortcutChip icon="radio" color={areaColor.radio} label={t('radio.title')} href="/radios" /> : null}
     </ScrollRow>
   );
 }
@@ -66,7 +76,7 @@ function OfflineBanner({ onRetry, retrying }: { onRetry: () => void; retrying: b
     <View className="px-4 pb-2 pt-2">
       <Card className="flex-row items-center gap-3">
         <Ionicon name="cloud-offline-outline" size={22} color={colors.muted} />
-        <Text className="flex-1 text-base font-semibold text-foreground">{t('home.home.offlineTitle')}</Text>
+        <Text className={`flex-1 ${text.card}`}>{t('home.home.offlineTitle')}</Text>
         <Button title={t('home.home.retry')} variant="secondary" size="sm" loading={retrying} onPress={onRetry} />
       </Card>
     </View>
@@ -138,7 +148,7 @@ function OfflineTracksRow() {
       <SectionHeader title={t('home.home.availableOffline')} />
       <ScrollRow showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }}>
         {list.map((e, i) => (
-          <Pressable key={e.id} onPress={() => play(i)} style={{ width: TILE }} className="mr-3 active:opacity-70">
+          <Pressable key={e.id} onPress={() => play(i)} style={{ width: TILE }} className="mr-3 web:hover:brightness-hover active:opacity-70">
             <CoverArt coverArt={e.coverArt} size={TILE} rounded="rounded-xl" />
             <Text numberOfLines={1} className="mt-2 text-sm font-semibold text-foreground">
               {e.title}
@@ -164,7 +174,7 @@ function OfflineAlbumsRow() {
       <SectionHeader title={t('home.home.offlineAlbums')} />
       <ScrollRow showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }}>
         {albums.map((a) => (
-          <Pressable key={a.id} onPress={() => router.push(`/album/${a.id}` as never)} style={{ width: TILE }} className="mr-3 active:opacity-70">
+          <LinkPressable key={a.id} href={`/album/${a.id}`} style={{ width: TILE }} className="mr-3 web:hover:brightness-hover active:opacity-70">
             <CoverArt coverArt={a.coverArt} size={TILE} rounded="rounded-xl" />
             <Text numberOfLines={1} className="mt-2 text-sm font-semibold text-foreground">
               {a.name}
@@ -172,7 +182,7 @@ function OfflineAlbumsRow() {
             <Text numberOfLines={1} className="text-xs text-muted">
               {a.artist}
             </Text>
-          </Pressable>
+          </LinkPressable>
         ))}
       </ScrollRow>
     </View>
@@ -189,7 +199,7 @@ function OfflinePlaylistsRow() {
       <SectionHeader title={t('home.home.offlinePlaylists')} />
       <ScrollRow showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }}>
         {playlists.map((p) => (
-          <Pressable key={p.id} onPress={() => router.push(`/playlist/${p.id}` as never)} style={{ width: TILE }} className="mr-3 active:opacity-70">
+          <LinkPressable key={p.id} href={`/playlist/${p.id}`} style={{ width: TILE }} className="mr-3 web:hover:brightness-hover active:opacity-70">
             <PlaylistCover coverArt={p.coverArt} covers={[]} size={TILE} rounded="rounded-xl" fallbackIcon="list" />
             <Text numberOfLines={1} className="mt-2 text-sm font-semibold text-foreground">
               {p.name}
@@ -197,7 +207,7 @@ function OfflinePlaylistsRow() {
             <Text numberOfLines={1} className="text-xs text-muted">
               {t('media.playlist.trackCount', { count: p.songs.length })}
             </Text>
-          </Pressable>
+          </LinkPressable>
         ))}
       </ScrollRow>
     </View>
@@ -218,15 +228,16 @@ function CustomPlaylistsRow({ title, playlists }: { title: string; playlists: Pl
       <SectionHeader title={title} />
       <ScrollRow showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }}>
         {nonEmpty.map((p) => (
-          <Pressable key={p.id} onPress={() => router.push(`/playlist/${p.id}` as never)} style={{ width: TILE }} className="mr-3 active:opacity-70">
-            <PlaylistCover coverArt={p.coverArt} covers={p.coverArts ?? []} size={TILE} rounded="rounded-xl" fallbackIcon="list" />
-            <Text numberOfLines={1} className="mt-2 text-sm font-semibold text-foreground">
-              {autoPlaylistName(t, p.autoPlaylistKind, p.name)}
-            </Text>
-            <Text numberOfLines={1} className="text-xs text-muted">
-              {t('media.playlist.trackCount', { count: p.songCount ?? 0 })}
-            </Text>
-          </Pressable>
+          <MediaTile
+            key={p.id}
+            kind="playlist"
+            id={p.id}
+            size={TILE}
+            className="mr-3"
+            cover={<PlaylistCover coverArt={p.coverArt} covers={p.coverArts ?? []} size={TILE} rounded="rounded-xl" fallbackIcon="list" />}
+            title={autoPlaylistName(t, p.autoPlaylistKind, p.name)}
+            subtitle={t('media.playlist.trackCount', { count: p.songCount ?? 0 })}
+          />
         ))}
       </ScrollRow>
     </View>
@@ -234,14 +245,14 @@ function CustomPlaylistsRow({ title, playlists }: { title: string; playlists: Pl
 }
 
 /** Horizontal album carousel. */
-function AlbumRow({ title, albums }: { title: string; albums: Album[] | undefined }) {
+function AlbumRow({ title, albums, size = TILE }: { title: string; albums: Album[] | undefined; size?: number }) {
   if (!albums || albums.length === 0) return null;
   return (
     <View>
       <SectionHeader title={title} />
       <ScrollRow showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }}>
         {albums.map((a) => (
-          <AlbumTile key={a.id} album={a} size={TILE} />
+          <AlbumTile key={a.id} album={a} size={size} />
         ))}
       </ScrollRow>
     </View>
@@ -249,7 +260,7 @@ function AlbumRow({ title, albums }: { title: string; albums: Album[] | undefine
 }
 
 /**
- * Home / "for you" screen: what the user played recently up top, then
+ * Home: the last album up top, ready to resume, then recent plays and
  * server-computed suggestions.
  */
 export default function Home() {
@@ -267,6 +278,9 @@ export default function Home() {
   // server is unreachable" — there's no dedicated connectivity check today.
   const offline = recentlyPlayed.isError && frequent.isError && random.isError;
   const retrying = recentlyPlayed.isFetching || frequent.isFetching || random.isFetching;
+  const wide = useWindowDimensions().width >= WIDE_BREAKPOINT;
+  const last = recentlyPlayed.data?.[0];
+  const greeting = t('home.home.greetingNamed', { name: displayName ?? t('home.home.defaultName') });
   const retry = () => {
     void recentlyPlayed.refetch();
     void frequent.refetch();
@@ -276,12 +290,15 @@ export default function Home() {
   return (
     <SafeAreaView edges={['top']} className="flex-1 bg-background">
       <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
-        <View className="px-4 pb-1 pt-3">
-          <Text className="text-sm text-muted">{t('home.home.greeting')}</Text>
-          <Text className="text-3xl font-bold text-foreground">{displayName ?? t('home.home.defaultName')}</Text>
-        </View>
+        {last && !offline ? (
+          <ResumeHero album={last} greeting={greeting} />
+        ) : loading ? (
+          <Skeleton radius={0} style={{ height: resumeHeroHeight(wide) }} />
+        ) : (
+          <Text {...heading(1)} className={`px-4 pb-1 pt-4 ${text.page}`}>{greeting}</Text>
+        )}
 
-        <View className="pb-2 pt-1">
+        <View className="pb-2 pt-3">
           <QuickAccessRow />
         </View>
 
@@ -295,15 +312,21 @@ export default function Home() {
             <OfflineTracksRow />
           </>
         ) : loading ? (
-          <Loading />
+          <TileRowsSkeleton size={TILE} />
         ) : (
           <>
-            <AlbumRow title={t('home.home.recentlyPlayed')} albums={recentlyPlayed.data} />
+            {/* The first one is already at the top. */}
+            <AlbumRow title={t('home.home.recentlyPlayed')} albums={recentlyPlayed.data?.slice(1)} />
             <CustomPlaylistsRow title={t('home.home.customPlaylists')} playlists={customPlaylists.data} />
             <CustomPlaylistsRow title={t('home.home.discoverPlaylists')} playlists={discoverPlaylists.data} />
-            <AlbumRow title={t('home.home.mostPlayed')} albums={frequent.data} />
+            {frequent.data?.length ? (
+              <View>
+                <SectionHeader title={t('home.home.mostPlayed')} />
+                <AlbumRanking albums={frequent.data} />
+              </View>
+            ) : null}
             {starred.data?.album?.length ? <AlbumRow title={t('home.home.favorites')} albums={starred.data.album} /> : null}
-            <AlbumRow title={t('home.home.random')} albums={random.data} />
+            <AlbumRow title={t('home.home.random')} albums={random.data} size={SMALL_TILE} />
           </>
         )}
       </ScrollView>

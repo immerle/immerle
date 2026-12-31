@@ -2,35 +2,22 @@ import { useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
+import { areaColor, INK } from '../../src/theme/plumage';
+import { heading } from '../../src/utils/heading';
+import { LinkPressable } from '../../src/components/LinkPressable';
 import { useAuth } from '../../src/auth/store';
 import { useActivity, useJamMutations, useMyJam, useUsers } from '../../src/query/social';
 import { useJam } from '../../src/jam/store';
 import { Button, Card, EmptyState, Field, Loading, SectionHeader } from '../../src/components/ui';
 import { Ionicon } from '../../src/components/Ionicon';
 import { CoverArt } from '../../src/components/CoverArt';
-import { colorFor } from '../../src/components/AdminUI';
+import { Avatar } from '../../src/components/Avatar';
 import { ActivityEventView, UserSummaryView } from '../../src/api/immerleApi';
 import { useColors } from '../../src/theme/colors';
 import { formatRelativeTime } from '../../src/utils/format';
 import { useT } from '../../src/i18n/store';
-
-/** Per-activity icon + accent colour, used for the timeline chips. */
-function activityStyle(type?: string): { icon: string; color: string } {
-  switch (type) {
-    case 'listen':
-    case 'scrobble':
-      return { icon: 'musical-notes', color: '#22c55e' };
-    case 'playlist':
-      return { icon: 'list', color: '#3b82f6' };
-    case 'like':
-    case 'star':
-    case 'favorite':
-      return { icon: 'heart', color: '#f43f5e' };
-    default:
-      return { icon: 'sparkles', color: '#a78bfa' };
-  }
-}
+import { activityStyle } from '../../src/theme/activity';
+import { text } from '../../src/theme/text';
 
 function activityVerb(e: ActivityEventView, t: (key: string) => string): string {
   switch (e.type) {
@@ -39,12 +26,14 @@ function activityVerb(e: ActivityEventView, t: (key: string) => string): string 
       return t('social.feed.verbListened');
     case 'playlist':
       return t('social.feed.verbPlaylist');
+    case 'add':
+      return t('social.feed.verbCreatedPlaylist');
     case 'like':
     case 'star':
     case 'favorite':
       return t('social.feed.verbLiked');
     default:
-      return e.type ?? t('social.feed.verbDefault');
+      return t('social.feed.verbDefault');
   }
 }
 
@@ -115,67 +104,58 @@ export default function Social() {
   return (
     <SafeAreaView edges={['top']} className="flex-1 bg-background">
       <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
-        <Text className="px-4 pb-2 pt-3 text-3xl font-bold tracking-tight text-foreground">Social</Text>
+        <Text {...heading(1)} className={`px-4 pb-2 pt-3 ${text.page}`}>Social</Text>
 
         {client.has('jam') ? (
           <View className="px-4 pt-1">
-            <LinearGradient
-              colors={[colors.primary, '#0c0c0c']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={{ borderRadius: 20, overflow: 'hidden' }}
-            >
+            <View style={{ borderRadius: 20, overflow: 'hidden', backgroundColor: areaColor.jam }}>
               <View className="p-5">
-                <View style={{ position: 'absolute', right: -8, top: -8, opacity: 0.18 }}>
-                  <Ionicon name="radio" size={120} color="#ffffff" />
-                </View>
-                <View className="flex-row items-center gap-2">
-                  <Ionicon name="radio" size={18} color="#ffffff" />
-                  <Text className="text-xs font-bold uppercase tracking-widest text-white/90">{t('social.jam.label')}</Text>
+                <View style={{ position: 'absolute', right: -8, top: -8, opacity: 0.14 }}>
+                  <Ionicon name="radio" size={120} color={INK} />
                 </View>
                 {activeSession ? (
                   <>
-                    <Text className="pt-3 text-2xl font-bold tracking-tight text-white">
+                    <Text {...heading(2)} className="text-2xl font-bold tracking-tight text-[#0a0a0c]">
                       {activeSession.name || t('social.jam.heroTitle')}
                     </Text>
-                    <Text className="max-w-[80%] pt-1 text-sm text-white/80">{t('social.jam.activeHint')}</Text>
+                    <Text className="max-w-[80%] pt-1 text-sm text-[#0a0a0c]">{t('social.jam.activeHint')}</Text>
                     <View className="mt-4 flex-row flex-wrap items-center gap-2">
                       <Pressable
                         onPress={openMyJam}
-                        className="flex-row items-center gap-2 self-start rounded-full bg-white px-5 py-2.5 active:opacity-80"
+                        className="flex-row items-center gap-2 self-start rounded-full bg-[#0a0a0c] px-5 py-2.5 web:hover:brightness-hover active:opacity-80"
                       >
-                        <Ionicon name="radio" size={18} color="#000000" />
-                        <Text className="font-bold tracking-tight text-black">{t('social.jam.openMine')}</Text>
+                        <Ionicon name="radio" size={18} color="#ffffff" />
+                        <Text className="font-bold tracking-tight text-white">{t('social.jam.openMine')}</Text>
                       </Pressable>
                     </View>
                   </>
                 ) : (
                   <>
-                    <Text className="pt-3 text-2xl font-bold tracking-tight text-white">{t('social.jam.heroTitle')}</Text>
-                    <Text className="max-w-[80%] pt-1 text-sm text-white/80">
+                    <Text {...heading(2)} className="text-2xl font-bold tracking-tight text-[#0a0a0c]">{t('social.jam.heroTitle')}</Text>
+                    <Text className="max-w-[80%] pt-1 text-sm text-[#0a0a0c]">
                       {t('social.jam.heroSubtitle')}
                     </Text>
                     <View className="mt-4 flex-row flex-wrap items-center gap-2">
                       <Pressable
                         onPress={startJam}
                         disabled={jam.create.isPending}
-                        className={`flex-row items-center gap-2 self-start rounded-full bg-white px-5 py-2.5 ${jam.create.isPending ? 'opacity-60' : 'active:opacity-80'}`}
+                        className={`flex-row items-center gap-2 self-start rounded-full bg-[#0a0a0c] px-5 py-2.5 ${jam.create.isPending ? 'opacity-60' : 'web:hover:brightness-hover active:opacity-80'}`}
                       >
-                        <Ionicon name="add" size={18} color="#000000" />
-                        <Text className="font-bold tracking-tight text-black">{t('social.jam.start')}</Text>
+                        <Ionicon name="add" size={18} color="#ffffff" />
+                        <Text className="font-bold tracking-tight text-white">{t('social.jam.start')}</Text>
                       </Pressable>
                       <Pressable
                         onPress={() => setJoinOpen(true)}
-                        className="flex-row items-center gap-2 self-start rounded-full border border-white/70 px-5 py-2.5 active:bg-white/10"
+                        className="flex-row items-center gap-2 self-start rounded-full border border-[#0a0a0c] px-5 py-2.5 active:opacity-70"
                       >
-                        <Ionicon name="enter-outline" size={18} color="#ffffff" />
-                        <Text className="font-bold tracking-tight text-white">{t('social.jam.join')}</Text>
+                        <Ionicon name="enter-outline" size={18} color={INK} />
+                        <Text className="font-bold tracking-tight text-[#0a0a0c]">{t('social.jam.join')}</Text>
                       </Pressable>
                     </View>
                   </>
                 )}
               </View>
-            </LinearGradient>
+            </View>
           </View>
         ) : null}
 
@@ -222,12 +202,12 @@ export default function Social() {
           onPress={() => setJoinOpen(false)}
         >
           <Pressable
-            className="w-full max-w-[420px] gap-3 rounded-2xl bg-surface p-5"
+            className="w-full max-w-[420px] gap-3 rounded-xl bg-surface p-5"
             onPress={(e) => e.stopPropagation()}
           >
             <View className="flex-row items-center justify-between">
-              <Text className="text-lg font-bold tracking-tight text-foreground">{t('social.joinModal.title')}</Text>
-              <Pressable onPress={() => setJoinOpen(false)} accessibilityLabel={t('social.common.close')}>
+              <Text className={text.dialog}>{t('social.joinModal.title')}</Text>
+              <Pressable accessibilityRole="button" onPress={() => setJoinOpen(false)} accessibilityLabel={t('social.common.close')}>
                 <Ionicon name="close" size={22} color={colors.muted} />
               </Pressable>
             </View>
@@ -269,16 +249,13 @@ function MemberRow({ user, first, isSelf }: { user: UserSummaryView; first: bool
   const t = useT();
   const colors = useColors();
   const name = user.displayName || user.username || t('social.profile.fallbackName');
-  const accent = colorFor(name);
   return (
-    <Pressable
-      onPress={() => router.push(`/profile/${isSelf ? 'me' : user.username}` as never)}
+    <LinkPressable
+      href={`/profile/${isSelf ? 'me' : user.username}`}
       disabled={!user.username}
-      className={`flex-row items-center gap-3 px-4 py-2.5 ${first ? '' : 'border-t border-border'} active:bg-surface-alt`}
+      className={`flex-row items-center gap-3 px-4 py-2.5 ${first ? '' : 'border-t border-border'} web:hover:bg-surface-alt active:bg-surface-alt`}
     >
-      <View className="h-9 w-9 items-center justify-center rounded-full" style={{ backgroundColor: accent }}>
-        <Text className="text-sm font-bold text-white">{name.charAt(0).toUpperCase()}</Text>
-      </View>
+      <Avatar name={name} username={user.username} size={36} />
       <View className="flex-1">
         <Text className="text-sm font-semibold text-foreground" numberOfLines={1}>
           {name}
@@ -291,7 +268,7 @@ function MemberRow({ user, first, isSelf }: { user: UserSummaryView; first: bool
         ) : null}
       </View>
       <Ionicon name="chevron-forward" size={16} color={colors.muted} />
-    </Pressable>
+    </LinkPressable>
   );
 }
 
@@ -306,7 +283,7 @@ function ActivityRow({ event, first }: { event: ActivityEventView; first: boolea
     <Pressable
       onPress={goAlbum}
       disabled={!item?.albumId}
-      className={`flex-row items-center gap-3 px-4 py-2 ${first ? '' : 'border-t border-border'} ${item?.albumId ? 'active:bg-surface-alt' : ''}`}
+      className={`flex-row items-center gap-3 px-4 py-2 ${first ? '' : 'border-t border-border'} ${item?.albumId ? 'web:hover:bg-surface-alt active:bg-surface-alt' : ''}`}
     >
       <View>
         {item?.coverArt ? (

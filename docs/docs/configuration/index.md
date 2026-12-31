@@ -2,6 +2,7 @@
 slug: /configuration
 sidebar_position: 1
 title: Configuration
+description: "How Immerle is configured: a few environment variables at startup, and everything else live from the admin settings."
 ---
 
 # Configuration

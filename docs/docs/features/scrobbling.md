@@ -1,6 +1,8 @@
 ---
 sidebar_position: 7
-title: Scrobbling
+title: "Scrobble to ListenBrainz and Last.fm"
+sidebar_label: "Scrobbling"
+description: "Send your plays from Immerle to ListenBrainz, Last.fm or both. Setup for admins and for each listener."
 ---
 
 # Scrobbling
@@ -8,7 +10,7 @@ title: Scrobbling
 Every submitted play can be pushed to **ListenBrainz** and/or **Last.fm**,
 in addition to Immerle's own local play history. Both are per-user and opt-in
 (**Settings → Scrobble & suggestions**); connecting one doesn't require or
-affect the other, and a user can connect both at once — every play then fans
+affect the other, and a user can connect both at once: every play then fans
 out to whichever services they've set up.
 
 ## ListenBrainz
@@ -28,7 +30,7 @@ per-user pasted-token equivalent), so this one needs a short admin setup
 first:
 
 1. Register an application at
-   [last.fm/api/account/create](https://www.last.fm/api/account/create) —
+   [last.fm/api/account/create](https://www.last.fm/api/account/create):
    any values work for the name/description/homepage, and the **callback
    URL** field specifically is not used by Immerle's flow (see below), so
    any valid URL satisfies the form.

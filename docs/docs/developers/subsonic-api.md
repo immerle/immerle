@@ -1,6 +1,7 @@
 ---
 sidebar_position: 2
 title: Subsonic API
+description: "The Subsonic and OpenSubsonic methods Immerle supports, how to call them and how to authenticate."
 ---
 
 # Subsonic API

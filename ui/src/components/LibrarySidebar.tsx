@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { router, usePathname } from 'expo-router';
+import { PlumageCover } from './PlumageCover';
+import { LinkPressable } from './LinkPressable';
 import { usePlaylists, useCreatePlaylist } from '../query/playlists';
 import { useAuth } from '../auth/store';
 import { PlaylistCover } from './PlaylistCover';
-import { LikedCover } from './LikedCover';
-import { LocalCover } from './LocalCover';
 import { Ionicon } from './Ionicon';
+import { LibraryNav } from './LibraryNav';
 import { IconButton, Field, Button } from './ui';
 import { useUI } from '../stores/ui';
 import { Playlist } from '../api/subsonic/types';
@@ -14,6 +15,7 @@ import { useColors } from '../theme/colors';
 import { WIDE_BREAKPOINT } from '../theme/layout';
 import { useT } from '../i18n/store';
 import { autoPlaylistName } from '../i18n/autoPlaylists';
+import { text } from '../theme/text';
 
 const EXPANDED = 248;
 const COLLAPSED = 76;
@@ -70,7 +72,7 @@ export function LibrarySidebar() {
   const localMatches = t('components.sidebar.localSongs').toLowerCase().includes(q);
 
   return (
-    <View style={{ width }} className="border-r border-border bg-surface">
+    <View role="navigation" aria-label={t('components.sidebar.library')} style={{ width }} className="border-r border-border bg-surface">
       {/* Header */}
       <View
         className={`flex-row items-center gap-2 px-3 py-3 ${collapsed ? 'justify-center' : 'justify-between'}`}
@@ -79,8 +81,8 @@ export function LibrarySidebar() {
           <IconButton name="library" size={24} color={colors.foreground} onPress={toggle} accessibilityLabel={t('components.sidebar.expandLibrary')} />
         ) : (
           <>
-            <Pressable onPress={toggle} className="flex-row items-center gap-2 active:opacity-70" accessibilityLabel={t('components.sidebar.collapseLibrary')}>
-              <IconButton name="library" size={22} color={colors.muted} onPress={toggle} />
+            <Pressable accessibilityRole="button" onPress={toggle} className="flex-row items-center gap-2 web:hover:brightness-hover active:opacity-70" accessibilityLabel={t('components.sidebar.collapseLibrary')}>
+              <Ionicon name="library" size={22} color={colors.muted} />
               <Text className="text-base font-bold text-foreground">{t('components.sidebar.library')}</Text>
             </Pressable>
             <View className="flex-row items-center gap-1">
@@ -102,6 +104,8 @@ export function LibrarySidebar() {
         </View>
       ) : null}
 
+      {!collapsed ? <LibraryNav /> : null}
+
       {/* Local filter + sort (no API calls) */}
       {!collapsed ? (
         <View className="flex-row items-center gap-2 px-3 pb-2">
@@ -122,7 +126,7 @@ export function LibrarySidebar() {
               autoCapitalize="none"
               autoCorrect={false}
             />
-            {filter ? <IconButton name="close-circle" size={15} color={colors.muted} onPress={() => setFilter('')} /> : null}
+            {filter ? <IconButton name="close-circle" accessibilityLabel={t('a11y.clear')} size={15} color={colors.muted} onPress={() => setFilter('')} /> : null}
           </View>
           <IconButton name="swap-vertical" size={20} color={colors.muted} onPress={() => setSortMenu((v) => !v)} accessibilityLabel={t('components.sidebar.sort')} />
         </View>
@@ -137,7 +141,7 @@ export function LibrarySidebar() {
           />
           <View
             className="rounded-xl border border-border bg-surface py-1"
-            style={{ position: 'absolute', right: 12, top: 96, width: 200, zIndex: 20 }}
+            style={{ position: 'absolute', right: 12, top: 140, width: 200, zIndex: 20 }}
           >
             <Text className="px-3 py-1 text-xs font-medium text-muted">{t('components.sidebar.sortBy')}</Text>
             {SORTS.map((s) => (
@@ -147,7 +151,7 @@ export function LibrarySidebar() {
                   setSort(s.key);
                   setSortMenu(false);
                 }}
-                className="flex-row items-center justify-between px-3 py-2 active:bg-surface-alt"
+                className="flex-row items-center justify-between px-3 py-2 web:hover:bg-surface-alt active:bg-surface-alt"
               >
                 <Text className={`text-sm ${sort === s.key ? 'text-primary' : 'text-foreground'}`}>{t(s.labelKey)}</Text>
                 {sort === s.key ? <Ionicon name="checkmark" size={16} color={colors.primary} /> : null}
@@ -158,15 +162,15 @@ export function LibrarySidebar() {
       ) : null}
 
       {/* Library items (filtered + sorted locally) */}
-      <ScrollView contentContainerStyle={{ paddingBottom: 12 }} showsVerticalScrollIndicator>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 8, paddingBottom: 12 }} showsVerticalScrollIndicator>
         {likedMatches ? (
           <Row
             active={pathname === '/liked'}
             collapsed={collapsed}
-            cover={<LikedCover size={48} rounded={6} />}
+            cover={<PlumageCover area="liked" size={48} rounded={6} />}
             title={t('components.sidebar.likedSongs')}
             subtitle={t('components.sidebar.playlist')}
-            onPress={() => router.push('/liked' as never)}
+            href="/liked"
           />
         ) : null}
         {filtered.map((p: Playlist) => (
@@ -177,17 +181,17 @@ export function LibrarySidebar() {
             cover={<PlaylistCover coverArt={p.coverArt} covers={p.coverArts ?? []} size={48} rounded="rounded-md" fallbackIcon="musical-notes" />}
             title={autoPlaylistName(t, p.autoPlaylistKind, p.name)}
             subtitle={t('components.sidebar.playlist')}
-            onPress={() => router.push(`/playlist/${p.id}` as never)}
+            href={`/playlist/${p.id}`}
           />
         ))}
         {localMatches ? (
           <Row
             active={pathname === '/local'}
             collapsed={collapsed}
-            cover={<LocalCover size={48} rounded={6} />}
+            cover={<PlumageCover area="local" size={48} rounded={6} />}
             title={t('components.sidebar.localSongs')}
             subtitle={t('components.sidebar.playlist')}
-            onPress={() => router.push('/local' as never)}
+            href="/local"
           />
         ) : null}
         {!collapsed && filtered.length === 0 && !likedMatches && !localMatches ? (
@@ -206,20 +210,20 @@ function Row({
   cover,
   title,
   subtitle,
-  onPress,
+  href,
 }: {
   active: boolean;
   collapsed: boolean;
   cover: React.ReactNode;
   title: string;
   subtitle: string;
-  onPress: () => void;
+  href: string;
 }) {
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityLabel={title}
-      className={`flex-row items-center gap-3 rounded-md px-3 py-1.5 ${active ? 'bg-surface-alt' : ''} active:bg-surface-alt ${
+    <LinkPressable
+      href={href}
+      accessibilityLabel={collapsed ? title : undefined}
+      className={`flex-row items-center gap-3 rounded-md px-2 py-1.5 ${active ? 'bg-surface-alt' : ''} web:hover:bg-surface-alt active:bg-surface-alt ${
         collapsed ? 'justify-center px-0' : ''
       }`}
     >
@@ -234,7 +238,7 @@ function Row({
           </Text>
         </View>
       ) : null}
-    </Pressable>
+    </LinkPressable>
   );
 }
 
@@ -258,10 +262,10 @@ function CreateModal({ visible, onClose }: { visible: boolean; onClose: () => vo
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable className="flex-1 items-center justify-center bg-black/50 p-6" onPress={onClose}>
         <Pressable
-          className="w-full max-w-sm gap-3 rounded-2xl border border-border bg-surface p-5"
+          className="w-full max-w-sm gap-3 rounded-xl border border-border bg-surface p-5"
           onPress={(e) => e.stopPropagation()}
         >
-          <Text className="text-lg font-bold text-foreground">{t('components.sidebar.newPlaylist')}</Text>
+          <Text className={text.dialog}>{t('components.sidebar.newPlaylist')}</Text>
           <Field placeholder={t('components.sidebar.playlistNamePlaceholder')} value={name} onChangeText={setName} autoFocus onSubmitEditing={submit} />
           <View className="flex-row justify-end gap-2">
             <Button title={t('components.sidebar.cancel')} variant="secondary" onPress={onClose} />

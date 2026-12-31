@@ -1,7 +1,10 @@
 import { useMemo } from 'react';
-import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Stack, router } from 'expo-router';
+import { areaColor } from '../../src/theme/plumage';
+import { heading } from '../../src/utils/heading';
+import { LinkPressable } from '../../src/components/LinkPressable';
 import { useRadioStations } from '../../src/query/radio';
 import { useAuth } from '../../src/auth/store';
 import { EmptyState, ErrorState, IconButton, Loading } from '../../src/components/ui';
@@ -9,6 +12,7 @@ import { HeroBackdrop } from '../../src/components/HeroBackdrop';
 import { Ionicon } from '../../src/components/Ionicon';
 import { useColors } from '../../src/theme/colors';
 import { useT } from '../../src/i18n/store';
+import { text } from '../../src/theme/text';
 
 // Display order + flag per built-in country group.
 const COUNTRY_ORDER = ['fr', 'es', 'gb', 'us', 'ch', 'int'];
@@ -18,7 +22,6 @@ const FLAG: Record<string, string> = { fr: '🇫🇷', es: '🇪🇸', gb: '🇬
  * has been liked), then browse that country's stations. */
 export default function RadiosHome() {
   const t = useT();
-  const colors = useColors();
   const { width } = useWindowDimensions();
   const wide = width >= 640;
   const insets = useSafeAreaInsets();
@@ -42,14 +45,14 @@ export default function RadiosHome() {
   const heroUrl = coverStation && client ? client.radioCoverUrl(coverStation.id) : undefined;
 
   const Hero = (
-    <HeroBackdrop url={heroUrl} tint={colors.primary} height={wide ? 170 : 150 + insets.top}>
+    <HeroBackdrop url={heroUrl} tint={areaColor.radio} height={wide ? 170 : 150 + insets.top}>
       {!wide ? (
         <View className="absolute left-4 z-10" style={{ top: insets.top + 8 }}>
           <IconButton name="chevron-back" size={24} color="#fff" onPress={() => router.back()} accessibilityLabel={t('components.admin.back')} />
         </View>
       ) : null}
       <View className="px-4 pb-3">
-        <Text numberOfLines={1} className={`font-extrabold tracking-tight text-white ${wide ? 'text-4xl' : 'text-3xl'}`}>
+        <Text {...heading(1)} numberOfLines={1} className={wide ? text.heroWide : text.hero}>
           {t('radio.title')}
         </Text>
         <Text className="pt-1 text-sm text-white/90">{t('radio.tabSubtitle')}</Text>
@@ -98,7 +101,7 @@ export default function RadiosHome() {
                 label={t('radio.favorites')}
                 count={likedCount}
                 accent
-                onPress={() => router.push('/radios/favorites' as never)}
+                href="/radios/favorites"
               />
             ) : null}
             {groups.map((g) => (
@@ -107,7 +110,7 @@ export default function RadiosHome() {
                 emoji={FLAG[g.code] ?? '🌍'}
                 label={t(`radio.country.${g.code}`)}
                 count={g.count}
-                onPress={() => router.push(`/radios/${g.code}` as never)}
+                href={`/radios/${g.code}`}
               />
             ))}
           </View>
@@ -118,21 +121,21 @@ export default function RadiosHome() {
   );
 }
 
-function CountryCard({ emoji, label, count, accent, onPress }: { emoji: string; label: string; count: number; accent?: boolean; onPress: () => void }) {
+function CountryCard({ emoji, label, count, accent, href }: { emoji: string; label: string; count: number; accent?: boolean; href: string }) {
   const t = useT();
   const colors = useColors();
   return (
-    <Pressable onPress={onPress} className="min-w-[46%] flex-1 active:opacity-80">
-      <View className={`gap-2 rounded-2xl p-4 ${accent ? 'bg-primary/15' : 'bg-surface'}`}>
+    <LinkPressable href={href} className="min-w-[46%] flex-1 web:hover:brightness-hover active:opacity-80">
+      <View className={`gap-2 rounded-xl p-4 ${accent ? 'bg-primary/15' : 'bg-surface'}`}>
         <View className="flex-row items-center justify-between">
           <Text style={{ fontSize: 30 }}>{emoji}</Text>
           <Ionicon name="chevron-forward" size={18} color={colors.muted} />
         </View>
         <View>
-          <Text className="text-base font-semibold text-foreground">{label}</Text>
+          <Text className={text.card}>{label}</Text>
           <Text className="text-xs text-muted">{t('radio.stationCount', { count })}</Text>
         </View>
       </View>
-    </Pressable>
+    </LinkPressable>
   );
 }
