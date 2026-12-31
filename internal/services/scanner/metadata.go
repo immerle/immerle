@@ -432,10 +432,16 @@ func splitNames(s string) []string {
 	return out
 }
 
+const lyricsExt = ".lrc"
+
+// lyricsPath is where the lyrics sidecar of an audio file would be.
+func lyricsPath(path string) string {
+	return strings.TrimSuffix(path, filepath.Ext(path)) + lyricsExt
+}
+
 // readSidecarLyrics returns the contents of "<path-without-ext>.lrc" if present.
 func readSidecarLyrics(path string) string {
-	lrc := strings.TrimSuffix(path, filepath.Ext(path)) + ".lrc"
-	data, err := os.ReadFile(lrc)
+	data, err := os.ReadFile(lyricsPath(path))
 	if err != nil {
 		return ""
 	}

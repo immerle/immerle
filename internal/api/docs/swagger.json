@@ -2743,9 +2743,17 @@
                                 "example": 3600,
                                 "type": "integer"
                             },
+                            "onStartup": {
+                                "example": true,
+                                "type": "boolean"
+                            },
                             "watch": {
                                 "example": true,
                                 "type": "boolean"
+                            },
+                            "workers": {
+                                "example": 4,
+                                "type": "integer"
                             }
                         },
                         "type": "object"
@@ -4493,13 +4501,23 @@
                         "description": "0 disables periodic rescan",
                         "type": "integer"
                     },
+                    "onStartup": {
+                        "description": "OnStartup scans the library each time the server starts.",
+                        "type": "boolean"
+                    },
                     "watch": {
                         "type": "boolean"
+                    },
+                    "workers": {
+                        "description": "Workers is how many files a scan reads at once.",
+                        "type": "integer"
                     }
                 },
                 "required": [
                     "intervalSeconds",
-                    "watch"
+                    "onStartup",
+                    "watch",
+                    "workers"
                 ],
                 "type": "object"
             },
@@ -6191,6 +6209,16 @@
                 ]
             },
             "post": {
+                "parameters": [
+                    {
+                        "description": "read every file again, even the unchanged ones",
+                        "in": "query",
+                        "name": "full",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    }
+                ],
                 "responses": {
                     "202": {
                         "content": {

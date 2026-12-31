@@ -47,7 +47,7 @@ export function useStartScan() {
   const client = useAuth((s) => s.client);
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () => client!.startScan(),
+    mutationFn: (full: boolean) => client!.startScan(full),
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.scanProgress }),
   });
 }

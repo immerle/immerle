@@ -104,7 +104,7 @@ func TestFullScanCounts(t *testing.T) {
 	store := s.catalog
 
 	ctx := context.Background()
-	res, err := s.ScanPaths(ctx, []string{root})
+	res, err := s.ScanPaths(ctx, []string{root}, ScanOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -128,10 +128,10 @@ func TestRescanNoDuplicates(t *testing.T) {
 	s := newScanner(t)
 	ctx := context.Background()
 
-	if _, err := s.ScanPaths(ctx, []string{root}); err != nil {
+	if _, err := s.ScanPaths(ctx, []string{root}, ScanOptions{}); err != nil {
 		t.Fatal(err)
 	}
-	res2, err := s.ScanPaths(ctx, []string{root})
+	res2, err := s.ScanPaths(ctx, []string{root}, ScanOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -155,7 +155,7 @@ func TestRenamePreservesAnnotations(t *testing.T) {
 	s := New(store.Catalog, store.Genres, NewExtractor("ffprobe"), coversDir, logger)
 	ctx := context.Background()
 
-	if _, err := s.ScanPaths(ctx, []string{root}); err != nil {
+	if _, err := s.ScanPaths(ctx, []string{root}, ScanOptions{}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -181,7 +181,7 @@ func TestRenamePreservesAnnotations(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := s.ScanPaths(ctx, []string{root}); err != nil {
+	if _, err := s.ScanPaths(ctx, []string{root}, ScanOptions{}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -212,7 +212,7 @@ func TestRetagPrunesEmptyAlbumsAndArtists(t *testing.T) {
 	s := New(store.Catalog, store.Genres, NewExtractor("ffprobe"), filepath.Join(t.TempDir(), "covers"), logger)
 	ctx := context.Background()
 
-	if _, err := s.ScanPaths(ctx, []string{root}); err != nil {
+	if _, err := s.ScanPaths(ctx, []string{root}, ScanOptions{}); err != nil {
 		t.Fatal(err)
 	}
 	_, oldAlbums, _, _ := store.Catalog.Search(ctx, "Album 3", 0, 10, 0)
@@ -232,7 +232,7 @@ func TestRetagPrunesEmptyAlbumsAndArtists(t *testing.T) {
 		p := filepath.Join(root, "Artist B", "Album 3", fmt.Sprintf("%02d.mp3", i+1))
 		testutil.GenerateAudio(t, p, testutil.AudioTags{Title: title, Artist: "Artist Bee", Album: "Album 3", Track: i + 1})
 	}
-	if _, err := s.ScanPaths(ctx, []string{root}); err != nil {
+	if _, err := s.ScanPaths(ctx, []string{root}, ScanOptions{}); err != nil {
 		t.Fatal(err)
 	}
 
