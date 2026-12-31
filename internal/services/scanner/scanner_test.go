@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
@@ -242,5 +243,42 @@ func TestRetagPrunesEmptyAlbumsAndArtists(t *testing.T) {
 	ann, err := store.Annotations.Get(ctx, user.ID, models.ItemAlbum, oldAlbums[0].ID)
 	if err == nil && ann.Starred != nil {
 		t.Fatal("star on the pruned album was kept")
+	}
+}
+
+// Parallel uploads of one new album must not race on creating its artist/album
+// rows (unique indexes): every ingest succeeds and they share one album.
+func TestParallelIngestSameNewAlbum(t *testing.T) {
+	store := testutil.NewStore(t)
+	s := New(store.Catalog, store.Genres, NewExtractor("ffprobe"), filepath.Join(t.TempDir(), "covers"), testutil.NewLogger())
+	dir := t.TempDir()
+	var paths []string
+	for i := 1; i <= 8; i++ {
+		p := filepath.Join(dir, fmt.Sprintf("%02d.mp3", i))
+		testutil.GenerateAudio(t, p, testutil.AudioTags{Title: fmt.Sprint("T", i), Artist: "New Artist", Album: "New Album", Track: i})
+		paths = append(paths, p)
+	}
+	var wg sync.WaitGroup
+	errs := make(chan error, len(paths))
+	for _, p := range paths {
+		wg.Add(1)
+		go func(p string) {
+			defer wg.Done()
+			if _, err := s.IngestFile(context.Background(), p); err != nil {
+				errs <- err
+			}
+		}(p)
+	}
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		t.Error(err)
+	}
+	artists, albums, tracks, err := store.Catalog.Stats(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if artists != 1 || albums != 1 || tracks != len(paths) {
+		t.Fatalf("want 1 artist / 1 album / %d tracks, got %d / %d / %d", len(paths), artists, albums, tracks)
 	}
 }

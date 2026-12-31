@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -351,9 +352,14 @@ func parseYear(s string) int {
 }
 
 // parseGainDB parses a ReplayGain value like "-6.50 dB" into a float of dB.
+// Non-finite values such as "NaN dB" or "Inf dB" are ignored (returned as 0)
+// so SQLite does not turn them into NULL and fail NOT NULL constraints.
 func parseGainDB(s string) float64 {
 	s = strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(s), "dB"))
 	f, _ := strconv.ParseFloat(strings.TrimSpace(s), 64)
+	if math.IsNaN(f) || math.IsInf(f, 0) {
+		return 0
+	}
 	return f
 }
 
