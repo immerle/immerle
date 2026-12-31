@@ -57,6 +57,7 @@ export function toSong(v: SongView): Song {
     remote: v.remote,
     comment: v.comment,
     playCount: v.playCount,
+    created: v.created,
   };
 }
 
@@ -106,6 +107,8 @@ export function toAlbum(v: AlbumView): Album {
     year: v.year,
     genre: v.genre,
     starred: v.starred,
+    playCount: v.playCount,
+    created: v.created,
   };
 }
 

@@ -3655,6 +3655,10 @@ export interface paths {
                     fromYear?: number;
                     /** @description To year (for byYear) */
                     toYear?: number;
+                    /** @description Sort key, replaces the type's ordering */
+                    sort?: "name" | "artist" | "year" | "created" | "songCount" | "duration" | "playCount";
+                    /** @description Sort order */
+                    order?: "asc" | "desc";
                 };
                 header?: never;
                 path?: never;
@@ -3669,6 +3673,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["immerle.albumListView"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -9489,14 +9502,20 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List songs by genre
-         * @description Returns songs tagged with the given genre (paged).
+         * List songs
+         * @description Returns songs tagged with the given genre (paged). Without a genre, returns the whole local library, sorted by `sort` (title, artist, album, duration, year, genre, track, created, playCount; default newest first) and filtered by `query`.
          */
         get: {
             parameters: {
-                query: {
+                query?: {
                     /** @description Genre name */
-                    genre: string;
+                    genre?: string;
+                    /** @description Case-insensitive search over title/artist/album (without genre) */
+                    query?: string;
+                    /** @description Sort key (without genre) */
+                    sort?: "title" | "artist" | "album" | "duration" | "year" | "genre" | "track" | "created" | "playCount";
+                    /** @description Sort order (without genre) */
+                    order?: "asc" | "desc";
                     /** @description Page size */
                     count?: number;
                     /** @description Offset */
@@ -10973,10 +10992,12 @@ export interface components {
             artist: string;
             artistId: string;
             coverArt?: string;
+            created?: string;
             duration: number;
             genre?: string;
             id: string;
             name: string;
+            playCount?: number;
             songCount: number;
             starred?: string;
             tracks?: components["schemas"]["immerle.songView"][];
@@ -11912,6 +11933,8 @@ export interface components {
             composer?: string;
             contentType?: string;
             coverArt: string;
+            /** @description Created is when the track entered the library. */
+            created?: string;
             duration: number;
             genre?: string;
             id: string;

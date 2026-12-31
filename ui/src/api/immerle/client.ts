@@ -96,6 +96,9 @@ function apiErr(error: ErrorResponse | undefined, fallbackCode: string, response
   return new ImmerleApiError(response?.status ?? 0, e?.message ?? fallbackCode, e?.code ?? fallbackCode, e?.params);
 }
 
+export type AlbumSortKey = 'name' | 'artist' | 'year' | 'created' | 'songCount' | 'duration' | 'playCount';
+export type SongSortKey = 'title' | 'artist' | 'album' | 'duration' | 'year' | 'genre' | 'track' | 'created' | 'playCount';
+
 type RadioStationBody = { name: string; streamUrl: string; homepageUrl?: string; coverUrl?: string };
 
 /** Maps the caller's account view into the domain type. */
@@ -318,11 +321,13 @@ export class ImmerleClient {
 
   async getAlbumList(
     type: string,
-    opts?: { size?: number; offset?: number; genre?: string; fromYear?: number; toYear?: number },
+    opts?: { size?: number; offset?: number; genre?: string; fromYear?: number; toYear?: number; sort?: AlbumSortKey; order?: 'asc' | 'desc' },
     signal?: AbortSignal,
   ): Promise<Album[]> {
     const { data, error, response } = await this.api.GET('/albums', {
-      params: { query: { type, size: opts?.size, offset: opts?.offset, genre: opts?.genre, fromYear: opts?.fromYear, toYear: opts?.toYear } },
+      params: {
+        query: { type, size: opts?.size, offset: opts?.offset, genre: opts?.genre, fromYear: opts?.fromYear, toYear: opts?.toYear, sort: opts?.sort, order: opts?.order },
+      },
       signal,
     });
     if (error) throw apiErr(error, 'browse.albumList', response);
@@ -351,6 +356,16 @@ export class ImmerleClient {
   async getSongsByGenre(genre: string, count = 200, signal?: AbortSignal): Promise<Song[]> {
     const { data, error, response } = await this.api.GET('/songs', { params: { query: { genre, count } }, signal });
     if (error) throw apiErr(error, 'browse.songsByGenre', response);
+    return data.songs.map(toSong);
+  }
+
+  /** A page of the whole library, sorted and filtered server-side. */
+  async getSongs(
+    opts: { sort?: SongSortKey; order?: 'asc' | 'desc'; query?: string; count?: number; offset?: number },
+    signal?: AbortSignal,
+  ): Promise<Song[]> {
+    const { data, error, response } = await this.api.GET('/songs', { params: { query: { ...opts, query: opts.query || undefined } }, signal });
+    if (error) throw apiErr(error, 'browse.songs', response);
     return data.songs.map(toSong);
   }
 

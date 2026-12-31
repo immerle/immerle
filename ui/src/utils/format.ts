@@ -55,3 +55,9 @@ export function formatRelativeTime(iso: string | undefined): string {
   if (mo < 12) return t('format.relative.month', { count: mo });
   return t('format.relative.year', { count: Math.floor(d / 365) });
 }
+
+/** ISO date → day in the active locale. */
+export function formatDate(iso: string | undefined): string {
+  const date = new Date(iso ?? '');
+  return Number.isFinite(date.getTime()) ? date.toLocaleDateString(i18n.locale, { dateStyle: 'medium' }) : '';
+}

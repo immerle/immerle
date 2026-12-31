@@ -73,6 +73,8 @@ type songView struct {
 	Starred   *time.Time `json:"starred,omitempty" validate:"optional"`
 	Rating    int        `json:"rating,omitempty" validate:"optional"`
 	PlayCount int        `json:"playCount,omitempty" validate:"optional"`
+	// Created is when the track entered the library.
+	Created *time.Time `json:"created,omitempty" validate:"optional"`
 	// Unresolved marks a federated-playlist entry not yet matched to a local
 	// track: id is empty and only title/artist/album are populated. Resolve it
 	// via POST /playlists/{id}/tracks/{position}/resolve before playing.
@@ -116,8 +118,13 @@ func toSongView(t models.Track) songView {
 	for _, p := range t.Participants {
 		participants = append(participants, participantView{Role: p.Role, Name: p.Name})
 	}
+	var created *time.Time
+	if !t.CreatedAt.IsZero() {
+		created = &t.CreatedAt
+	}
 	return songView{
-		ID: t.ID, Title: t.Title, Album: t.AlbumName, Artist: t.ArtistName,
+		Created: created,
+		ID:      t.ID, Title: t.Title, Album: t.AlbumName, Artist: t.ArtistName,
 		AlbumID: t.AlbumID, ArtistID: t.ArtistID, CoverArt: cover, Duration: t.Duration, BitRate: t.BitRate,
 		Track: t.TrackNo, Year: t.Year, Composer: t.Composer, Genre: t.Genre, Suffix: t.Suffix,
 		ContentType: t.ContentType, Size: t.Size,
