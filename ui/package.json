@@ -90,7 +90,11 @@
   "private": true,
   "overrides": {
     "undici": "^6.27.0",
-    "shell-quote": "^1.9.0"
+    "shell-quote": "^1.9.0",
+    "tar": "^8.2.3",
+    "glob@^14": "^15.0.20",
+    "minimatch@^9": "^11.0.31",
+    "minimatch@^10": "^11.0.31"
   },
   "expo": {
     "install": {
