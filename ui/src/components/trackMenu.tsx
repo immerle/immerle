@@ -12,6 +12,7 @@ import { useAddToHallOfFame } from '../query/hallOfFame';
 import { useSongSonic, useStartRadio } from '../query/sonic';
 import { sonicSummary } from '../utils/sonic';
 import { useAuth } from '../auth/store';
+import { useTrackEditor } from './TrackEditor';
 import { useDownloads } from '../offline/store';
 import { isSupported as offlineSupported } from '../offline/fs';
 import { useColors } from '../theme/colors';
@@ -32,15 +33,21 @@ interface TrackMenuState {
   onEdit?: (song: Song) => void;
   /** Where to open on a wide screen; without it, a sheet at the bottom. */
   anchor?: MenuAnchor;
-  open: (song: Song, opts?: { onEdit?: (song: Song) => void; anchor?: MenuAnchor }) => void;
+  /** Lists with multi-selection: "Select" enters it with this track. */
+  onSelect?: () => void;
+  /** The tracks "Get info" edits (admin): the selection when this track is in it. */
+  editIds?: string[];
+  open: (song: Song, opts?: TrackMenuOptions) => void;
   close: () => void;
 }
+
+type TrackMenuOptions = Pick<TrackMenuState, 'onEdit' | 'anchor' | 'onSelect' | 'editIds'>;
 
 export const useTrackMenu = create<TrackMenuState>((set) => ({
   song: null,
   onEdit: undefined,
-  open: (song, opts) => set({ song, onEdit: opts?.onEdit, anchor: opts?.anchor }),
-  close: () => set({ song: null, onEdit: undefined, anchor: undefined }),
+  open: (song, opts) => set({ song, onEdit: opts?.onEdit, anchor: opts?.anchor, onSelect: opts?.onSelect, editIds: opts?.editIds }),
+  close: () => set({ song: null, onEdit: undefined, anchor: undefined, onSelect: undefined, editIds: undefined }),
 }));
 
 interface ActionProps {
@@ -77,6 +84,10 @@ export function TrackMenu() {
   const t = useT();
   const song = useTrackMenu((s) => s.song);
   const onEdit = useTrackMenu((s) => s.onEdit);
+  const onSelect = useTrackMenu((s) => s.onSelect);
+  const editIds = useTrackMenu((s) => s.editIds);
+  const canEditTags = useAuth((s) => s.client?.has('libraryAdmin') ?? false);
+  const openEditor = useTrackEditor((s) => s.open);
   const close = useTrackMenu((s) => s.close);
   const playNext = usePlayer((s) => s.playNext);
   const enqueue = usePlayer((s) => s.enqueue);
@@ -209,7 +220,29 @@ export function TrackMenu() {
                   />
                 )
               ) : null}
-              {onEdit ? (
+              {canEditTags && !song.unresolved ? (
+                <Action
+                  icon="information-circle-outline"
+                  label={editIds && editIds.length > 1 ? t('components.trackMenu.getInfoCount', { count: editIds.length }) : t('components.trackMenu.getInfo')}
+                  onPress={() => {
+                    const ids = editIds ?? [song.id];
+                    dismiss();
+                    openEditor(ids);
+                  }}
+                />
+              ) : null}
+              {onSelect ? (
+                <Action
+                  icon="checkbox-outline"
+                  label={t('components.trackMenu.select')}
+                  onPress={() => {
+                    dismiss();
+                    onSelect();
+                  }}
+                />
+              ) : null}
+              {/* An admin's "Get info" already covers the owner's rename. */}
+              {onEdit && !canEditTags ? (
                 <Action
                   icon="create-outline"
                   label={t('components.trackMenu.edit')}

@@ -2979,6 +2979,8 @@ export interface paths {
                     limit?: number;
                     /** @description Offset for pagination */
                     offset?: number;
+                    /** @description Comma-separated track ids (max 200): returns just those tracks (unknown ids are skipped), ignoring query and pagination */
+                    ids?: string;
                 };
                 header?: never;
                 path?: never;
@@ -2993,6 +2995,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["immerle.trackListView"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -3029,7 +3040,71 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Edit many tracks' metadata
+         * @description Admin only. Sets the given fields (artist, album, album artist, genre, year, disc number) on every listed track, like editing a multi-selection in iTunes: fields left out of set are not touched. Each track goes through the single-track edit (tags written into the file when writable, catalog re-linked), so the tracks given the same album and album artist land on one album. Every edit is validated before any is applied. Returns a result per track and totals.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            /** @description Tracks and the fields to set on all of them */
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never> | components["schemas"]["immerle.trackBulkUpdateRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.trackBulkUpdateView"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+            };
+        };
         trace?: never;
     };
     "/admin/tracks/{id}": {
@@ -12116,6 +12191,32 @@ export interface components {
         };
         "immerle.toggleRequest": {
             enabled?: boolean;
+        };
+        "immerle.trackBulkResult": {
+            /** @description Error is not_found or internal: the track was not edited at all. */
+            error?: string;
+            fileWritten: boolean;
+            id: string;
+            /** @description TagsReadOnlyReason says why the file was left alone (see adminTrackView). */
+            tagsReadOnlyReason?: string;
+        };
+        "immerle.trackBulkSet": {
+            album?: string;
+            albumArtist?: string;
+            artist?: string;
+            discNo?: number;
+            genre?: string;
+            year?: number;
+        };
+        "immerle.trackBulkUpdateRequest": {
+            ids: string[];
+            set: components["schemas"]["immerle.trackBulkSet"];
+        };
+        "immerle.trackBulkUpdateView": {
+            failed: number;
+            filesWritten: number;
+            results: components["schemas"]["immerle.trackBulkResult"][];
+            updated: number;
         };
         "immerle.trackListView": {
             limit: number;

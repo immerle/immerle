@@ -18,6 +18,7 @@ import { text } from '../../src/theme/text';
 import { Cells, Column, ROW_CLASS, SortHeader, ViewToggle } from '../../src/components/SortableTable';
 import { contextMenu } from '../../src/components/TrackRow';
 import { useTrackMenu } from '../../src/components/trackMenu';
+import { SelectBox, SelectionBar, useTrackSelection } from '../../src/components/TrackSelection';
 import { useSectionView } from '../../src/stores/libraryView';
 import { usePlayer } from '../../src/audio/store';
 import { useDebounced } from '../../src/query/search';
@@ -315,7 +316,9 @@ function Tracks() {
   const playSongs = usePlayer((s) => s.playSongs);
   const current = usePlayer((s) => (s.index >= 0 ? s.songs[s.index]?.id : undefined));
   const openMenu = useTrackMenu((s) => s.open);
+  const selection = useTrackSelection(songs);
   const columns: Column[] = [
+    ...(selection.active ? [{ key: 'select', label: '', width: 24, sortable: false } as Column] : []),
     { key: 'track', label: '#', width: 32, align: 'right', wide: true },
     { key: 'title', label: t('library.column.title'), flex: 2 },
     { key: 'artist', label: t('library.column.artist'), flex: 1.5 },
@@ -330,15 +333,28 @@ function Tracks() {
   const renderItem = useCallback(
     ({ item, index }: { item: Song; index: number }) => {
       const active = item.id === current;
-      const more = (e?: unknown) => openMenu(item, { anchor: anchorOf(e) });
+      const checked = selection.selected.has(item.id);
+      const more = (e?: unknown) =>
+        openMenu(item, {
+          anchor: anchorOf(e),
+          onSelect: selection.enabled && !selection.active ? () => selection.start(index) : undefined,
+          editIds: selection.editIds(item.id),
+        });
       return (
         // shortcut: queues the pages loaded so far, not the whole library; page in the rest on demand if 20k-track queues are wanted.
-        <Pressable onPress={() => playSongs(songs, index)} onLongPress={() => more()} {...contextMenu(more)} className={ROW_CLASS}>
+        <Pressable
+          onPress={(e) => selection.press(index, e) || playSongs(songs, index)}
+          onLongPress={() => more()}
+          {...contextMenu(more)}
+          aria-selected={selection.active ? checked : undefined}
+          className={`${ROW_CLASS} ${checked ? 'bg-primary/10' : ''}`}
+        >
           <Cells
             columns={columns}
             narrow={grid.narrow}
             cell={(key) =>
-              key === 'title' ? <Text numberOfLines={1} className={`text-sm ${active ? 'font-semibold text-primary' : 'text-foreground'}`}>{item.title}</Text>
+              key === 'select' ? <SelectBox checked={checked} />
+              : key === 'title' ? <Text numberOfLines={1} className={`text-sm ${active ? 'font-semibold text-primary' : 'text-foreground'}`}>{item.title}</Text>
               // On a phone the artist fills half the row: a link there would steal the tap that plays.
               : key === 'artist' ? <TextLink numberOfLines={1} className="text-sm text-muted" href={item.artistId && !grid.narrow ? `/artist/${item.artistId}` : undefined}>{item.artist ?? ''}</TextLink>
               : key === 'album' ? <TextLink numberOfLines={1} className="text-sm text-muted" href={item.albumId ? `/album/${item.albumId}` : undefined}>{item.album ?? ''}</TextLink>
@@ -355,7 +371,7 @@ function Tracks() {
     },
     // columns only changes with the language, which remounts the screen anyway.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [songs, current, grid.narrow, playSongs, openMenu],
+    [songs, current, grid.narrow, playSongs, openMenu, selection],
   );
 
   return (
@@ -363,6 +379,7 @@ function Tracks() {
       <View className="w-full max-w-sm px-4 pb-4">
         <Field icon="search" placeholder={t('library.filterTracks')} value={filter} onChangeText={setFilter} autoCapitalize="none" autoCorrect={false} />
       </View>
+      <SelectionBar selection={selection} />
       {grid.ready ? <SortHeader columns={columns} sort={view.sort} onSort={(k) => setView({ sort: nextSort(view.sort, k) })} narrow={grid.narrow} /> : null}
       {q.isLoading || !grid.ready ? (
         <Loading />

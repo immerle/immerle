@@ -43,6 +43,7 @@ import {
   createAuthedImmerleApi,
   CreateTokenResponse,
   fetchWithTimeout,
+  LONG_REQUEST_TIMEOUT_MS,
   ImmerleApi,
   JamInvite,
   JamResult,
@@ -847,6 +848,31 @@ export class ImmerleClient {
     });
     if (error) throw apiErr(error, 'tracks_failed', response);
     return { tracks: data.tracks.map(toAdminTrack), total: data.total, limit: data.limit, offset: data.offset };
+  }
+
+  /** The admin view of these tracks, for the tag editors (unknown ids are skipped). Admin-only. */
+  async adminGetTracks(ids: string[], signal?: AbortSignal): Promise<AdminTrack[]> {
+    const out: AdminTrack[] = [];
+    // The server takes 200 ids per call.
+    for (let i = 0; i < ids.length; i += 200) {
+      const { data, error, response } = await this.api.GET('/admin/tracks', {
+        params: { query: { ids: ids.slice(i, i + 200).join(',') } },
+        signal,
+      });
+      if (error) throw apiErr(error, 'tracks_failed', response);
+      out.push(...data.tracks.map(toAdminTrack));
+    }
+    return out;
+  }
+
+  /** Set the same fields on many tracks; fields left out are not touched. Admin-only. */
+  async adminBulkUpdateTracks(ids: string[], set: Omit<TrackEdit, 'title' | 'trackNo'>) {
+    const { data, error, response } = await this.api.PATCH('/admin/tracks', {
+      body: { ids, set },
+      fetch: (request) => fetchWithTimeout(request, LONG_REQUEST_TIMEOUT_MS),
+    });
+    if (error || !data) throw apiErr(error, 'track_update_failed', response);
+    return data;
   }
 
   /**

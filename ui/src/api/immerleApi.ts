@@ -27,13 +27,16 @@ function baseUrl(serverUrl: string): string {
 // offline/error fallback instead of spinning forever.
 const REQUEST_TIMEOUT_MS = 3000;
 
-/** Bounds `request` with `REQUEST_TIMEOUT_MS`, still honoring whatever
+/** For the few calls whose work grows with the request, like a bulk tag edit. */
+export const LONG_REQUEST_TIMEOUT_MS = 5 * 60_000;
+
+/** Bounds `request` with `timeoutMs`, still honoring whatever
  * signal the caller already attached (e.g. TanStack Query's cancel-on-unmount).
  * Exported for `ImmerleClient`'s own raw-fetch helpers (uploads excepted --
  * those legitimately need more than a few seconds). */
-export async function fetchWithTimeout(request: Request): Promise<Response> {
+export async function fetchWithTimeout(request: Request, timeoutMs = REQUEST_TIMEOUT_MS): Promise<Response> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   const callerSignal = request.signal;
   const forwardAbort = () => controller.abort(callerSignal.reason);
   if (callerSignal.aborted) controller.abort(callerSignal.reason);
@@ -48,7 +51,7 @@ export async function fetchWithTimeout(request: Request): Promise<Response> {
 }
 
 export function createImmerleApi(serverUrl: string): ImmerleApi {
-  return createClient<paths>({ baseUrl: baseUrl(serverUrl), fetch: fetchWithTimeout });
+  return createClient<paths>({ baseUrl: baseUrl(serverUrl), fetch: (request) => fetchWithTimeout(request) });
 }
 
 /** An authenticated REST client: sends `Authorization: Bearer <token>` on every request. */

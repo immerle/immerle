@@ -2526,6 +2526,78 @@ components:
         enabled:
           type: boolean
       type: object
+    immerle.trackBulkResult:
+      properties:
+        error:
+          description: 'Error is not_found or internal: the track was not edited at
+            all.'
+          type: string
+        fileWritten:
+          type: boolean
+        id:
+          type: string
+        tagsReadOnlyReason:
+          description: TagsReadOnlyReason says why the file was left alone (see adminTrackView).
+          type: string
+      required:
+      - fileWritten
+      - id
+      type: object
+    immerle.trackBulkSet:
+      properties:
+        album:
+          maxLength: 512
+          type: string
+        albumArtist:
+          maxLength: 512
+          type: string
+        artist:
+          maxLength: 512
+          type: string
+        discNo:
+          maximum: 999
+          minimum: 0
+          type: integer
+        genre:
+          maxLength: 512
+          type: string
+        year:
+          maximum: 9999
+          minimum: 0
+          type: integer
+      type: object
+    immerle.trackBulkUpdateRequest:
+      properties:
+        ids:
+          items:
+            type: string
+          type: array
+          uniqueItems: false
+        set:
+          $ref: '#/components/schemas/immerle.trackBulkSet'
+      required:
+      - ids
+      - set
+      type: object
+    immerle.trackBulkUpdateView:
+      properties:
+        failed:
+          type: integer
+        filesWritten:
+          type: integer
+        results:
+          items:
+            $ref: '#/components/schemas/immerle.trackBulkResult'
+          type: array
+          uniqueItems: false
+        updated:
+          type: integer
+      required:
+      - failed
+      - filesWritten
+      - results
+      - updated
+      type: object
     immerle.trackListView:
       properties:
         limit:
@@ -5302,6 +5374,12 @@ paths:
         name: offset
         schema:
           type: integer
+      - description: 'Comma-separated track ids (max 200): returns just those tracks
+          (unknown ids are skipped), ignoring query and pagination'
+        in: query
+        name: ids
+        schema:
+          type: string
       responses:
         "200":
           content:
@@ -5309,6 +5387,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/immerle.trackListView'
           description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/immerle.errorResponse'
+          description: Bad Request
         "401":
           content:
             application/json:
@@ -5330,6 +5414,60 @@ paths:
       security:
       - BearerAuth: []
       summary: List library tracks
+      tags:
+      - admin
+    patch:
+      description: 'Admin only. Sets the given fields (artist, album, album artist,
+        genre, year, disc number) on every listed track, like editing a multi-selection
+        in iTunes: fields left out of set are not touched. Each track goes through
+        the single-track edit (tags written into the file when writable, catalog re-linked),
+        so the tracks given the same album and album artist land on one album. Every
+        edit is validated before any is applied. Returns a result per track and totals.'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              oneOf:
+              - type: object
+              - $ref: '#/components/schemas/immerle.trackBulkUpdateRequest'
+                description: Tracks and the fields to set on all of them
+                summary: body
+        description: Tracks and the fields to set on all of them
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/immerle.trackBulkUpdateView'
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/immerle.errorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/immerle.errorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/immerle.errorResponse'
+          description: Forbidden
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/immerle.errorResponse'
+          description: Internal Server Error
+      security:
+      - BearerAuth: []
+      summary: Edit many tracks' metadata
       tags:
       - admin
   /admin/tracks/{id}:

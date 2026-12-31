@@ -58,6 +58,7 @@ func (h *Handler) catalogRoutes(r, admin chi.Router) {
 	admin.Get("/library/scan", h.handleScanStatus)
 	admin.Post("/library/scan", h.handleStartScan)
 	admin.Get("/tracks", h.handleAdminTracks)
+	admin.Patch("/tracks", h.handleAdminTracksBulkUpdate)
 	admin.Patch("/tracks/{id}", h.handleAdminTrackUpdate)
 	admin.Put("/tracks/{id}/cover", h.handleAdminTrackCover)
 	admin.Delete("/tracks/{id}", h.handleAdminTrackDelete)
