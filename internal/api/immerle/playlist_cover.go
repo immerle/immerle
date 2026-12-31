@@ -5,6 +5,7 @@ import (
 	"image"
 	_ "image/gif"
 	_ "image/jpeg"
+	"io"
 	"net/http"
 	"os"
 
@@ -78,8 +79,10 @@ func (h *Handler) handlePlaylistCoverGenerate(w http.ResponseWriter, r *http.Req
 	var bg image.Image
 	if file, _, err := r.FormFile("file"); err == nil {
 		defer func() { _ = file.Close() }()
-		if img, _, err := image.Decode(file); err == nil {
-			bg = img
+		if data, err := io.ReadAll(file); err == nil {
+			if img, err := covergen.DecodeImage(data); err == nil {
+				bg = img
+			}
 		}
 	}
 
