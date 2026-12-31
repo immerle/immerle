@@ -1,13 +1,16 @@
 package immerle
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	chi "github.com/go-chi/chi/v5"
 
@@ -288,6 +291,73 @@ func TestAdminTracksBulkEdit(t *testing.T) {
 	}
 	if tr := body["tracks"].([]any)[1].(map[string]any); tr["albumArtist"] != "Band" || tr["tagsWritable"] != false {
 		t.Fatalf("lookup view: %+v", tr)
+	}
+}
+
+// A client that disconnects midway must not leave files rewritten and the
+// catalog behind.
+func TestAdminTracksBulkEditSurvivesDisconnect(t *testing.T) {
+	if !testutil.FFmpegAvailable() {
+		t.Skip("ffmpeg not available")
+	}
+	srv, store, coversDir := newAdminTracksEnv(t)
+	ctx := context.Background()
+	admin := login(t, srv, "admin")
+	scan := scanner.New(store.Catalog, store.Genres, scanner.NewExtractor("ffprobe"), coversDir, testutil.NewLogger())
+
+	root := t.TempDir()
+	var ids, paths []string
+	for i := range 12 {
+		path := filepath.Join(root, fmt.Sprintf("%02d.mp3", i))
+		testutil.GenerateAudio(t, path, testutil.AudioTags{Title: fmt.Sprintf("T%d", i), Artist: "A", Album: "B", Genre: "Rock", Track: i + 1})
+		id, err := scan.IngestFile(ctx, path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids, paths = append(ids, id), append(paths, path)
+	}
+	first, err := os.ReadFile(paths[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	payload, _ := json.Marshal(map[string]any{"ids": ids, "set": map[string]any{"genre": "Jazz"}})
+	reqCtx, disconnect := context.WithCancel(ctx)
+	defer disconnect()
+	req, err := http.NewRequestWithContext(reqCtx, http.MethodPatch, srv.URL+apiBase+"/admin/tracks", bytes.NewReader(payload))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Authorization", "Bearer "+admin)
+	req.Header.Set("Content-Type", "application/json")
+	go func() {
+		// Leave as soon as the first file is rewritten.
+		for reqCtx.Err() == nil {
+			if now, err := os.ReadFile(paths[0]); err == nil && !bytes.Equal(now, first) {
+				disconnect()
+			}
+			time.Sleep(time.Millisecond)
+		}
+	}()
+	if resp, err := http.DefaultClient.Do(req); err == nil {
+		_ = resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("bulk edit status %d", resp.StatusCode)
+		}
+	}
+
+	deadline := time.Now().Add(10 * time.Second)
+	for i, id := range ids {
+		for {
+			got, err := store.Catalog.GetTrack(ctx, id)
+			if err == nil && got.Genre == "Jazz" {
+				break
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("track %d left behind after the disconnect: %q %v", i, got.Genre, err)
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
 	}
 }
 

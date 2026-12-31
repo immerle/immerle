@@ -218,6 +218,8 @@ func (h *Handler) handleAdminTrackUpdate(w http.ResponseWriter, r *http.Request)
 		writeError(w, http.StatusBadRequest, "validation", msg)
 		return
 	}
+	// Once the file is written, the catalog must follow, even if the client left.
+	ctx = context.WithoutCancel(ctx)
 	res, err := h.applyTagEdit(ctx, cur, next, start)
 	if err != nil {
 		writeInternal(w, err)
@@ -429,6 +431,9 @@ func (h *Handler) handleAdminTracksBulkUpdate(w http.ResponseWriter, r *http.Req
 
 	// shortcut: one track at a time, each in its own statements; a single
 	// transaction would be faster on thousands of tracks.
+	// A client that leaves (or times out) midway must not stop it: files would be
+	// rewritten without the catalog following.
+	ctx = context.WithoutCancel(ctx)
 	albumChanged := false
 	for _, j := range jobs {
 		res, err := h.applyTagEdit(ctx, j.cur, j.next, start)

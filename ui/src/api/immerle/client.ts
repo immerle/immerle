@@ -43,6 +43,7 @@ import {
   createAuthedImmerleApi,
   CreateTokenResponse,
   fetchWithTimeout,
+  LONG_REQUEST_TIMEOUT_MS,
   ImmerleApi,
   JamInvite,
   JamResult,
@@ -866,7 +867,10 @@ export class ImmerleClient {
 
   /** Set the same fields on many tracks; fields left out are not touched. Admin-only. */
   async adminBulkUpdateTracks(ids: string[], set: Omit<TrackEdit, 'title' | 'trackNo'>) {
-    const { data, error, response } = await this.api.PATCH('/admin/tracks', { body: { ids, set } });
+    const { data, error, response } = await this.api.PATCH('/admin/tracks', {
+      body: { ids, set },
+      fetch: (request) => fetchWithTimeout(request, LONG_REQUEST_TIMEOUT_MS),
+    });
     if (error || !data) throw apiErr(error, 'track_update_failed', response);
     return data;
   }
