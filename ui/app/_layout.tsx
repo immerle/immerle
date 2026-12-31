@@ -5,7 +5,7 @@ import { Platform, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { Stack, usePathname } from 'expo-router';
+import { router, Stack, usePathname } from 'expo-router';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useColorScheme } from 'nativewind';
 import { queryClient } from '../src/query/queryClient';
@@ -18,6 +18,7 @@ import { useDownloads } from '../src/offline/store';
 import { useOfflineCatalog } from '../src/offline/catalog';
 import { QueuePanel } from '../src/components/QueuePanel';
 import { TrackMenu } from '../src/components/trackMenu';
+import { TrackEditorSheet } from '../src/components/TrackEditor';
 import { ConfirmHost } from '../src/components/ConfirmHost';
 import { ToastHost } from '../src/components/Toast';
 import { PlayerBar } from '../src/components/PlayerBar';
@@ -29,9 +30,11 @@ import { LibrarySidebar } from '../src/components/LibrarySidebar';
 import { AdminSidebar } from '../src/components/AdminSidebar';
 import { MobileDrawer } from '../src/components/MobileDrawer';
 import { useUI } from '../src/stores/ui';
+import { useLibraryView } from '../src/stores/libraryView';
 import { i18n } from '../src/i18n';
 import { useLocale, useT } from '../src/i18n/store';
 import { useSelfServer } from '../src/api/selfServer';
+import { authRedirectHref, isPublicAuthPath } from '../src/auth/routeGuard';
 import { palette } from '../src/theme/colors';
 import { WIDE_BREAKPOINT } from '../src/theme/layout';
 import { documentTitle } from '../src/utils/documentTitle';
@@ -54,8 +57,8 @@ const OWN_HEADER = [
 /**
  * Root layout: wires global providers (gesture handler, safe area, query
  * client), boots one-time state (theme, persisted session, audio engine), and
- * declares the navigation stack. The auth gate itself lives in `index.tsx`,
- * which redirects based on the restored session.
+ * declares the navigation stack. `index.tsx` handles the entry route; the
+ * root auth gate also protects direct links into authenticated screens.
  */
 export default function RootLayout() {
   const t = useT();
@@ -72,12 +75,22 @@ export default function RootLayout() {
   const hydratePlayer = usePlayer((s) => s.hydrateSettings);
   const loadRecents = useSearchUI((s) => s.loadRecents);
   const hydrateUI = useUI((s) => s.hydrate);
+  const hydrateLibraryView = useLibraryView((s) => s.hydrate);
   const hydrateLocale = useLocale((s) => s.hydrate);
   const hydrateDownloads = useDownloads((s) => s.hydrate);
   const hydrateOfflineCatalog = useOfflineCatalog((s) => s.hydrate);
   const detectSelf = useSelfServer((s) => s.detect);
+  const selfServerChecked = useSelfServer((s) => s.checked);
+  const needsSetup = useSelfServer((s) => s.needsSetup);
   const authStatus = useAuth((s) => s.status);
   const themeHydrated = useTheme((s) => s.hydrated);
+  const publicAuthPath = isPublicAuthPath(pathname);
+  const authPending = !publicAuthPath && (
+    authStatus === 'idle' ||
+    authStatus === 'restoring' ||
+    (authStatus === 'unauthenticated' && !selfServerChecked)
+  );
+  const redirectToAuth = !publicAuthPath && authStatus === 'unauthenticated' && selfServerChecked;
 
   useEffect(() => {
     installRouterKeyStripper();
@@ -87,11 +100,12 @@ export default function RootLayout() {
     void initPlayer();
     void loadRecents();
     void hydrateUI();
+    void hydrateLibraryView();
     void hydrateLocale();
     void hydrateDownloads();
     void hydrateOfflineCatalog();
     void detectSelf();
-  }, [hydrateTheme, restore, hydratePlayer, initPlayer, loadRecents, hydrateUI, hydrateLocale, hydrateDownloads, hydrateOfflineCatalog, detectSelf]);
+  }, [hydrateTheme, restore, hydratePlayer, initPlayer, loadRecents, hydrateUI, hydrateLibraryView, hydrateLocale, hydrateDownloads, hydrateOfflineCatalog, detectSelf]);
 
   // Web only: expo-router disables automatic document titles, so set the
   // browser tab title from the current route.
@@ -119,6 +133,10 @@ export default function RootLayout() {
     if (authStatus === 'authenticated') void syncTheme();
   }, [authStatus, syncTheme]);
 
+  useEffect(() => {
+    if (redirectToAuth) router.replace(authRedirectHref(pathname, needsSetup) as never);
+  }, [needsSetup, pathname, redirectToAuth]);
+
   const colors = colorScheme === 'dark' ? palette.dark : palette.light;
   // The desktop library sidebar shows once authenticated, beside the content —
   // except on the immersive full-screen surfaces (player / queue).
@@ -132,7 +150,7 @@ export default function RootLayout() {
 
   // Hold a themed splash until the persisted theme is applied, so the UI never
   // flashes unthemed (light) content on reload.
-  if (!themeHydrated) {
+  if (!themeHydrated || authPending || redirectToAuth) {
     return (
       <GestureHandlerRootView style={{ flex: 1 }}>
         <LaunchLoading />
@@ -206,6 +224,7 @@ export default function RootLayout() {
             </View>
           </View>
           <TrackMenu />
+          <TrackEditorSheet />
           <SearchOverlay />
           {!wide ? <MobileDrawer /> : null}
           <ConfirmHost />

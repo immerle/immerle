@@ -7,6 +7,7 @@ import { Ionicon } from './Ionicon';
 import { PlayingBars } from './PlayingBars';
 import { TextLink } from './LinkPressable';
 import { IconButton } from './ui';
+import { SelectBox } from './TrackSelection';
 import { useDownloads } from '../offline/store';
 import { HAS_MOUSE } from '../utils/pointer';
 import { formatDuration } from '../utils/format';
@@ -17,7 +18,7 @@ import { useT } from '../i18n/store';
 const RANK_COLOR: Record<number, string> = { 1: '#f2c94c', 2: '#c0c0c0', 3: '#cd7f32' };
 
 /** Right click opens the row's menu instead of the browser's. */
-function contextMenu(onMore?: (event?: unknown) => void): object | null {
+export function contextMenu(onMore?: (event?: unknown) => void): object | null {
   if (Platform.OS !== 'web' || !onMore) return null;
   return {
     onContextMenu: (e: Event) => {
@@ -39,7 +40,10 @@ interface TrackRowProps {
   rank?: number;
   /** Prefixed to the artist subtitle (e.g. "Song" in a mixed-type search result list). */
   typeLabel?: string;
-  onPress: () => void;
+  /** Receives the event, for Ctrl/Shift-click selection. */
+  onPress: (event?: unknown) => void;
+  /** Set while the list has a selection: shows a checkbox, checked or not. */
+  selected?: boolean;
   /** Receives the event, to place the menu (see anchorOf). */
   onMore?: (event?: unknown) => void;
   /** An album page already names its artist: a track repeats it only when it differs. */
@@ -63,6 +67,7 @@ export const TrackRow = memo(function TrackRow({
   onMore,
   hideArtist,
   columns,
+  selected,
 }: TrackRowProps) {
   const colors = useColors();
   const t = useT();
@@ -72,8 +77,9 @@ export const TrackRow = memo(function TrackRow({
       onPress={onPress}
       onLongPress={onMore ? () => onMore() : undefined}
       {...contextMenu(onMore)}
-      className="group min-h-[52px] flex-row items-center gap-3 px-4 py-2 web:hover:bg-surface-alt active:bg-surface-alt"
+      className={`group min-h-[52px] flex-row items-center gap-3 px-4 py-2 web:hover:bg-surface-alt active:bg-surface-alt ${selected ? 'bg-primary/10' : ''}`}
     >
+      {selected !== undefined ? <SelectBox checked={selected} /> : null}
       {rank ? (
         <View className="w-6 items-center">
           <Text className="text-sm font-bold" style={{ color: RANK_COLOR[rank] ?? colors.muted }}>

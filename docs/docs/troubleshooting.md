@@ -1,10 +1,31 @@
 ---
 sidebar_position: 11
 title: Troubleshooting
-description: "Fix slow or stalled Immerle pages during a Jam: why browsers limit connections over HTTP/1.1 and how a reverse proxy with HTTP/2 solves it."
+description: "Fix an Immerle container that keeps restarting because /data is not writable, and pages that stall during a Jam over HTTP/1.1."
 ---
 
 # Troubleshooting
+
+## The container keeps restarting: unable to open database file
+
+**Symptom:** the container restarts in a loop, and `docker compose logs immerle`
+shows `unable to open database file (14)` or `data directory "/data" is not
+writable`.
+
+**Cause:** `/data` is mounted from a host folder that belongs to another user,
+often `root`. Immerle runs as an unprivileged user (uid 10001) and can't create
+its SQLite database there.
+
+**Fix:** give the folder to that user, then start again:
+
+```bash
+docker compose down
+sudo chown -R 10001:10001 ./data   # the host folder mounted on /data
+docker compose up -d
+```
+
+If you set `user:` in your Compose file, use that uid and gid instead. A named
+volume (`immerle-data:/data`) doesn't need this.
 
 ## Pages feel slow / stall while a Jam is running
 

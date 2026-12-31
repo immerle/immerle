@@ -13,6 +13,16 @@ export function useAdminTracks(query: string, limit = 50, offset = 0) {
   });
 }
 
+/** Admin: the tracks a tag editor opens on. */
+export function useAdminTracksById(ids: string[]) {
+  const client = useAuth((s) => s.client);
+  return useQuery({
+    queryKey: ['admin', 'tracks', 'byId', ids] as const,
+    enabled: !!client && ids.length > 0,
+    queryFn: ({ signal }) => client!.adminGetTracks(ids, signal),
+  });
+}
+
 /**
  * Admin: sonic duplicates, fetched on demand (enabled once asked). Keyed under
  * ['admin', 'tracks'] so deleting a copy refreshes the groups.
@@ -44,10 +54,23 @@ export function useTrackMutations() {
     onSuccess: invalidate,
   });
 
+  const bulkUpdate = useMutation({
+    mutationFn: (p: { ids: string[]; edit: TrackEdit }) => client!.adminBulkUpdateTracks(p.ids, p.edit),
+    onSuccess: invalidate,
+  });
+
   const uploadCover = useMutation({
     mutationFn: (p: { id: string; uri: string; mime?: string }) =>
       client!.adminSetTrackCover(p.id, p.uri, p.mime),
     onSuccess: invalidate,
+  });
+
+  // One request per track (the server's per-track cover endpoint), one refresh at the end.
+  const bulkCover = useMutation({
+    mutationFn: async (p: { ids: string[]; uri: string; mime?: string }) => {
+      for (const id of p.ids) await client!.adminSetTrackCover(id, p.uri, p.mime);
+    },
+    onSettled: invalidate,
   });
 
   const remove = useMutation({
@@ -58,5 +81,5 @@ export function useTrackMutations() {
     },
   });
 
-  return { update, uploadCover, remove };
+  return { update, bulkUpdate, uploadCover, bulkCover, remove };
 }

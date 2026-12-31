@@ -39,9 +39,11 @@ import {
   ErrorResponse,
   SmartPlaylistView,
   SongView,
+  AdminTrackView,
   createAuthedImmerleApi,
   CreateTokenResponse,
   fetchWithTimeout,
+  LONG_REQUEST_TIMEOUT_MS,
   ImmerleApi,
   JamInvite,
   JamResult,
@@ -61,6 +63,7 @@ import {
   UserSummaryView,
 } from '../immerleApi';
 import {
+  AdminTrack,
   BandcampCollectionItem,
   BandcampJob,
   BandcampStatus,
@@ -81,6 +84,7 @@ import {
   RadioStation,
   SmartPlaylist,
   SmartRules,
+  TagsReadOnlyReason,
   TrackEdit,
   Wrapped,
 } from './types';
@@ -95,6 +99,9 @@ function apiErr(error: ErrorResponse | undefined, fallbackCode: string, response
   const e = error?.error;
   return new ImmerleApiError(response?.status ?? 0, e?.message ?? fallbackCode, e?.code ?? fallbackCode, e?.params);
 }
+
+export type AlbumSortKey = 'name' | 'artist' | 'year' | 'created' | 'songCount' | 'duration' | 'playCount';
+export type SongSortKey = 'title' | 'artist' | 'album' | 'duration' | 'year' | 'genre' | 'track' | 'created' | 'playCount';
 
 type RadioStationBody = { name: string; streamUrl: string; homepageUrl?: string; coverUrl?: string };
 
@@ -318,11 +325,13 @@ export class ImmerleClient {
 
   async getAlbumList(
     type: string,
-    opts?: { size?: number; offset?: number; genre?: string; fromYear?: number; toYear?: number },
+    opts?: { size?: number; offset?: number; genre?: string; fromYear?: number; toYear?: number; sort?: AlbumSortKey; order?: 'asc' | 'desc' },
     signal?: AbortSignal,
   ): Promise<Album[]> {
     const { data, error, response } = await this.api.GET('/albums', {
-      params: { query: { type, size: opts?.size, offset: opts?.offset, genre: opts?.genre, fromYear: opts?.fromYear, toYear: opts?.toYear } },
+      params: {
+        query: { type, size: opts?.size, offset: opts?.offset, genre: opts?.genre, fromYear: opts?.fromYear, toYear: opts?.toYear, sort: opts?.sort, order: opts?.order },
+      },
       signal,
     });
     if (error) throw apiErr(error, 'browse.albumList', response);
@@ -351,6 +360,16 @@ export class ImmerleClient {
   async getSongsByGenre(genre: string, count = 200, signal?: AbortSignal): Promise<Song[]> {
     const { data, error, response } = await this.api.GET('/songs', { params: { query: { genre, count } }, signal });
     if (error) throw apiErr(error, 'browse.songsByGenre', response);
+    return data.songs.map(toSong);
+  }
+
+  /** A page of the whole library, sorted and filtered server-side. */
+  async getSongs(
+    opts: { sort?: SongSortKey; order?: 'asc' | 'desc'; query?: string; count?: number; offset?: number },
+    signal?: AbortSignal,
+  ): Promise<Song[]> {
+    const { data, error, response } = await this.api.GET('/songs', { params: { query: { ...opts, query: opts.query || undefined } }, signal });
+    if (error) throw apiErr(error, 'browse.songs', response);
     return data.songs.map(toSong);
   }
 
@@ -822,23 +841,51 @@ export class ImmerleClient {
   async adminListTracks(
     opts: { query?: string; limit?: number; offset?: number } = {},
     signal?: AbortSignal,
-  ): Promise<{ tracks: Song[]; total: number; limit: number; offset: number }> {
+  ): Promise<{ tracks: AdminTrack[]; total: number; limit: number; offset: number }> {
     const { data, error, response } = await this.api.GET('/admin/tracks', {
       params: { query: { query: opts.query, limit: opts.limit, offset: opts.offset } },
       signal,
     });
     if (error) throw apiErr(error, 'tracks_failed', response);
-    return { tracks: data.tracks.map(toSong), total: data.total, limit: data.limit, offset: data.offset };
+    return { tracks: data.tracks.map(toAdminTrack), total: data.total, limit: data.limit, offset: data.offset };
   }
 
-  /** Edit any track's simple metadata (title/genre/year/track/disc). Admin-only. */
-  async adminUpdateTrack(id: string, edit: TrackEdit): Promise<Song> {
+  /** The admin view of these tracks, for the tag editors (unknown ids are skipped). Admin-only. */
+  async adminGetTracks(ids: string[], signal?: AbortSignal): Promise<AdminTrack[]> {
+    const out: AdminTrack[] = [];
+    // The server takes 200 ids per call.
+    for (let i = 0; i < ids.length; i += 200) {
+      const { data, error, response } = await this.api.GET('/admin/tracks', {
+        params: { query: { ids: ids.slice(i, i + 200).join(',') } },
+        signal,
+      });
+      if (error) throw apiErr(error, 'tracks_failed', response);
+      out.push(...data.tracks.map(toAdminTrack));
+    }
+    return out;
+  }
+
+  /** Set the same fields on many tracks; fields left out are not touched. Admin-only. */
+  async adminBulkUpdateTracks(ids: string[], set: Omit<TrackEdit, 'title' | 'trackNo'>) {
+    const { data, error, response } = await this.api.PATCH('/admin/tracks', {
+      body: { ids, set },
+      fetch: (request) => fetchWithTimeout(request, LONG_REQUEST_TIMEOUT_MS),
+    });
+    if (error || !data) throw apiErr(error, 'track_update_failed', response);
+    return data;
+  }
+
+  /**
+   * Edit any track's tags (title/artist/album/album artist/genre/year/track/disc).
+   * Written into the file when it allows (see `tagsWritable`). Admin-only.
+   */
+  async adminUpdateTrack(id: string, edit: TrackEdit): Promise<AdminTrack> {
     const { data, error, response } = await this.api.PATCH('/admin/tracks/{id}', {
       params: { path: { id } },
       body: edit,
     });
     if (error || !data) throw apiErr(error, 'track_update_failed', response);
-    return data as Song;
+    return toAdminTrack(data);
   }
 
   /**
@@ -846,7 +893,7 @@ export class ImmerleClient {
    * (image-picker result); reuses {@link uploadForm} for the multipart plumbing.
    * Admin-only.
    */
-  async adminSetTrackCover(id: string, uri: string, mime = 'image/jpeg'): Promise<Song> {
+  async adminSetTrackCover(id: string, uri: string, mime = 'image/jpeg'): Promise<AdminTrack> {
     const form = new FormData();
     const name = `cover.${mime.split('/')[1] ?? 'jpg'}`;
     // React Native FormData accepts {uri,name,type}; web needs a real Blob.
@@ -856,7 +903,7 @@ export class ImmerleClient {
     } else {
       form.append('file', { uri, name, type: mime } as unknown as Blob);
     }
-    return this.uploadForm<Song>('PUT', `admin/tracks/${encodeURIComponent(id)}/cover`, form);
+    return toAdminTrack(await this.uploadForm<AdminTrackView>('PUT', `admin/tracks/${encodeURIComponent(id)}/cover`, form));
   }
 
   /** Admin: groups of tracks that sound identical (sonic duplicates). */
@@ -1685,11 +1732,21 @@ export class ImmerleClient {
     return data.songs.map(toSong);
   }
 
-  /** Upload an audio file; returns the ingested track. Web: pass a File. */
-  async uploadTrack(file: File, signal?: AbortSignal): Promise<Song> {
+  /**
+   * Upload an audio file; returns the ingested track. Web: pass a File. `path`
+   * is its place in an uploaded folder (the server keeps the sub-folders).
+   * Throws an ImmerleApiError with code `duplicate` (409) if the same file is
+   * already in the library.
+   */
+  async uploadTrack(
+    file: File,
+    signal?: AbortSignal,
+    opts: { path?: string; onProgress?: (loaded: number, total: number) => void } = {},
+  ): Promise<Song> {
     const form = new FormData();
+    if (opts.path) form.append('path', opts.path);
     form.append('file', file, file.name);
-    return toSong(await this.uploadForm<SongView>('POST', 'library/uploads', form, signal));
+    return toSong(await this.uploadForm<SongView>('POST', 'library/uploads', form, signal, opts.onProgress));
   }
 
   /** Rename one of the caller's uploaded tracks. */
@@ -1745,11 +1802,20 @@ export class ImmerleClient {
 
   // Multipart sibling of `request`: lets the browser set the multipart boundary
   // (so we must NOT set Content-Type ourselves).
-  private async uploadForm<T>(method: string, path: string, form: FormData, signal?: AbortSignal): Promise<T> {
+  private async uploadForm<T>(
+    method: string,
+    path: string,
+    form: FormData,
+    signal?: AbortSignal,
+    onProgress?: (loaded: number, total: number) => void,
+  ): Promise<T> {
     const url = `${this.serverUrl}/api/v1/${path.replace(/^\/+/, '')}`;
     const headers: Record<string, string> = { Accept: 'application/json' };
     if (this.session?.token) headers.Authorization = `Bearer ${this.session.token}`;
-    const res = await fetch(url, { method, headers, body: form, signal });
+    // fetch can't report upload progress; XHR can.
+    const res = onProgress
+      ? await xhrSend(method, url, headers, form, signal, onProgress)
+      : await fetch(url, { method, headers, body: form, signal });
     if (!res.ok) {
       let message = `HTTP ${res.status}`;
       let code: string | undefined;
@@ -1766,6 +1832,30 @@ export class ImmerleClient {
     }
     return (await res.json()) as T;
   }
+}
+
+/** A fetch-like POST/PUT over XHR, reporting upload progress. */
+function xhrSend(
+  method: string,
+  url: string,
+  headers: Record<string, string>,
+  body: FormData,
+  signal: AbortSignal | undefined,
+  onProgress: (loaded: number, total: number) => void,
+): Promise<{ ok: boolean; status: number; json: () => Promise<unknown> }> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(method, url);
+    for (const [k, v] of Object.entries(headers)) xhr.setRequestHeader(k, v);
+    xhr.upload.onprogress = (e) => onProgress(e.loaded, e.total);
+    xhr.onload = () =>
+      resolve({ ok: xhr.status >= 200 && xhr.status < 300, status: xhr.status, json: async () => JSON.parse(xhr.responseText) });
+    xhr.onerror = () => reject(new TypeError('Network request failed'));
+    xhr.onabort = () => reject(new DOMException('Aborted', 'AbortError'));
+    if (signal?.aborted) return reject(new DOMException('Aborted', 'AbortError'));
+    signal?.addEventListener('abort', () => xhr.abort(), { once: true });
+    xhr.send(body);
+  });
 }
 
 /** Downloads eviction-sweep status. */
@@ -1798,4 +1888,14 @@ export interface ProfileResult {
   stats: { plays: number; listenSeconds: number; playlists: number };
   /** Top 3 tracks + total count, omitted when the user's Hall of Fame is empty. */
   hallOfFame?: { top: Song[]; total: number };
+}
+
+function toAdminTrack(v: AdminTrackView): AdminTrack {
+  return {
+    ...toSong(v),
+    albumArtist: v.albumArtist,
+    discNo: v.discNo,
+    tagsWritable: v.tagsWritable,
+    tagsReadOnlyReason: v.tagsReadOnlyReason as TagsReadOnlyReason | undefined,
+  };
 }

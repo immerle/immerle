@@ -32,6 +32,7 @@
     "relative": { "now": "just now", "minute": "{{count}} min", "hour": "{{count}} h", "day": "{{count}} d", "week": "{{count}} wk", "month": "{{count}} mo", "year": { "one": "{{count}} year", "other": "{{count}} years" } }
   },
   "library": {
+    "selection": {"count": {"one": "{{count}} selected", "other": "{{count}} selected"}, "selectAll": "Select all", "cancel": "Cancel", "edit": "Get info ({{count}})"},
     "albums": "Albums",
     "artists": "Artists",
     "genres": "Genres",
@@ -40,6 +41,12 @@
     "emptySubtitle": "Your music shows up here once the server has scanned it.",
     "noGenres": "None of your files has a genre tag.",
     "filterArtists": "Filter artists",
+    "tracks": "Tracks",
+    "filterTracks": "Filter tracks",
+    "sortBy": "Sort by {{column}}",
+    "sortedBy": "Sorted by {{column}}",
+    "view": { "grid": "Show as tiles", "list": "Show as a list" },
+    "column": { "title": "Title", "artist": "Artist", "album": "Album", "year": "Year", "genre": "Genre", "duration": "Time", "tracks": "Tracks", "added": "Added", "plays": "Plays" },
     "sort": {
       "alphabeticalByName": "By title",
       "alphabeticalByArtist": "By artist",
@@ -261,6 +268,7 @@
     "users_failed": "Could not load the user list.",
     "jam_create_failed": "Could not create the jam.",
     "jam_join_failed": "Could not join the jam.",
+    "login_failed": "Could not connect.",
     "jam_state_failed": "Could not load the jam.",
     "jam_update_failed": "Could not update the jam.",
     "jam_leave_failed": "Could not leave the jam.",
@@ -792,6 +800,19 @@
       "genreLabel": "Genre",
       "yearLabel": "Year",
       "trackNoLabel": "Track no.",
+      "artistLabel": "Artist",
+      "albumLabel": "Album",
+      "albumArtistLabel": "Album artist",
+      "discNoLabel": "Disc no.",
+      "saveError": "Could not save. Check the fields (title, artist and album are required).",
+      "writesToFile": "Changes are written into the file's tags.",
+      "readOnly": {
+        "read_only": "File is read-only: changes are saved in Immerle only, and a library rescan will restore the file's tags.",
+        "unsupported_format": "This file format can't be tagged: changes are saved in Immerle only, and a library rescan will restore the file's tags.",
+        "write_failed": "Couldn't write the tags into the file: changes were saved in Immerle only, and a library rescan will restore the file's tags.",
+        "missing": "The file is missing from disk: changes are saved in Immerle only.",
+        "remote": "Not downloaded yet: changes are saved in Immerle only."
+      },
       "save": "Save",
       "delete": "Delete",
       "cancel": "Cancel",
@@ -799,7 +820,19 @@
       "deleteConfirmMessage": "“{{title}}” will be deleted, including its audio file on the server. This cannot be undone.",
       "prev": "Previous",
       "next": "Next",
-      "range": "{{from}}–{{to}} of {{total}}"
+      "range": "{{from}}–{{to}} of {{total}}",
+      "editorTitle": "Track info",
+      "bulkTitle": {"one": "Edit {{count}} track", "other": "Edit {{count}} tracks"},
+      "multipleValues": "Multiple values",
+      "applyField": "Apply “{{field}}” to all",
+      "readOnlyCount": {"one": "{{count}} of {{total}} files:", "other": "{{count}} of {{total}} files:"},
+      "changeCoverAll": {"one": "Change cover", "other": "Change the cover of {{count}} tracks"},
+      "saveCount": {"one": "Save", "other": "Save {{count}} tracks"},
+      "saved": "Changes saved",
+      "bulkSaved": {"one": "{{count}} track updated", "other": "{{count}} tracks updated"},
+      "bulkCatalogOnly": {"one": "{{count}} in Immerle only (file not writable)", "other": "{{count}} in Immerle only (files not writable)"},
+      "bulkFailed": {"one": "{{count}} could not be updated", "other": "{{count}} could not be updated"},
+      "suggestions": "Suggestions"
     },
     "scan": {
       "title": "Library",
@@ -1000,8 +1033,8 @@
       "empty": "No local music yet",
       "emptySubtitle": "Drag and drop your audio files above to import them.",
       "lookingFor": "Looking for: {{name}}",
-      "dropHere": "Drop your audio files here",
-      "dropHint": "or click to browse",
+      "dropHere": "Drop audio files or whole folders here",
+      "dropHint": "Sub-folders are imported too; non-audio files are skipped.",
       "uploading": "Uploading…",
       "webOnly": "Drag-and-drop upload is available from the web app.",
       "editTitle": "Edit track",
@@ -1010,7 +1043,17 @@
       "save": "Save",
       "cancel": "Cancel",
       "delete": "Delete",
-      "deleteConfirm": "Delete this track permanently?"
+      "deleteConfirm": "Delete this track permanently?",
+      "chooseFiles": "Choose files",
+      "chooseFolder": "Choose a folder",
+      "progress": "Uploading {{done}} / {{total}} files…",
+      "cancelled": "Cancelled after {{done}} / {{total}} files",
+      "finished": "Upload finished",
+      "close": "Close",
+      "uploaded": { "one": "{{count}} uploaded", "other": "{{count}} uploaded" },
+      "duplicates": { "one": "{{count}} already in the library", "other": "{{count}} already in the library" },
+      "failed": { "one": "{{count}} failed", "other": "{{count}} failed" },
+      "skipped": { "one": "{{count}} non-audio file skipped", "other": "{{count}} non-audio files skipped" }
     }
   },
   "tools": {
@@ -1203,7 +1246,10 @@
       "edit": "Edit",
       "download": "Download for offline",
       "downloading": "Downloading…",
-      "removeDownload": "Remove download"
+      "removeDownload": "Remove download",
+      "getInfo": "Get info",
+      "getInfoCount": "Get info ({{count}})",
+      "select": "Select"
     },
     "confirm": {
       "cancel": "Cancel"

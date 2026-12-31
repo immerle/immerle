@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
 	"golang.org/x/text/unicode/norm"
 
 	"github.com/immerle/immerle/internal/lib/matching"
@@ -188,6 +189,70 @@ func (r *CatalogRepo) UpsertAlbum(ctx context.Context, a models.Album) (string, 
 	return a.ID, nil
 }
 
+// TrackLinks names the artist and album a track belongs to, as read from its
+// tags (or typed in the admin editor).
+type TrackLinks struct {
+	Artist, ArtistSort           string
+	AlbumArtist, AlbumArtistSort string
+	MBArtistID                   string // the album artist's
+	Album, AlbumSort, MBAlbumID  string
+	Genre                        string
+	Year                         int
+	Compilation                  bool
+}
+
+// ResolveTrackLinks upserts the album artist, the track artist and the album
+// for l, returning the ids a track row should point at. The album artist drives
+// album grouping; the track artist is the performer (they differ on
+// compilations). Shared by the scanner and the admin tag editor so an edit
+// links a track exactly the way a rescan would.
+func (r *CatalogRepo) ResolveTrackLinks(ctx context.Context, l TrackLinks, now time.Time) (artistID, albumID string, err error) {
+	albumArtist := firstNonEmpty(l.AlbumArtist, l.Artist)
+	albumArtistID, err := r.UpsertArtist(ctx, models.Artist{
+		ID:        uuid.NewString(),
+		Name:      albumArtist,
+		SortName:  firstNonEmpty(l.AlbumArtistSort, l.ArtistSort, albumArtist),
+		MBID:      l.MBArtistID,
+		CreatedAt: now,
+	})
+	if err != nil {
+		return "", "", err
+	}
+	artistID = albumArtistID
+	if l.Artist != "" && l.Artist != albumArtist {
+		artistID, err = r.UpsertArtist(ctx, models.Artist{
+			ID:        uuid.NewString(),
+			Name:      l.Artist,
+			SortName:  firstNonEmpty(l.ArtistSort, l.Artist),
+			CreatedAt: now,
+		})
+		if err != nil {
+			return "", "", err
+		}
+	}
+	albumID, err = r.UpsertAlbum(ctx, models.Album{
+		ID:            uuid.NewString(),
+		Name:          l.Album,
+		SortName:      firstNonEmpty(l.AlbumSort, l.Album),
+		ArtistID:      albumArtistID,
+		MBID:          l.MBAlbumID,
+		Year:          l.Year,
+		Genre:         l.Genre,
+		IsCompilation: l.Compilation,
+		CreatedAt:     now,
+	})
+	return artistID, albumID, err
+}
+
+func firstNonEmpty(vals ...string) string {
+	for _, v := range vals {
+		if v != "" {
+			return v
+		}
+	}
+	return ""
+}
+
 // GetAlbum returns one album.
 func (r *CatalogRepo) GetAlbum(ctx context.Context, id string) (models.Album, error) {
 	row := r.queryRow(ctx, albumSelect+` WHERE al.id=?`, id)
@@ -212,6 +277,30 @@ type AlbumListOptions struct {
 	FromYear int
 	ToYear   int
 	UserID   string // for starred/frequent/recent
+	// Sort, when one of AlbumSortColumns, replaces the type's ordering (the
+	// type's filter still applies); Desc reverses it.
+	Sort string
+	Desc bool
+}
+
+// AlbumSortColumns whitelists the album list's sort keys (column → SQL).
+// Only these strings ever reach ORDER BY.
+var AlbumSortColumns = map[string]string{
+	"name":      "LOWER(al.name)",
+	"artist":    "LOWER(ar.name)",
+	"year":      "al.year",
+	"created":   "al.created_at",
+	"songCount": "song_count",
+	"duration":  "duration",
+	"playCount": "COALESCE(an.play_count, 0)",
+}
+
+// sortDirection renders an ORDER BY direction.
+func sortDirection(desc bool) string {
+	if desc {
+		return " DESC"
+	}
+	return ""
 }
 
 // ListAlbums returns albums according to options (powers getAlbumList2).
@@ -266,6 +355,15 @@ func (r *CatalogRepo) ListAlbums(ctx context.Context, opt AlbumListOptions) ([]m
 		annotationJoin("an.last_played IS NOT NULL", "an.last_played DESC")
 	case "highest":
 		annotationJoin("an.rating > 0", "an.rating DESC, an.play_count DESC")
+	}
+
+	if col, ok := AlbumSortColumns[opt.Sort]; ok {
+		if join == "" && opt.Sort == "playCount" {
+			join = ` LEFT JOIN annotations an ON an.item_type='album' AND an.item_id=al.id AND an.user_id=?`
+			joinArgs = append(joinArgs, opt.UserID)
+		}
+		// Name then id break ties, so pages never overlap.
+		order = col + sortDirection(opt.Desc) + ", LOWER(al.name), al.id"
 	}
 
 	q := albumSelect + join
@@ -603,6 +701,25 @@ type TrackListOptions struct {
 	Query  string // case-insensitive LIKE over title/artist/album
 	Size   int
 	Offset int
+	// Sort is one of TrackSortColumns (default: newest first); Desc reverses it.
+	Sort string
+	Desc bool
+	// UserID scopes the playCount sort to the caller's own plays.
+	UserID string
+}
+
+// TrackSortColumns whitelists the track list's sort keys (column → SQL).
+// Only these strings ever reach ORDER BY.
+var TrackSortColumns = map[string]string{
+	"title":     "LOWER(t.title)",
+	"artist":    "LOWER(ar.name)",
+	"album":     "LOWER(al.name)",
+	"duration":  "t.duration",
+	"year":      "t.year",
+	"genre":     "LOWER(t.genre)",
+	"track":     "t.track_no",
+	"created":   "t.created_at",
+	"playCount": "COALESCE(an.play_count, 0)",
 }
 
 // ListAllTracks returns downloaded (local) tracks, newest first, with optional
@@ -613,14 +730,24 @@ func (r *CatalogRepo) ListAllTracks(ctx context.Context, opt TrackListOptions) (
 	if opt.Size <= 0 {
 		opt.Size = 50
 	}
-	q := trackSelect + " WHERE t.remote=0"
+	q := trackSelect
 	var args []any
+	order := "t.created_at DESC, t.title"
+	if col, ok := TrackSortColumns[opt.Sort]; ok {
+		if opt.Sort == "playCount" {
+			q += ` LEFT JOIN annotations an ON an.item_type='track' AND an.item_id=t.id AND an.user_id=?`
+			args = append(args, opt.UserID)
+		}
+		// Title then id break ties, so pages never overlap.
+		order = col + sortDirection(opt.Desc) + ", LOWER(t.title), t.id"
+	}
+	q += " WHERE t.remote=0"
 	if opt.Query != "" {
 		like := "%" + strings.ToLower(opt.Query) + "%"
 		q += " AND (LOWER(t.title) LIKE ? OR LOWER(ar.name) LIKE ? OR LOWER(al.name) LIKE ?)"
 		args = append(args, like, like, like)
 	}
-	q += " ORDER BY t.created_at DESC, t.title LIMIT ? OFFSET ?"
+	q += " ORDER BY " + order + " LIMIT ? OFFSET ?"
 	args = append(args, opt.Size, opt.Offset)
 	return r.listTracks(ctx, q, args...)
 }
@@ -643,11 +770,12 @@ func (r *CatalogRepo) CountTracks(ctx context.Context, query string) (int, error
 	return n, nil
 }
 
-// UpdateTrackMetadata edits the directly-editable track fields (admin). Album
-// and artist relationships are intentionally not touched here.
-func (r *CatalogRepo) UpdateTrackMetadata(ctx context.Context, id string, title, genre string, year, trackNo, discNo int) error {
+// UpdateTrackMetadata edits a track's tag fields (admin). artistID and albumID
+// come from ResolveTrackLinks; callers prune the albums/artists left empty.
+func (r *CatalogRepo) UpdateTrackMetadata(ctx context.Context, id, title, genre string, year, trackNo, discNo int, artistID, albumID string) error {
 	res, err := r.bexec(ctx, r.mel.NewUpdate("tracks").
 		Set("title", title).Set("genre", genre).Set("year", year).Set("track_no", trackNo).Set("disc_no", discNo).
+		Set("artist_id", artistID).Set("album_id", albumID).
 		Set("updated_at", db.Millis(time.Now())).Where("id", "=", id))
 	if err != nil {
 		return err

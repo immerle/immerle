@@ -22,7 +22,7 @@ services:
       # cadence/watch and federation are runtime settings managed by an admin via
       # the API (POST /admin/settings) and persisted in the database.
       # By default the first admin is created via the setup API (POST
-      # /setup/init) from the web UI. Set to "true" to require the one-time
+      # /api/v1/setup) from the web UI. Set to "true" to require the one-time
       # startup token instead.
       AUTH_REQUIRE_SETUP_TOKEN: "false"
       # Uncomment to create the first admin from these instead (no interactive
@@ -33,6 +33,8 @@ services:
       LOG_FORMAT: "json"
     volumes:
       - ./music:/music:ro
+      # Using a host folder instead (./data:/data)? The server runs as uid 10001,
+      # so give it the folder first: mkdir -p data && sudo chown -R 10001:10001 data
       - immerle-data:/data
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4533/ping"]

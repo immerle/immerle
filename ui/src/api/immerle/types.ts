@@ -110,10 +110,27 @@ export interface LibraryStats {
 /** Editable track metadata fields (all optional for partial updates). */
 export interface TrackEdit {
   title?: string;
+  artist?: string;
+  album?: string;
+  albumArtist?: string;
   genre?: string;
   year?: number;
   trackNo?: number;
   discNo?: number;
+}
+
+/** Why an admin track's tags can't be written into its file. */
+export type TagsReadOnlyReason = 'remote' | 'unsupported_format' | 'read_only' | 'missing' | 'write_failed';
+
+/**
+ * A track as the admin tag editor sees it: a song plus its album artist, disc
+ * number and whether edits reach the file (else they're saved in Immerle only).
+ */
+export interface AdminTrack extends Song {
+  albumArtist: string;
+  discNo?: number;
+  tagsWritable: boolean;
+  tagsReadOnlyReason?: TagsReadOnlyReason;
 }
 
 /** Library scan state (GET/POST /admin/library/scan). */

@@ -32,6 +32,7 @@
     "relative": { "now": "à l'instant", "minute": "{{count}} min", "hour": "{{count}} h", "day": "{{count}} j", "week": "{{count}} sem", "month": "{{count}} mois", "year": { "one": "{{count}} an", "other": "{{count}} ans" } }
   },
   "library": {
+    "selection": {"count": {"one": "{{count}} sélectionné", "other": "{{count}} sélectionnés"}, "selectAll": "Tout sélectionner", "cancel": "Annuler", "edit": "Modifier les infos ({{count}})"},
     "albums": "Albums",
     "artists": "Artistes",
     "genres": "Genres",
@@ -40,6 +41,12 @@
     "emptySubtitle": "Votre musique apparaît ici une fois scannée par le serveur.",
     "noGenres": "Aucun de vos fichiers n'indique de genre.",
     "filterArtists": "Filtrer les artistes",
+    "tracks": "Morceaux",
+    "filterTracks": "Filtrer les morceaux",
+    "sortBy": "Trier par {{column}}",
+    "sortedBy": "Trié par {{column}}",
+    "view": { "grid": "Afficher en vignettes", "list": "Afficher en liste" },
+    "column": { "title": "Titre", "artist": "Artiste", "album": "Album", "year": "Année", "genre": "Genre", "duration": "Durée", "tracks": "Morceaux", "added": "Ajouté", "plays": "Écoutes" },
     "sort": {
       "alphabeticalByName": "Par titre",
       "alphabeticalByArtist": "Par artiste",
@@ -261,6 +268,7 @@
     "users_failed": "Impossible de charger la liste des utilisateurs.",
     "jam_create_failed": "Impossible de créer le jam.",
     "jam_join_failed": "Impossible de rejoindre le jam.",
+    "login_failed": "Connexion impossible.",
     "jam_state_failed": "Impossible de charger le jam.",
     "jam_update_failed": "Impossible de mettre à jour le jam.",
     "jam_leave_failed": "Impossible de quitter le jam.",
@@ -792,6 +800,19 @@
       "genreLabel": "Genre",
       "yearLabel": "Année",
       "trackNoLabel": "N° de piste",
+      "artistLabel": "Artiste",
+      "albumLabel": "Album",
+      "albumArtistLabel": "Artiste de l'album",
+      "discNoLabel": "N° disque",
+      "saveError": "Enregistrement impossible. Vérifiez les champs (titre, artiste et album sont obligatoires).",
+      "writesToFile": "Les modifications sont écrites dans les tags du fichier.",
+      "readOnly": {
+        "read_only": "Fichier en lecture seule : les modifications sont enregistrées dans Immerle uniquement, et un nouveau scan de la bibliothèque rétablira les tags du fichier.",
+        "unsupported_format": "Ce format de fichier ne peut pas être tagué : les modifications sont enregistrées dans Immerle uniquement, et un nouveau scan de la bibliothèque rétablira les tags du fichier.",
+        "write_failed": "Impossible d'écrire les tags dans le fichier : les modifications ont été enregistrées dans Immerle uniquement, et un nouveau scan de la bibliothèque rétablira les tags du fichier.",
+        "missing": "Le fichier est introuvable sur le disque : les modifications sont enregistrées dans Immerle uniquement.",
+        "remote": "Pas encore téléchargé : les modifications sont enregistrées dans Immerle uniquement."
+      },
       "save": "Enregistrer",
       "delete": "Supprimer",
       "cancel": "Annuler",
@@ -799,7 +820,19 @@
       "deleteConfirmMessage": "« {{title}} » sera supprimé, avec son fichier audio sur le serveur. Cette action est définitive.",
       "prev": "Précédent",
       "next": "Suivant",
-      "range": "{{from}}–{{to}} sur {{total}}"
+      "range": "{{from}}–{{to}} sur {{total}}",
+      "editorTitle": "Infos du morceau",
+      "bulkTitle": {"one": "Modifier {{count}} morceau", "other": "Modifier {{count}} morceaux"},
+      "multipleValues": "Plusieurs valeurs",
+      "applyField": "Appliquer « {{field}} » à tous",
+      "readOnlyCount": {"one": "{{count}} fichier sur {{total}} :", "other": "{{count}} fichiers sur {{total}} :"},
+      "changeCoverAll": {"one": "Changer la pochette", "other": "Changer la pochette des {{count}} morceaux"},
+      "saveCount": {"one": "Enregistrer", "other": "Enregistrer les {{count}} morceaux"},
+      "saved": "Modifications enregistrées",
+      "bulkSaved": {"one": "{{count}} morceau modifié", "other": "{{count}} morceaux modifiés"},
+      "bulkCatalogOnly": {"one": "{{count}} dans Immerle uniquement (fichier non modifiable)", "other": "{{count}} dans Immerle uniquement (fichiers non modifiables)"},
+      "bulkFailed": {"one": "{{count}} n'a pas pu être modifié", "other": "{{count}} n'ont pas pu être modifiés"},
+      "suggestions": "Suggestions"
     },
     "scan": {
       "title": "Bibliothèque",
@@ -1000,8 +1033,8 @@
       "empty": "Aucune musique locale",
       "emptySubtitle": "Glissez-déposez vos fichiers audio ci-dessus pour les importer.",
       "lookingFor": "Vous cherchiez : {{name}}",
-      "dropHere": "Déposez vos fichiers audio ici",
-      "dropHint": "ou cliquez pour parcourir",
+      "dropHere": "Déposez vos fichiers audio ou des dossiers entiers ici",
+      "dropHint": "Les sous-dossiers sont importés aussi ; les fichiers non audio sont ignorés.",
       "uploading": "Import en cours…",
       "webOnly": "L'import par glisser-déposer est disponible depuis le navigateur.",
       "editTitle": "Modifier la musique",
@@ -1010,7 +1043,17 @@
       "save": "Enregistrer",
       "cancel": "Annuler",
       "delete": "Supprimer",
-      "deleteConfirm": "Supprimer cette musique définitivement ?"
+      "deleteConfirm": "Supprimer cette musique définitivement ?",
+      "chooseFiles": "Choisir des fichiers",
+      "chooseFolder": "Choisir un dossier",
+      "progress": "Import de {{done}} / {{total}} fichiers…",
+      "cancelled": "Annulé après {{done}} / {{total}} fichiers",
+      "finished": "Import terminé",
+      "close": "Fermer",
+      "uploaded": { "one": "{{count}} importé", "other": "{{count}} importés" },
+      "duplicates": { "one": "{{count}} déjà dans la bibliothèque", "other": "{{count}} déjà dans la bibliothèque" },
+      "failed": { "one": "{{count}} en échec", "other": "{{count}} en échec" },
+      "skipped": { "one": "{{count}} fichier non audio ignoré", "other": "{{count}} fichiers non audio ignorés" }
     }
   },
   "tools": {
@@ -1203,7 +1246,10 @@
       "edit": "Modifier",
       "download": "Télécharger hors-ligne",
       "downloading": "Téléchargement…",
-      "removeDownload": "Retirer le téléchargement"
+      "removeDownload": "Retirer le téléchargement",
+      "getInfo": "Modifier les infos",
+      "getInfoCount": "Modifier les infos ({{count}})",
+      "select": "Sélectionner"
     },
     "confirm": {
       "cancel": "Annuler"

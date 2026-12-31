@@ -93,6 +93,114 @@ components:
         username:
           type: string
       type: object
+    immerle.adminTrackView:
+      properties:
+        album:
+          type: string
+        albumArtist:
+          type: string
+        albumId:
+          type: string
+        artist:
+          type: string
+        artistId:
+          type: string
+        bitRate:
+          type: integer
+        bpm:
+          type: integer
+        comment:
+          description: |-
+            Comment is a personal nostalgia note on this track (e.g. "listened to
+            this in college"). Only populated on Hall of Fame entries.
+          type: string
+        composer:
+          type: string
+        contentType:
+          type: string
+        coverArt:
+          type: string
+        created:
+          description: Created is when the track entered the library.
+          type: string
+        discNo:
+          type: integer
+        duration:
+          type: integer
+        genre:
+          type: string
+        id:
+          type: string
+        lyrics:
+          type: string
+        movementName:
+          type: string
+        movementNumber:
+          type: integer
+        participants:
+          items:
+            $ref: '#/components/schemas/immerle.participantView'
+          type: array
+          uniqueItems: false
+        playCount:
+          type: integer
+        rating:
+          type: integer
+        remote:
+          description: |-
+            Remote marks a track not yet downloaded (an on-demand provider result,
+            not a row in the local catalog). Playing it streams progressively — the
+            server can't yet serve byte ranges for it, so seeking isn't available
+            until the background download finishes and it's replayed.
+          type: boolean
+        replayGainAlbum:
+          type: number
+        replayGainTrack:
+          type: number
+        size:
+          type: integer
+        starred:
+          description: |-
+            Per-user annotation state, populated only on catalog reads (album/artist/
+            song/search/playlist). Absent on upload/admin views, where it is not loaded.
+          type: string
+        suffix:
+          type: string
+        tagsReadOnlyReason:
+          description: |-
+            TagsReadOnlyReason says why tagsWritable is false: remote,
+            unsupported_format, read_only, missing or write_failed.
+          type: string
+        tagsWritable:
+          type: boolean
+        title:
+          type: string
+        titleSort:
+          type: string
+        track:
+          type: integer
+        unresolved:
+          description: |-
+            Unresolved marks a federated-playlist entry not yet matched to a local
+            track: id is empty and only title/artist/album are populated. Resolve it
+            via POST /playlists/{id}/tracks/{position}/resolve before playing.
+          type: boolean
+        work:
+          type: string
+        year:
+          type: integer
+      required:
+      - album
+      - albumArtist
+      - albumId
+      - artist
+      - artistId
+      - coverArt
+      - duration
+      - id
+      - tagsWritable
+      - title
+      type: object
     immerle.adminUserCreateRequest:
       properties:
         admin:
@@ -167,6 +275,8 @@ components:
           type: string
         coverArt:
           type: string
+        created:
+          type: string
         duration:
           type: integer
         genre:
@@ -175,6 +285,8 @@ components:
           type: string
         name:
           type: string
+        playCount:
+          type: integer
         songCount:
           type: integer
         starred:
@@ -2182,6 +2294,9 @@ components:
           type: string
         coverArt:
           type: string
+        created:
+          description: Created is when the track entered the library.
+          type: string
         duration:
           type: integer
         genre:
@@ -2411,6 +2526,78 @@ components:
         enabled:
           type: boolean
       type: object
+    immerle.trackBulkResult:
+      properties:
+        error:
+          description: 'Error is not_found or internal: the track was not edited at
+            all.'
+          type: string
+        fileWritten:
+          type: boolean
+        id:
+          type: string
+        tagsReadOnlyReason:
+          description: TagsReadOnlyReason says why the file was left alone (see adminTrackView).
+          type: string
+      required:
+      - fileWritten
+      - id
+      type: object
+    immerle.trackBulkSet:
+      properties:
+        album:
+          maxLength: 512
+          type: string
+        albumArtist:
+          maxLength: 512
+          type: string
+        artist:
+          maxLength: 512
+          type: string
+        discNo:
+          maximum: 999
+          minimum: 0
+          type: integer
+        genre:
+          maxLength: 512
+          type: string
+        year:
+          maximum: 9999
+          minimum: 0
+          type: integer
+      type: object
+    immerle.trackBulkUpdateRequest:
+      properties:
+        ids:
+          items:
+            type: string
+          type: array
+          uniqueItems: false
+        set:
+          $ref: '#/components/schemas/immerle.trackBulkSet'
+      required:
+      - ids
+      - set
+      type: object
+    immerle.trackBulkUpdateView:
+      properties:
+        failed:
+          type: integer
+        filesWritten:
+          type: integer
+        results:
+          items:
+            $ref: '#/components/schemas/immerle.trackBulkResult'
+          type: array
+          uniqueItems: false
+        updated:
+          type: integer
+      required:
+      - failed
+      - filesWritten
+      - results
+      - updated
+      type: object
     immerle.trackListView:
       properties:
         limit:
@@ -2421,7 +2608,7 @@ components:
           type: integer
         tracks:
           items:
-            $ref: '#/components/schemas/immerle.songView'
+            $ref: '#/components/schemas/immerle.adminTrackView'
           type: array
           uniqueItems: false
       required:
@@ -2437,15 +2624,32 @@ components:
       type: object
     immerle.trackUpdateRequest:
       properties:
+        album:
+          maxLength: 512
+          type: string
+        albumArtist:
+          maxLength: 512
+          type: string
+        artist:
+          maxLength: 512
+          type: string
         discNo:
+          maximum: 999
+          minimum: 0
           type: integer
         genre:
+          maxLength: 512
           type: string
         title:
+          maxLength: 512
           type: string
         trackNo:
+          maximum: 9999
+          minimum: 0
           type: integer
         year:
+          maximum: 9999
+          minimum: 0
           type: integer
       type: object
     immerle.updateAccountRequest:
@@ -5170,6 +5374,12 @@ paths:
         name: offset
         schema:
           type: integer
+      - description: 'Comma-separated track ids (max 200): returns just those tracks
+          (unknown ids are skipped), ignoring query and pagination'
+        in: query
+        name: ids
+        schema:
+          type: string
       responses:
         "200":
           content:
@@ -5177,6 +5387,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/immerle.trackListView'
           description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/immerle.errorResponse'
+          description: Bad Request
         "401":
           content:
             application/json:
@@ -5198,6 +5414,60 @@ paths:
       security:
       - BearerAuth: []
       summary: List library tracks
+      tags:
+      - admin
+    patch:
+      description: 'Admin only. Sets the given fields (artist, album, album artist,
+        genre, year, disc number) on every listed track, like editing a multi-selection
+        in iTunes: fields left out of set are not touched. Each track goes through
+        the single-track edit (tags written into the file when writable, catalog re-linked),
+        so the tracks given the same album and album artist land on one album. Every
+        edit is validated before any is applied. Returns a result per track and totals.'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              oneOf:
+              - type: object
+              - $ref: '#/components/schemas/immerle.trackBulkUpdateRequest'
+                description: Tracks and the fields to set on all of them
+                summary: body
+        description: Tracks and the fields to set on all of them
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/immerle.trackBulkUpdateView'
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/immerle.errorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/immerle.errorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/immerle.errorResponse'
+          description: Forbidden
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/immerle.errorResponse'
+          description: Internal Server Error
+      security:
+      - BearerAuth: []
+      summary: Edit many tracks' metadata
       tags:
       - admin
   /admin/tracks/{id}:
@@ -5244,8 +5514,11 @@ paths:
       tags:
       - admin
     patch:
-      description: Admin only. Edits a track's title, genre, year and track/disc number.
-        Album and artist links are not changed.
+      description: Admin only. Edits a track's title, artist, album, album artist,
+        genre, year and track/disc number. The tags are written into the audio file
+        when it is writable; otherwise (tagsWritable=false, see tagsReadOnlyReason)
+        they are saved in Immerle only and a rescan restores the file's tags. A changed
+        artist or album re-links the track as a rescan would.
       parameters:
       - description: Track id
         in: path
@@ -5269,7 +5542,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/immerle.songView'
+                $ref: '#/components/schemas/immerle.adminTrackView'
           description: OK
         "400":
           content:
@@ -5309,7 +5582,8 @@ paths:
   /admin/tracks/{id}/cover:
     put:
       description: Admin only. Replaces a single track's cover art with an uploaded
-        image (multipart form field "file").
+        image (multipart form field "file"), also embedding it in the audio file when
+        that is writable (see tagsWritable).
       parameters:
       - description: Track id
         in: path
@@ -5333,7 +5607,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/immerle.songView'
+                $ref: '#/components/schemas/immerle.adminTrackView'
           description: OK
         "400":
           content:
@@ -5643,6 +5917,27 @@ paths:
         name: toYear
         schema:
           type: integer
+      - description: Sort key, replaces the type's ordering
+        in: query
+        name: sort
+        schema:
+          enum:
+          - name
+          - artist
+          - year
+          - created
+          - songCount
+          - duration
+          - playCount
+          type: string
+      - description: Sort order
+        in: query
+        name: order
+        schema:
+          enum:
+          - asc
+          - desc
+          type: string
       responses:
         "200":
           content:
@@ -5650,6 +5945,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/immerle.albumListView'
           description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/immerle.errorResponse'
+          description: Bad Request
         "401":
           content:
             application/json:
@@ -7192,13 +7493,16 @@ paths:
         content:
           application/x-www-form-urlencoded:
             schema:
-              title: file
-              type: file
+              oneOf:
+              - title: file
+                type: file
+              - title: path
+                type: string
           multipart/form-data:
             schema:
               type: object
-        description: Audio file
-        required: true
+        description: Audio file | Relative path of the file in an uploaded folder
+          (keeps its sub-directories)
       responses:
         "201":
           content:
@@ -7212,6 +7516,18 @@ paths:
               schema:
                 $ref: '#/components/schemas/immerle.errorResponse'
           description: missing file or unreadable audio
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/immerle.errorResponse'
+          description: same file already in the library (params.trackId)
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/immerle.errorResponse'
+          description: file too large
         "415":
           content:
             application/json:
@@ -9215,13 +9531,43 @@ paths:
       - smartPlaylists
   /songs:
     get:
-      description: Returns songs tagged with the given genre (paged).
+      description: Returns songs tagged with the given genre (paged). Without a genre,
+        returns the whole local library, sorted by `sort` (title, artist, album, duration,
+        year, genre, track, created, playCount; default newest first) and filtered
+        by `query`.
       parameters:
       - description: Genre name
         in: query
         name: genre
-        required: true
         schema:
+          type: string
+      - description: Case-insensitive search over title/artist/album (without genre)
+        in: query
+        name: query
+        schema:
+          type: string
+      - description: Sort key (without genre)
+        in: query
+        name: sort
+        schema:
+          enum:
+          - title
+          - artist
+          - album
+          - duration
+          - year
+          - genre
+          - track
+          - created
+          - playCount
+          type: string
+      - description: Sort order (without genre)
+        in: query
+        name: order
+        schema:
+          enum:
+          - asc
+          - desc
           type: string
       - description: Page size
         in: query
@@ -9255,7 +9601,7 @@ paths:
           description: Unauthorized
       security:
       - BearerAuth: []
-      summary: List songs by genre
+      summary: List songs
       tags:
       - catalog
   /songs/{id}:

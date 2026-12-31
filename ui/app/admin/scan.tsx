@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
-import * as ImagePicker from 'expo-image-picker';
 import {
   useLibraryStats,
   useScanProgress,
@@ -12,6 +11,7 @@ import {
 import { useAdminTracks, useSonicDuplicates, useTrackMutations } from '../../src/query/tracks';
 import { useAuth } from '../../src/auth/store';
 import { Song } from '../../src/api/subsonic/types';
+import { AdminTrack } from '../../src/api/immerle/types';
 import { Badge, Button, Card, ErrorState, Field, Loading } from '../../src/components/ui';
 import { AdminHeader, AdminScroll, CardTitle, IconTile } from '../../src/components/AdminUI';
 import { CoverArt } from '../../src/components/CoverArt';
@@ -22,6 +22,7 @@ import { useT } from '../../src/i18n/store';
 import { confirm } from '../../src/utils/confirm';
 import { text } from '../../src/theme/text';
 import { Switch } from '../../src/components/Switch';
+import { TrackInfoForm } from '../../src/components/TrackEditor';
 
 const PAGE_SIZE = 50;
 
@@ -297,44 +298,14 @@ function TrackRow({
   expanded,
   onToggle,
 }: {
-  track: Song;
+  track: AdminTrack;
   first: boolean;
   expanded: boolean;
   onToggle: () => void;
 }) {
   const t = useT();
   const colors = useColors();
-  const { update, uploadCover, remove } = useTrackMutations();
-
-  const [title, setTitle] = useState(track.title);
-  const [genre, setGenre] = useState(track.genre ?? '');
-  const [year, setYear] = useState(track.year ? String(track.year) : '');
-  const [trackNo, setTrackNo] = useState(track.track ? String(track.track) : '');
-
-  const save = () =>
-    update.mutate({
-      id: track.id,
-      edit: {
-        title: title.trim(),
-        genre: genre.trim(),
-        year: Number(year) || 0,
-        trackNo: Number(trackNo) || 0,
-      },
-    });
-
-  const pickCover = async () => {
-    if (Platform.OS !== 'web') {
-      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!perm.granted) return;
-    }
-    const res = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      quality: 0.9,
-    });
-    if (res.canceled || !res.assets?.length) return;
-    const asset = res.assets[0];
-    uploadCover.mutate({ id: track.id, uri: asset.uri, mime: asset.mimeType ?? 'image/jpeg' });
-  };
+  const { remove } = useTrackMutations();
 
   const confirmDelete = () =>
     confirm({
@@ -361,38 +332,11 @@ function TrackRow({
       </Pressable>
 
       {expanded ? (
-        <View className="gap-2 px-3 pb-3">
-          <View className="flex-row items-center gap-3">
-            <CoverArt coverArt={track.coverArt} size={64} />
-            <View className="flex-1">
-              <Button
-                title={t('admin.tracks.changeCover')}
-                size="sm"
-                variant="secondary"
-                icon="image-outline"
-                loading={uploadCover.isPending}
-                onPress={pickCover}
-              />
-            </View>
-          </View>
-
-          <Field label={t('admin.tracks.titleLabel')} value={title} onChangeText={setTitle} />
-          <Field label={t('admin.tracks.genreLabel')} value={genre} onChangeText={setGenre} />
-          <View className="flex-row gap-2">
-            <View className="flex-1">
-              <Field label={t('admin.tracks.yearLabel')} keyboardType="number-pad" value={year} onChangeText={setYear} />
-            </View>
-            <View className="flex-1">
-              <Field label={t('admin.tracks.trackNoLabel')} keyboardType="number-pad" value={trackNo} onChangeText={setTrackNo} />
-            </View>
-          </View>
-
-          <View className="flex-row gap-2">
-            <View className="flex-1">
-              <Button title={t('admin.tracks.save')} size="sm" icon="checkmark" loading={update.isPending} onPress={save} />
-            </View>
-            <Button title={t('admin.tracks.delete')} size="sm" icon="trash-outline" variant="danger" loading={remove.isPending} onPress={confirmDelete} />
-          </View>
+        <View className="px-3 pb-3">
+          <TrackInfoForm
+            tracks={[track]}
+            actions={<Button title={t('admin.tracks.delete')} size="sm" icon="trash-outline" variant="danger" loading={remove.isPending} onPress={confirmDelete} />}
+          />
         </View>
       ) : null}
     </View>

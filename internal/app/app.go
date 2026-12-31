@@ -196,7 +196,7 @@ func New(cfg config.Config) (*App, error) {
 
 	database, err := db.Open(cfg.Database.Driver, cfg.Database.DSN)
 	if err != nil {
-		return nil, err
+		return nil, explainDataDir(cfg.Library.DataDir, err)
 	}
 
 	// Migrations get their own budget so a slow migration can't starve the later
@@ -225,7 +225,7 @@ func New(cfg config.Config) (*App, error) {
 	settingsSvc, err := core.NewSettingsService(
 		filepath.Join(dataDir, "configuration.yaml"), cfg.Auth.Secret, filepath.Join(dataDir, "secret"), logger)
 	if err != nil {
-		return nil, err
+		return nil, explainDataDir(dataDir, err)
 	}
 	rs := settingsSvc.Get()
 
@@ -259,10 +259,10 @@ func New(cfg config.Config) (*App, error) {
 			if err := setupSvc.PersistToken(dataDir); err != nil {
 				logger.Warn("could not persist setup token", "error", err)
 			}
-			logger.Warn("first-run setup required — create the admin via POST /setup/init",
+			logger.Warn("first-run setup required: create the admin in the web UI or via POST /api/v1/setup",
 				"setupToken", setupSvc.Token(), "tokenFile", filepath.Join(dataDir, "setup-token"))
 		} else {
-			logger.Warn("first-run setup required — create the admin via POST /setup/init (no token required)")
+			logger.Warn("first-run setup required: create the admin in the web UI or via POST /api/v1/setup (no token required)")
 		}
 	}
 
