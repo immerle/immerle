@@ -85,7 +85,7 @@
     "openapi-typescript": "7.13.0",
     "patch-package": "8.0.1",
     "typescript": "6.0.3",
-    "wait-on": "8.0.5"
+    "wait-on": "9.5.1"
   },
   "private": true,
   "overrides": {
