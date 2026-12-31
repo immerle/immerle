@@ -35,7 +35,8 @@ type Scanner struct {
 
 	// indexMu serializes the catalog writes of indexFile: artist/album rows are
 	// find-then-insert under unique indexes, so parallel ingests (bulk uploads)
-	// of one new album would otherwise collide.
+	// of one new album would otherwise collide, or miss that they form a
+	// various-artists album.
 	indexMu sync.Mutex
 
 	// onComplete, if set, runs after every full scan (initial, periodic or
@@ -345,7 +346,7 @@ func (s *Scanner) indexFile(ctx context.Context, path string, existingPaths map[
 	if err != nil {
 		return "", false, err
 	}
-	if err := s.joinCompilation(ctx, siblings, albumID); err != nil {
+	if err := s.joinCompilation(ctx, path, siblings, albumID); err != nil {
 		return "", false, err
 	}
 	return id, !existed, nil
@@ -358,20 +359,26 @@ const VariousArtists = "Various Artists"
 // album-artist tag and either carries a compilation flag or shares its album
 // name and directory with a track by another artist (what beets, Navidrome and
 // iTunes do). It returns those same-directory tracks, to be moved into the
-// compilation album; an explicit album-artist tag always wins.
+// compilation album, and path's own row as it was before this indexing; an
+// explicit album-artist tag always wins.
 func (s *Scanner) inferCompilation(ctx context.Context, path string, md *Metadata, since time.Time) ([]persistence.AlbumTrackLink, error) {
 	if md.AlbumArtist != "" || md.Album == unknownAlbum {
 		return nil, nil
 	}
-	tracks, err := s.catalog.TracksByAlbumName(ctx, md.Album, since)
+	tracks, err := s.catalog.TracksByAlbumName(ctx, md.Album)
 	if err != nil {
 		return nil, err
 	}
+	since = since.Truncate(time.Millisecond) // as stored
 	dir := filepath.Dir(path)
 	comp := md.Compilation
 	var siblings []persistence.AlbumTrackLink
 	for _, t := range tracks {
-		if t.Path == path || filepath.Dir(t.Path) != dir {
+		if t.Path == path {
+			siblings = append(siblings, t)
+			continue
+		}
+		if t.UpdatedAt.Before(since) || filepath.Dir(t.Path) != dir {
 			continue
 		}
 		// Any other album artist came from a tag: leave that track alone.
@@ -390,25 +397,27 @@ func (s *Scanner) inferCompilation(ctx context.Context, path string, md *Metadat
 }
 
 // joinCompilation moves siblings into the compilation album albumID, then
-// prunes the single-artist albums that left empty.
-func (s *Scanner) joinCompilation(ctx context.Context, siblings []persistence.AlbumTrackLink, albumID string) error {
-	moved := false
+// merges the split albums that left empty into it. The track at path was moved
+// by its own upsert.
+func (s *Scanner) joinCompilation(ctx context.Context, path string, siblings []persistence.AlbumTrackLink, albumID string) error {
+	left := map[string]bool{}
 	for _, t := range siblings {
 		if t.AlbumID == albumID {
 			continue
 		}
-		if err := s.catalog.SetTrackAlbum(ctx, t.ID, albumID); err != nil {
+		if t.Path != path {
+			if err := s.catalog.SetTrackAlbum(ctx, t.ID, albumID); err != nil {
+				return err
+			}
+		}
+		left[t.AlbumID] = true
+	}
+	for id := range left {
+		if err := s.catalog.MergeEmptyAlbum(ctx, id, albumID); err != nil {
 			return err
 		}
-		moved = true
 	}
-	if !moved {
-		return nil
-	}
-	// indexMu is held, so no scanner ingest has an album still waiting for its
-	// track; +1ms covers albums created within the current millisecond.
-	_, _, err := s.catalog.PruneEmptyAlbums(ctx, time.Now().Add(time.Millisecond))
-	return err
+	return nil
 }
 
 // mainArtist folds case and drops a "feat." credit, so "A feat. B" on a

@@ -236,22 +236,17 @@ func TestMultiDiscVariousArtistsSubfolders(t *testing.T) {
 	wantOneCompilation(t, s, 4)
 }
 
-// A library scanned before the fix holds one album per track artist; a full
-// rescan must regroup it and prune the leftovers.
-func TestRescanRegroupsSplitVariousArtistsAlbum(t *testing.T) {
+// splitVA recreates the pre-fix state: each track of the only album, a
+// compilation, on an album by its own artist. It returns the split album ids.
+func splitVA(t *testing.T, s *Scanner) []string {
+	t.Helper()
 	ctx := context.Background()
-	root := t.TempDir()
-	writeVA(t, filepath.Join(root, "The Wired CD"), 5)
-	s := newScanner(t)
-	if _, err := s.ScanPaths(ctx, []string{root}); err != nil {
-		t.Fatal(err)
-	}
-	// Recreate the pre-fix state: each track on an album by its own artist.
 	comp := allAlbums(t, s)[0]
 	tracks, err := s.catalog.ListTracksByAlbum(ctx, comp.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
+	var ids []string
 	for _, tr := range tracks {
 		id, err := s.catalog.UpsertAlbum(ctx, models.Album{ID: "split-" + tr.ID, Name: vaAlbum, ArtistID: tr.ArtistID, CreatedAt: comp.CreatedAt})
 		if err != nil {
@@ -260,16 +255,76 @@ func TestRescanRegroupsSplitVariousArtistsAlbum(t *testing.T) {
 		if err := s.catalog.SetTrackAlbum(ctx, tr.ID, id); err != nil {
 			t.Fatal(err)
 		}
+		ids = append(ids, id)
 	}
 	if _, _, err := s.catalog.PruneEmptyAlbums(ctx, comp.CreatedAt.Add(time.Millisecond)); err != nil {
 		t.Fatal(err)
 	}
-	if n := len(allAlbums(t, s)); n != 5 {
-		t.Fatalf("setup: want 5 split albums, got %d", n)
+	if n := len(allAlbums(t, s)); n != len(tracks) {
+		t.Fatalf("setup: want %d split albums, got %d", len(tracks), n)
 	}
+	return ids
+}
+
+// A library scanned before the fix holds one album per track artist; a full
+// rescan must regroup it, and keep what users attached to the split albums.
+func TestRescanRegroupsSplitVariousArtistsAlbum(t *testing.T) {
+	ctx := context.Background()
+	root := t.TempDir()
+	writeVA(t, filepath.Join(root, "The Wired CD"), 5)
+	store := testutil.NewStore(t)
+	s := New(store.Catalog, store.Genres, NewExtractor("ffprobe"), t.TempDir(), testutil.NewLogger())
+	if _, err := s.ScanPaths(ctx, []string{root}); err != nil {
+		t.Fatal(err)
+	}
+	split := splitVA(t, s)
+
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	now := time.Now()
+	for _, u := range []string{"ann", "bob"} {
+		must(store.Users.Create(ctx, models.User{ID: u, Username: u, CreatedAt: now}))
+	}
+	// Every split album carries something, whichever file is scanned first.
+	for i, id := range split {
+		must(store.Annotations.SetStarred(ctx, "ann", models.ItemAlbum, id, true))
+		must(store.Annotations.SetRating(ctx, "ann", models.ItemAlbum, id, i+1))
+		must(store.Annotations.IncrementPlay(ctx, "ann", models.ItemAlbum, id, now))
+		must(store.Shares.Create(ctx, models.Share{ID: "share-" + id, UserID: "ann", ItemType: models.ItemAlbum, ItemID: id, Secret: "secret-" + id, CreatedAt: now}))
+		must(store.Activity.Insert(ctx, models.ActivityEvent{ID: "event-" + id, UserID: "ann", Type: "favorite", ItemType: models.ItemAlbum, ItemID: id, Privacy: "public", CreatedAt: now}))
+	}
+	must(store.Annotations.SetStarred(ctx, "bob", models.ItemAlbum, split[0], true))
 
 	if _, err := s.ScanPaths(ctx, []string{root}); err != nil {
 		t.Fatal(err)
 	}
 	wantOneCompilation(t, s, 5)
+
+	comp := allAlbums(t, s)[0].ID
+	ann, err := store.Annotations.Get(ctx, "ann", models.ItemAlbum, comp)
+	must(err)
+	if ann.Starred == nil || ann.Rating != 5 || ann.PlayCount != 5 || ann.LastPlayed == nil {
+		t.Errorf("ann's annotations not merged: %+v", ann)
+	}
+	bob, err := store.Annotations.Get(ctx, "bob", models.ItemAlbum, comp)
+	must(err)
+	if bob.Starred == nil || bob.PlayCount != 0 {
+		t.Errorf("bob's star not kept: %+v", bob)
+	}
+	shares, err := store.Shares.ListByUser(ctx, "ann")
+	must(err)
+	events, err := store.Activity.ByAuthor(ctx, "ann", 50)
+	must(err)
+	if len(shares) != 5 || len(events) != 5 {
+		t.Fatalf("kept %d shares and %d events, want 5 and 5", len(shares), len(events))
+	}
+	for i := range shares {
+		if shares[i].ItemID != comp || events[i].ItemID != comp {
+			t.Errorf("share or event still points at a split album: %+v %+v", shares[i], events[i])
+		}
+	}
 }
