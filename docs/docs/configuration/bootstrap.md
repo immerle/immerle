@@ -15,6 +15,9 @@ Copy `.env.example` to `.env`; real environment variables take precedence.
 ```bash
 # --- HTTP server ---
 PORT=4533
+# Reverse proxies allowed to report the client IP (X-Forwarded-For): IPs or CIDR
+# ranges, comma-separated, or "none". Default: loopback and private networks.
+# TRUSTED_PROXIES=127.0.0.1,10.0.0.0/8
 
 # --- Auth ---
 # If unset, a random secret is generated at startup and persisted.

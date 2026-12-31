@@ -4,9 +4,13 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
+	"crypto/tls"
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"log/slog"
+	"net/url"
+	"strings"
 	"sync"
 	"time"
 
@@ -61,10 +65,14 @@ func (l *ldapAuth) authenticate(ctx context.Context, a *AuthService, username, p
 	}
 	key := bindKey(username, password)
 	if l.cached(key) {
-		return a.users.GetByUsername(ctx, username)
+		u, err := a.users.GetByUsername(ctx, username)
+		if err == nil && !a.ldapProvisioned(u) {
+			return models.User{}, ErrUnauthorized
+		}
+		return u, err
 	}
 
-	conn, err := ldap.DialURL(c.URL)
+	conn, err := dialLDAP(c.URL)
 	if err != nil {
 		return models.User{}, ErrUnauthorized
 	}
@@ -78,7 +86,7 @@ func (l *ldapAuth) authenticate(ctx context.Context, a *AuthService, username, p
 	if errors.Is(err, persistence.ErrNotFound) {
 		// JIT-provision with a random, unusable local password so the local
 		// compare path can never authenticate this account.
-		var b [32]byte
+		var b [ldapPasswordLen / 2]byte
 		if _, err := rand.Read(b[:]); err != nil {
 			return models.User{}, err
 		}
@@ -87,8 +95,51 @@ func (l *ldapAuth) authenticate(ctx context.Context, a *AuthService, username, p
 	if err != nil {
 		return models.User{}, err
 	}
+	// A directory entry must not open a local account that happens to share its
+	// name, least of all an administrator's.
+	if !a.ldapProvisioned(u) {
+		slog.Warn("ldap: login refused, a local account has the same username", "username", username)
+		return models.User{}, ErrUnauthorized
+	}
 	l.store(key)
 	return u, nil
+}
+
+// ldapPasswordLen is the length of the random hex password given to provisioned
+// accounts.
+const ldapPasswordLen = 64
+
+// ldapProvisioned reports whether u was created by an LDAP login: it still has the
+// random password set at that moment, which nobody knows. Giving the account a
+// password of its own turns it into a local one.
+func (a *AuthService) ldapProvisioned(u models.User) bool {
+	stored, err := a.box.Decrypt(u.PasswordHash)
+	if err != nil || len(stored) != ldapPasswordLen {
+		return false
+	}
+	_, err = hex.DecodeString(stored)
+	return err == nil
+}
+
+// dialLDAP connects to the directory. A plain ldap:// connection is upgraded with
+// StartTLS when the server supports it; otherwise it stays in clear, which only
+// suits a trusted network.
+func dialLDAP(rawURL string) (*ldap.Conn, error) {
+	u, err := url.Parse(rawURL)
+	if err != nil {
+		return nil, err
+	}
+	conn, err := ldap.DialURL(rawURL)
+	if err != nil || !strings.EqualFold(u.Scheme, "ldap") {
+		return conn, err
+	}
+	err = conn.StartTLS(&tls.Config{ServerName: u.Hostname(), MinVersion: tls.VersionTLS12})
+	if err == nil {
+		return conn, nil
+	}
+	_ = conn.Close()
+	slog.Warn("ldap: passwords are sent in clear to the directory, use an ldaps:// URL", "error", err)
+	return ldap.DialURL(rawURL)
 }
 
 // bindKey hashes the credentials so plaintext passwords never sit in the cache

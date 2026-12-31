@@ -16,6 +16,7 @@ package config
 import (
 	"bufio"
 	"fmt"
+	"net/netip"
 	"os"
 	"strconv"
 	"strings"
@@ -40,6 +41,8 @@ type Config struct {
 type ServerConfig struct {
 	// Address is the listen address (":<PORT>"), derived from the PORT variable.
 	Address string
+	// TrustedProxies are the peers whose X-Forwarded-For header is believed.
+	TrustedProxies []netip.Prefix
 }
 
 // AuthConfig holds bootstrap auth settings. The device-token TTL is a runtime
@@ -126,6 +129,27 @@ type FederationConfig struct {
 	ExportScrobbles bool
 }
 
+// defaultTrustedProxies covers a reverse proxy on the same host or a private
+// network, which is where Docker and most self-hosted setups put it.
+const defaultTrustedProxies = "127.0.0.0/8,::1/128,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7"
+
+// parsePrefixes parses a comma-separated list of IPs and CIDR ranges.
+func parsePrefixes(v string) ([]netip.Prefix, error) {
+	var out []netip.Prefix
+	for _, s := range splitAndTrim(v) {
+		if ip, err := netip.ParseAddr(s); err == nil {
+			out = append(out, netip.PrefixFrom(ip, ip.BitLen()))
+			continue
+		}
+		p, err := netip.ParsePrefix(s)
+		if err != nil {
+			return nil, fmt.Errorf("TRUSTED_PROXIES: %q is not an IP or a CIDR range", s)
+		}
+		out = append(out, p)
+	}
+	return out, nil
+}
+
 // Default returns a configuration populated with sensible defaults.
 func Default() Config {
 	return Config{
@@ -154,7 +178,17 @@ func Load(envPath string) (Config, error) {
 	}
 
 	cfg := Default()
-	applyEnv(&cfg, envLookup(dotenv))
+	lookup := envLookup(dotenv)
+	applyEnv(&cfg, lookup)
+	proxies, ok := lookup("TRUSTED_PROXIES")
+	if !ok || strings.TrimSpace(proxies) == "" {
+		proxies = defaultTrustedProxies
+	}
+	if strings.TrimSpace(proxies) != "none" {
+		if cfg.Server.TrustedProxies, err = parsePrefixes(proxies); err != nil {
+			return cfg, err
+		}
+	}
 
 	if err := cfg.Validate(); err != nil {
 		return cfg, err

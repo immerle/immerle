@@ -18,6 +18,7 @@ import (
 	chi "github.com/go-chi/chi/v5"
 
 	"github.com/immerle/immerle/internal/api/docs"
+	"github.com/immerle/immerle/internal/api/httputil"
 	"github.com/immerle/immerle/internal/api/immerle"
 	"github.com/immerle/immerle/internal/api/subsonic"
 	"github.com/immerle/immerle/internal/core"
@@ -631,7 +632,7 @@ func New(cfg config.Config) (*App, error) {
 		// security headers (apply to every response), then CORS (answers preflight
 		// before routing), then logging. Origins are read live from the runtime
 		// settings (hot-reloadable).
-		handler:   recoverMiddleware(logger, securityHeadersMiddleware(corsMiddleware(settingsSvc.CORSOrigins, loggingMiddleware(logger, mux)))),
+		handler:   httputil.RealIP(cfg.Server.TrustedProxies)(recoverMiddleware(logger, securityHeadersMiddleware(corsMiddleware(settingsSvc.CORSOrigins, loggingMiddleware(logger, mux))))),
 		scanPaths: scanPaths,
 		watch:     rs.Scan.Watch,
 	}, nil

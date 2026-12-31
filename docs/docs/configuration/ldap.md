@@ -23,6 +23,11 @@ How it works:
 - On the **first successful bind**, the LDAP user is provisioned a local account
   automatically (needed for playlists, scrobbles and devices). It has no usable
   local password: it can only ever authenticate through LDAP.
+- An LDAP login **never opens a local account** that has the same username:
+  that account keeps signing in with its local password only. Giving an LDAP
+  account its own password also turns it into a local account.
+- Use an `ldaps://` URL. With `ldap://`, Immerle upgrades the connection with
+  StartTLS when the directory supports it, otherwise passwords travel in clear.
 - A successful bind is **cached in memory for 5 minutes**, so chatty clients
   (notably Subsonic) don't hit the directory on every request. Disabling LDAP in
   the UI takes effect immediately; a password change is honored within 5 minutes.

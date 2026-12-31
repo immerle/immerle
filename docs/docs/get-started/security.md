@@ -45,12 +45,17 @@ responsive under a browser's per-origin connection limit. See
 [Troubleshooting](../troubleshooting.md#pages-feel-slow--stall-while-a-jam-is-running)
 for why that limit matters and how the proxy fixes it.
 
-Immerle throttles password logins on its own: after 10 failed attempts within
-15 minutes, the username and the client IP are both locked until the window
-ends (the native API answers `429`, Subsonic clients get "wrong credentials").
-Devices already signed in with a token keep working. The client IP is read
-from `X-Forwarded-For`, so make sure your proxy sets that header itself rather
-than passing through whatever the client sent.
+Immerle throttles password logins on its own. After 10 failed attempts within 15
+minutes, a client can no longer try that account until the window ends (the
+native API answers `429`, Subsonic clients get "wrong credentials"). Other
+clients are not affected, so nobody can lock you out of your account. There are
+also wider limits per client and per account against larger attacks.
+
+The client is identified by its IP, read from `X-Forwarded-For` only when the
+request comes from a trusted proxy. By default, that is any proxy on the same
+host or on a private network. If yours has a public address, or if a CDN such as
+Cloudflare sits in front of it, list all of them in
+[`TRUSTED_PROXIES`](../configuration/bootstrap.md).
 
 ## 3. Change the default admin password, and close the setup window
 

@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
@@ -25,26 +26,51 @@ func TestAuthenticateThrottlesBruteForce(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	login := func(user, password, ip string) error {
+		_, err := auth.Authenticate(ctx, Credentials{Username: user, Password: password, RemoteIP: ip})
+		return err
+	}
+	if err := login("alice", "s3cret", "5.5.5.5"); err != nil { // alice's usual client
+		t.Fatal(err)
+	}
+
 	for range loginMaxFailures {
-		if _, err := auth.Authenticate(ctx, Credentials{Username: "alice", Password: "wrong", RemoteIP: "1.2.3.4"}); errors.Is(err, ErrTooManyAttempts) {
+		if err := login("alice", "wrong", "1.2.3.4"); errors.Is(err, ErrTooManyAttempts) {
 			t.Fatal("throttled before reaching the failure budget")
 		}
 	}
+	// That client is locked out of the account, whatever the case, and nobody else is.
+	if err := login("ALICE", "s3cret", "1.2.3.4"); !errors.Is(err, ErrTooManyAttempts) || !errors.Is(err, ErrUnauthorized) {
+		t.Fatalf("want ErrTooManyAttempts for the client, got %v", err)
+	}
+	if err := login("alice", "s3cret", "9.9.9.9"); err != nil {
+		t.Fatalf("one client locked the account for the others: %v", err)
+	}
 
-	// The account is locked even with the right password, whatever the IP (and
-	// case), and the attacking IP is locked for other accounts too.
-	if _, err := auth.Authenticate(ctx, Credentials{Username: "ALICE", Password: "s3cret", RemoteIP: "9.9.9.9"}); !errors.Is(err, ErrTooManyAttempts) {
-		t.Fatalf("want ErrTooManyAttempts for the account, got %v", err)
+	// Spraying accounts exhausts the client's own budget.
+	for i := range loginMaxFailuresIP {
+		_ = login(fmt.Sprintf("user%d", i), "wrong", "2.2.2.2")
 	}
-	if _, err := auth.Authenticate(ctx, Credentials{Username: "bob", Password: "hunter2", RemoteIP: "1.2.3.4"}); !errors.Is(err, ErrTooManyAttempts) {
-		t.Fatalf("want ErrTooManyAttempts for the IP, got %v", err)
+	if err := login("bob", "hunter2", "2.2.2.2"); !errors.Is(err, ErrTooManyAttempts) {
+		t.Fatalf("want ErrTooManyAttempts for the spraying client, got %v", err)
 	}
-	if !errors.Is(ErrTooManyAttempts, ErrUnauthorized) {
-		t.Fatal("ErrTooManyAttempts must still read as unauthorized")
+	// So does changing address within an IPv6 /64.
+	for i := range loginMaxFailures {
+		_ = login("bob", "wrong", fmt.Sprintf("2001:db8::%x", i+1))
 	}
-	// Other accounts from other IPs are unaffected.
-	if _, err := auth.Authenticate(ctx, Credentials{Username: "bob", Password: "hunter2", RemoteIP: "5.6.7.8"}); err != nil {
-		t.Fatalf("unrelated login rejected: %v", err)
+	if err := login("bob", "hunter2", "2001:db8::ffff"); !errors.Is(err, ErrTooManyAttempts) {
+		t.Fatalf("want ErrTooManyAttempts for the IPv6 network, got %v", err)
+	}
+
+	// A distributed attack locks the account, except for its usual client.
+	for i := range loginMaxFailuresUser {
+		_ = login("alice", "wrong", fmt.Sprintf("10.1.0.%d", i))
+	}
+	if err := login("alice", "s3cret", "7.7.7.7"); !errors.Is(err, ErrTooManyAttempts) {
+		t.Fatalf("want ErrTooManyAttempts for an unknown client, got %v", err)
+	}
+	if err := login("alice", "s3cret", "5.5.5.5"); err != nil {
+		t.Fatalf("the owner is locked out: %v", err)
 	}
 
 	now = now.Add(loginWindow)
