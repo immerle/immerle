@@ -35,6 +35,7 @@ export default function Local() {
 
   const Header = (
     <MediaHeader
+      fluid
       cover={(size) => <PlumageCover area="local" size={size} rounded={wide ? 6 : 16} />}
       tint={areaColor.local}
       title={t('media.local.title')}
