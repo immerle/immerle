@@ -52,9 +52,14 @@ func newEnv(t *testing.T) (*httptest.Server, *persistence.Store) {
 // Bearer device token.
 func login(t *testing.T, srv *httptest.Server, username string) string {
 	t.Helper()
+	return loginWith(t, srv, username, username+"pw")
+}
+
+func loginWith(t *testing.T, srv *httptest.Server, username, password string) string {
+	t.Helper()
 	status, body := doMap(t, srv, http.MethodPost, "/auth/sessions", "", map[string]any{
 		"username": username,
-		"password": username + "pw",
+		"password": password,
 		"device":   "test",
 	})
 	if status != http.StatusCreated {

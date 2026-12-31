@@ -6921,7 +6921,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Change own password */
+        /**
+         * Change own password
+         * @description Requires the current password. Every device session and API token of the account is revoked, including the one making the request.
+         */
         put: {
             parameters: {
                 query?: never;
@@ -6929,7 +6932,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description New password */
+            /** @description Current and new password */
             requestBody: {
                 content: {
                     "application/json": Record<string, never> | components["schemas"]["immerle.passwordRequest"];
@@ -11541,7 +11544,8 @@ export interface components {
             role: string;
         };
         "immerle.passwordRequest": {
-            password?: string;
+            currentPassword: string;
+            password: string;
         };
         "immerle.playQueueCommandRequest": {
             /**

@@ -224,7 +224,16 @@ func annPtr(m map[string]models.Annotation, id string) *models.Annotation {
 // writeServiceError maps an application-layer error from core to the native
 // error envelope and an HTTP status; unexpected errors become a 500.
 func writeServiceError(w http.ResponseWriter, err error) {
+	var invalid *core.ValidationError
 	switch {
+	case errors.As(err, &invalid):
+		fields := make([]fieldError, len(invalid.Fields))
+		for i, f := range invalid.Fields {
+			fields[i] = fieldError{Field: f.Field, Message: f.Message}
+		}
+		writeValidation(w, fields)
+	case errors.Is(err, core.ErrTooManyAttempts):
+		writeError(w, http.StatusTooManyRequests, "too_many_attempts", core.ErrTooManyAttempts.Error())
 	case errors.Is(err, persistence.ErrNotFound):
 		writeError(w, http.StatusNotFound, "not_found", "resource not found")
 	case errors.Is(err, core.ErrForbidden):

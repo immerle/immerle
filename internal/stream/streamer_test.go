@@ -53,3 +53,35 @@ func TestServeProgressiveTranscode(t *testing.T) {
 		t.Fatalf("cached range: code=%d len=%d", rec.Code, rec.Body.Len())
 	}
 }
+
+// The format is client input that names the cache file: it must never lead out of
+// the cache directory (arbitrary file read/write).
+func TestTranscodeFormatCannotEscapeCache(t *testing.T) {
+	dir := t.TempDir()
+	secret := filepath.Join(dir, "secret.txt")
+	if err := os.WriteFile(secret, []byte("top secret"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cache := filepath.Join(dir, "cache")
+	s := NewStreamer(config.TranscodeConfig{
+		FFmpegPath: "false", CacheDir: cache,
+		Profiles: []config.TranscodeProfile{{Name: "hifi", Format: "flac", BitRate: 900}, {Name: "../../evil", Format: "mp3"}},
+	}, slog.New(slog.DiscardHandler))
+	track := models.Track{ID: "t1", Path: "src.flac", Suffix: "wav"}
+
+	for _, format := range []string{"/../../secret.txt", "/../../../../../../../../.." + secret, "../secret.txt", "../../evil"} {
+		rec := httptest.NewRecorder()
+		_ = s.Serve(rec, httptest.NewRequest(http.MethodGet, "/", nil), track, Options{Format: format})
+		if rec.Body.Len() != 0 {
+			t.Errorf("format %q served %q", format, rec.Body.String())
+		}
+	}
+	for format, want := range map[string]string{"opus": "opus", "FLAC": "flac", "nope": "mp3", "../x": "mp3"} {
+		if _, got, _ := s.decide(track, Options{Format: format}); got != want {
+			t.Errorf("decide(%q) = %q, want %q", format, got, want)
+		}
+	}
+	if _, _, got := s.decide(track, Options{Format: "mp3", MaxBitRate: 1 << 30}); got != maxTranscodeBitRate {
+		t.Errorf("bitrate not clamped: %d", got)
+	}
+}

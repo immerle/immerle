@@ -3,6 +3,7 @@ package subsonic
 import (
 	"net/http"
 
+	"github.com/immerle/immerle/internal/api/httputil"
 	"github.com/immerle/immerle/internal/core"
 	"github.com/immerle/immerle/internal/models"
 )
@@ -110,6 +111,11 @@ func (h *Handler) handleChangePassword(w http.ResponseWriter, r *http.Request) {
 	password := param(r, "password")
 	if password == "" {
 		writeError(w, r, ErrMissingParameter, "password is required")
+		return
+	}
+	// A token alone must not be enough to take over the account.
+	if param(r, "username") == userFrom(r.Context()).Username && httputil.APITokenFromRequest(r) != "" {
+		writeError(w, r, ErrUnauthorizedAction, "Changing your password requires signing in with it")
 		return
 	}
 	if err := h.Services.Users.ChangePassword(r.Context(), userFrom(r.Context()), param(r, "username"), decodeEncParam(password)); err != nil {

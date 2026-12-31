@@ -28,7 +28,7 @@ var ErrNoCovers = errors.New("covergen: no covers to compose")
 func RenderMosaic(tiles [][]byte) ([]byte, string, error) {
 	imgs := make([]image.Image, 0, len(tiles))
 	for _, t := range tiles {
-		img, _, err := image.Decode(bytes.NewReader(t))
+		img, err := DecodeImage(t)
 		if err != nil {
 			continue
 		}

@@ -104,6 +104,17 @@ func (s *Streamer) serveFile(w http.ResponseWriter, r *http.Request, path, conte
 	return nil
 }
 
+// builtinFormats are the targets ffmpegArgs knows how to encode without a
+// configured profile.
+var builtinFormats = map[string]bool{"mp3": true, "opus": true, "ogg": true, "vorbis": true, "aac": true, "m4a": true}
+
+// Transcode bitrates (kbps) are clamped to this range: each distinct value is a
+// separate file in the cache.
+const (
+	minTranscodeBitRate = 8
+	maxTranscodeBitRate = 512
+)
+
 // decide determines whether to transcode and to what format/bitrate.
 func (s *Streamer) decide(track models.Track, opts Options) (transcode bool, format string, bitrate int) {
 	if strings.EqualFold(opts.Format, "raw") {
@@ -122,6 +133,11 @@ func (s *Streamer) decide(track models.Track, opts Options) (transcode bool, for
 		// A bitrate cap without an explicit format defaults to mp3.
 		format = "mp3"
 	}
+	// The format comes from the client and names a cache file, so only known
+	// targets go through; anything else falls back to mp3.
+	if _, profiled := s.profiles[format]; !profiled && !builtinFormats[format] {
+		format = "mp3"
+	}
 	bitrate = opts.MaxBitRate
 	if bitrate == 0 {
 		if p, ok := s.profiles[format]; ok && p.BitRate > 0 {
@@ -130,6 +146,7 @@ func (s *Streamer) decide(track models.Track, opts Options) (transcode bool, for
 			bitrate = 192
 		}
 	}
+	bitrate = min(max(bitrate, minTranscodeBitRate), maxTranscodeBitRate)
 	return true, format, bitrate
 }
 
@@ -141,6 +158,10 @@ func (s *Streamer) decide(track models.Track, opts Options) (transcode bool, for
 func (s *Streamer) transcodedFile(ctx context.Context, track models.Track, format string, bitrate int, live http.ResponseWriter, contentType string) (cachePath string, streamed bool, err error) {
 	key := fmt.Sprintf("%s_%s_%d", track.ID, format, bitrate)
 	cachePath = filepath.Join(s.cacheDir, key+"."+format)
+	// Never read or write outside the cache, whatever the key is made of.
+	if filepath.Dir(cachePath) != filepath.Clean(s.cacheDir) {
+		return "", false, fmt.Errorf("transcode: invalid cache key %q", key)
+	}
 
 	if _, err := os.Stat(cachePath); err == nil {
 		return cachePath, false, nil

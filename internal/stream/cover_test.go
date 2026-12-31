@@ -183,3 +183,17 @@ func TestCoverServiceNoCover(t *testing.T) {
 		t.Fatal("expected ErrNoCover for unknown id")
 	}
 }
+
+func TestCoverSizeIsCapped(t *testing.T) {
+	store := testutil.NewStore(t)
+	svc := NewCoverService(store.Catalog, t.TempDir())
+	id := models.GeneratorCoverID(map[string][]string{"title": {"a"}})
+	data, _, err := svc.Get(context.Background(), id, 100_000, "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
+	if err != nil || cfg.Width != maxCoverSize {
+		t.Fatalf("width = %d (err %v), want %d", cfg.Width, err, maxCoverSize)
+	}
+}

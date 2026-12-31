@@ -19,7 +19,7 @@ import (
 // ErrInvalidSetupToken is returned when the setup token is missing or wrong.
 var ErrInvalidSetupToken = errors.New("invalid setup token")
 
-// minPasswordLen is the minimum accepted password length at first-run setup.
+// minPasswordLen is the minimum accepted password length.
 const minPasswordLen = 8
 
 var usernamePattern = regexp.MustCompile(`^[a-zA-Z0-9_.-]{1,64}$`)

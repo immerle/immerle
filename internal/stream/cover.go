@@ -77,6 +77,14 @@ func (c *CoverService) allowedURL(u *url.URL) bool {
 // ErrNoCover indicates no cover art could be resolved for an id.
 var ErrNoCover = errors.New("no cover art")
 
+// maxCoverSize caps the requested size: covers are public, and the resized image
+// is allocated in memory. Generated covers are 1000px, the UI asks for less.
+const maxCoverSize = 1200
+
+// maxGeneratorCacheFiles caps the cached generator covers: their text is free, so
+// anyone could otherwise fill the disk. Past it they are rendered on each request.
+const maxGeneratorCacheFiles = 2000
+
 // Get returns cover art bytes (optionally resized to a square of `size` px) and a
 // content type. size <= 0 returns the original. locale only matters for a
 // generator cover (models.IsGeneratorCoverID) — its title/subTitle i18n keys
@@ -86,6 +94,7 @@ func (c *CoverService) Get(ctx context.Context, id string, size int, locale stri
 	if id == "" {
 		return nil, "", ErrNoCover
 	}
+	size = min(size, maxCoverSize)
 	cacheLocale := ""
 	if models.IsGeneratorCoverID(id) {
 		cacheLocale = charts.NormalizeLocale(locale)
@@ -111,8 +120,10 @@ func (c *CoverService) Get(ctx context.Context, id string, size int, locale stri
 		// Fall back to the original if decoding/resizing fails.
 		return raw, http.DetectContentType(raw), nil
 	}
-	_ = os.MkdirAll(c.cacheDir, 0o755)
-	_ = os.WriteFile(c.cachePath(id, cacheLocale, size), resized, 0o644)
+	if !models.IsGeneratorCoverID(id) || c.generatorCacheHasRoom() {
+		_ = os.MkdirAll(c.cacheDir, 0o755)
+		_ = os.WriteFile(c.cachePath(id, cacheLocale, size), resized, 0o644)
+	}
 	return resized, "image/jpeg", nil
 }
 
@@ -275,9 +286,18 @@ func (c *CoverService) generatorCover(ctx context.Context, vals url.Values, loca
 	if err != nil {
 		return nil, err
 	}
-	_ = os.MkdirAll(c.cacheDir, 0o755)
-	_ = os.WriteFile(cache, data, 0o644)
+	if c.generatorCacheHasRoom() {
+		_ = os.MkdirAll(c.cacheDir, 0o755)
+		_ = os.WriteFile(cache, data, 0o644)
+	}
 	return data, nil
+}
+
+// generatorCacheHasRoom reports whether another generator cover may be cached.
+// Both the originals and their resized variants are named "generator_...".
+func (c *CoverService) generatorCacheHasRoom() bool {
+	files, _ := filepath.Glob(filepath.Join(c.cacheDir, "generator_*"))
+	return len(files) < maxGeneratorCacheFiles
 }
 
 // sanitizeID makes an id safe for use as a cache filename.
@@ -388,7 +408,7 @@ func embeddedPicture(path string) ([]byte, error) {
 // resizeSquareJPEG decodes raw, scales it to fit within size×size preserving
 // aspect ratio, and re-encodes as JPEG.
 func resizeSquareJPEG(raw []byte, size int) ([]byte, error) {
-	src, _, err := image.Decode(bytes.NewReader(raw))
+	src, err := covergen.DecodeImage(raw)
 	if err != nil {
 		return nil, err
 	}

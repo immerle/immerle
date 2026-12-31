@@ -129,6 +129,12 @@ func (r *APITokenRepo) Revoke(ctx context.Context, id, userID string) (bool, err
 	return n > 0, nil
 }
 
+// RevokeAll revokes every token of a user.
+func (r *APITokenRepo) RevokeAll(ctx context.Context, userID string) error {
+	_, err := r.bexec(ctx, r.mel.NewUpdate("api_tokens").Set("revoked", 1).Where("user_id", "=", userID))
+	return err
+}
+
 // TouchLastUsed buffers a token's last-used time in memory rather than
 // writing to the DB on every authenticated request. tok is the caller's
 // current view of the token (already fetched via GetByHash), so a flush can
