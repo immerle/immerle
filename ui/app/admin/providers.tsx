@@ -421,7 +421,6 @@ function JsonConfigField({ value, onChangeText }: { value: string; onChangeText:
   const placeholder = '{\n  "headers": {},\n  "params": {}\n}';
 
   // Web textarea DOM node, for caret-aware Tab handling.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const inputRef = useRef<any>(null);
   // Grow the box to the content height so nothing scrolls inside it (the colored
   // overlay can't scroll in sync with the textarea); the panel scrolls instead.
@@ -439,7 +438,6 @@ function JsonConfigField({ value, onChangeText }: { value: string; onChangeText:
   }, [value]);
 
   // Tab inserts two spaces at the caret instead of moving focus (web-only).
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const onKeyPress = (e: any) => {
     if (e?.nativeEvent?.key !== 'Tab') return;
     e.preventDefault?.();
@@ -494,7 +492,6 @@ function JsonConfigField({ value, onChangeText }: { value: string; onChangeText:
             textStyle,
             { height: Math.max(140, contentH), textAlignVertical: 'top', color: colors.foreground },
             // Web-only: transparent glyphs (overlay shows color) with a visible caret; not in RN's TextStyle.
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             (Platform.OS === 'web'
               ? { WebkitTextFillColor: 'transparent', caretColor: colors.foreground }
               : null) as any,
