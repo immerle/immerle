@@ -39,6 +39,7 @@ import {
   ErrorResponse,
   SmartPlaylistView,
   SongView,
+  AdminTrackView,
   createAuthedImmerleApi,
   CreateTokenResponse,
   fetchWithTimeout,
@@ -61,6 +62,7 @@ import {
   UserSummaryView,
 } from '../immerleApi';
 import {
+  AdminTrack,
   BandcampCollectionItem,
   BandcampJob,
   BandcampStatus,
@@ -81,6 +83,7 @@ import {
   RadioStation,
   SmartPlaylist,
   SmartRules,
+  TagsReadOnlyReason,
   TrackEdit,
   Wrapped,
 } from './types';
@@ -837,23 +840,26 @@ export class ImmerleClient {
   async adminListTracks(
     opts: { query?: string; limit?: number; offset?: number } = {},
     signal?: AbortSignal,
-  ): Promise<{ tracks: Song[]; total: number; limit: number; offset: number }> {
+  ): Promise<{ tracks: AdminTrack[]; total: number; limit: number; offset: number }> {
     const { data, error, response } = await this.api.GET('/admin/tracks', {
       params: { query: { query: opts.query, limit: opts.limit, offset: opts.offset } },
       signal,
     });
     if (error) throw apiErr(error, 'tracks_failed', response);
-    return { tracks: data.tracks.map(toSong), total: data.total, limit: data.limit, offset: data.offset };
+    return { tracks: data.tracks.map(toAdminTrack), total: data.total, limit: data.limit, offset: data.offset };
   }
 
-  /** Edit any track's simple metadata (title/genre/year/track/disc). Admin-only. */
-  async adminUpdateTrack(id: string, edit: TrackEdit): Promise<Song> {
+  /**
+   * Edit any track's tags (title/artist/album/album artist/genre/year/track/disc).
+   * Written into the file when it allows (see `tagsWritable`). Admin-only.
+   */
+  async adminUpdateTrack(id: string, edit: TrackEdit): Promise<AdminTrack> {
     const { data, error, response } = await this.api.PATCH('/admin/tracks/{id}', {
       params: { path: { id } },
       body: edit,
     });
     if (error || !data) throw apiErr(error, 'track_update_failed', response);
-    return data as Song;
+    return toAdminTrack(data);
   }
 
   /**
@@ -861,7 +867,7 @@ export class ImmerleClient {
    * (image-picker result); reuses {@link uploadForm} for the multipart plumbing.
    * Admin-only.
    */
-  async adminSetTrackCover(id: string, uri: string, mime = 'image/jpeg'): Promise<Song> {
+  async adminSetTrackCover(id: string, uri: string, mime = 'image/jpeg'): Promise<AdminTrack> {
     const form = new FormData();
     const name = `cover.${mime.split('/')[1] ?? 'jpg'}`;
     // React Native FormData accepts {uri,name,type}; web needs a real Blob.
@@ -871,7 +877,7 @@ export class ImmerleClient {
     } else {
       form.append('file', { uri, name, type: mime } as unknown as Blob);
     }
-    return this.uploadForm<Song>('PUT', `admin/tracks/${encodeURIComponent(id)}/cover`, form);
+    return toAdminTrack(await this.uploadForm<AdminTrackView>('PUT', `admin/tracks/${encodeURIComponent(id)}/cover`, form));
   }
 
   /** Admin: groups of tracks that sound identical (sonic duplicates). */
@@ -1856,4 +1862,14 @@ export interface ProfileResult {
   stats: { plays: number; listenSeconds: number; playlists: number };
   /** Top 3 tracks + total count, omitted when the user's Hall of Fame is empty. */
   hallOfFame?: { top: Song[]; total: number };
+}
+
+function toAdminTrack(v: AdminTrackView): AdminTrack {
+  return {
+    ...toSong(v),
+    albumArtist: v.albumArtist,
+    discNo: v.discNo,
+    tagsWritable: v.tagsWritable,
+    tagsReadOnlyReason: v.tagsReadOnlyReason as TagsReadOnlyReason | undefined,
+  };
 }
