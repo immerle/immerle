@@ -28,8 +28,10 @@ func (h *Handler) catalogRoutes(r, admin chi.Router) {
 	r.Get("/artists/{id}", h.handleGetArtist)
 	r.Get("/artists/{id}/top-songs", h.handleArtistTopSongs)
 	r.Get("/albums", h.handleListAlbums)
+	r.Get("/albums/index", h.handleAlbumIndex)
 	r.Get("/albums/{id}", h.handleGetAlbum)
 	r.Get("/songs", h.handleSongsByGenre)
+	r.Get("/songs/index", h.handleSongIndex)
 	r.Get("/songs/radio", h.handleSonicRadio)
 	r.Post("/songs/autodj", h.handleAutoDJ)
 	r.Get("/songs/{id}", h.handleGetSong)
@@ -452,6 +454,54 @@ func (h *Handler) handleListAlbums(w http.ResponseWriter, r *http.Request) {
 	writeResource(w, http.StatusOK, albumListView{Albums: albumEntriesToView(albums)})
 }
 
+// listIndexView is a sorted list's length and, for a text sort, where each
+// initial starts in it, in list order: a client jumps to a letter with it.
+type listIndexView struct {
+	Total    int           `json:"total"`
+	Initials []initialView `json:"initials" validate:"required"`
+}
+
+// initialView is where the items starting with one character begin in the
+// list: the character as sorted (lower-cased), and the first one's offset.
+type initialView struct {
+	Initial string `json:"initial"`
+	Offset  int    `json:"offset"`
+}
+
+func toListIndexView(index persistence.ListIndex) listIndexView {
+	out := listIndexView{Total: index.Total, Initials: make([]initialView, 0, len(index.Initials))}
+	for _, i := range index.Initials {
+		out.Initials = append(out.Initials, initialView{Initial: i.Initial, Offset: i.Offset})
+	}
+	return out
+}
+
+// handleAlbumIndex locates each initial in the album list, for jumping to a letter.
+//
+// @Summary      Album list index
+// @Description  The length of the album list GET /albums returns for the same sort and order, and where each initial starts in it. Only the text sorts (name, artist) have initials: each first character, lower-cased as sorted, with the offset of the first album starting with it, in list order.
+// @Tags         catalog
+// @Security     BearerAuth
+// @Produce      json
+// @Param        sort   query  string  false  "Sort key"  Enums(name, artist, year, created, songCount, duration, playCount)
+// @Param        order  query  string  false  "Sort order"  Enums(asc, desc)
+// @Success      200  {object}  listIndexView
+// @Failure      400  {object}  errorResponse
+// @Failure      401  {object}  errorResponse
+// @Router       /albums/index [get]
+func (h *Handler) handleAlbumIndex(w http.ResponseWriter, r *http.Request) {
+	sortKey, desc, ok := sortParams(w, r, persistence.AlbumSortColumns)
+	if !ok {
+		return
+	}
+	index, err := h.Services.Library.AlbumIndex(r.Context(), persistence.AlbumListOptions{Sort: sortKey, Desc: desc})
+	if err != nil {
+		writeServiceError(w, err)
+		return
+	}
+	writeResource(w, http.StatusOK, toListIndexView(index))
+}
+
 // genreView is the REST representation of a genre with its catalog counts.
 type genreView struct {
 	Name       string `json:"name"`
@@ -752,6 +802,37 @@ func (h *Handler) handleAllSongs(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeResource(w, http.StatusOK, songList(trackEntriesToSongViews(tracks)))
+}
+
+// handleSongIndex locates each initial in the whole library's song list, for jumping to a letter.
+//
+// @Summary      Song list index
+// @Description  The length of the song list GET /songs returns without a genre, for the same sort, order and query, and where each initial starts in it. Only the text sorts (title, artist, album, genre) have initials: each first character, lower-cased as sorted, with the offset of the first song starting with it, in list order.
+// @Tags         catalog
+// @Security     BearerAuth
+// @Produce      json
+// @Param        query  query  string  false  "Case-insensitive search over title/artist/album"
+// @Param        sort   query  string  false  "Sort key"  Enums(title, artist, album, duration, year, genre, track, created, playCount)
+// @Param        order  query  string  false  "Sort order"  Enums(asc, desc)
+// @Success      200  {object}  listIndexView
+// @Failure      400  {object}  errorResponse
+// @Failure      401  {object}  errorResponse
+// @Router       /songs/index [get]
+func (h *Handler) handleSongIndex(w http.ResponseWriter, r *http.Request) {
+	sortKey, desc, ok := sortParams(w, r, persistence.TrackSortColumns)
+	if !ok {
+		return
+	}
+	index, err := h.Services.Library.SongIndex(r.Context(), persistence.TrackListOptions{
+		Query: strings.TrimSpace(r.URL.Query().Get("query")),
+		Sort:  sortKey,
+		Desc:  desc,
+	})
+	if err != nil {
+		writeServiceError(w, err)
+		return
+	}
+	writeResource(w, http.StatusOK, toListIndexView(index))
 }
 
 // sortParams reads ?sort= and ?order=, answering 400 for a key outside the

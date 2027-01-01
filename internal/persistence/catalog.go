@@ -303,6 +303,17 @@ func sortDirection(desc bool) string {
 	return ""
 }
 
+// albumSortOrder is the album list's ORDER BY for a key of AlbumSortColumns;
+// ok is false for any other key.
+func albumSortOrder(key string, desc bool) (order string, ok bool) {
+	col, ok := AlbumSortColumns[key]
+	if !ok {
+		return "", false
+	}
+	// Name then id break ties, so pages never overlap.
+	return col + sortDirection(desc) + ", LOWER(al.name), al.id", true
+}
+
 // ListAlbums returns albums according to options (powers getAlbumList2).
 func (r *CatalogRepo) ListAlbums(ctx context.Context, opt AlbumListOptions) ([]models.Album, error) {
 	if opt.Size <= 0 {
@@ -357,13 +368,12 @@ func (r *CatalogRepo) ListAlbums(ctx context.Context, opt AlbumListOptions) ([]m
 		annotationJoin("an.rating > 0", "an.rating DESC, an.play_count DESC")
 	}
 
-	if col, ok := AlbumSortColumns[opt.Sort]; ok {
+	if sorted, ok := albumSortOrder(opt.Sort, opt.Desc); ok {
 		if join == "" && opt.Sort == "playCount" {
 			join = ` LEFT JOIN annotations an ON an.item_type='album' AND an.item_id=al.id AND an.user_id=?`
 			joinArgs = append(joinArgs, opt.UserID)
 		}
-		// Name then id break ties, so pages never overlap.
-		order = col + sortDirection(opt.Desc) + ", LOWER(al.name), al.id"
+		order = sorted
 	}
 
 	q := albumSelect + join
@@ -770,42 +780,113 @@ func (r *CatalogRepo) ListAllTracks(ctx context.Context, opt TrackListOptions) (
 	}
 	q := trackSelect
 	var args []any
-	order := "t.created_at DESC, t.title"
-	if col, ok := TrackSortColumns[opt.Sort]; ok {
-		if opt.Sort == "playCount" {
-			q += ` LEFT JOIN annotations an ON an.item_type='track' AND an.item_id=t.id AND an.user_id=?`
-			args = append(args, opt.UserID)
-		}
-		// Title then id break ties, so pages never overlap.
-		order = col + sortDirection(opt.Desc) + ", LOWER(t.title), t.id"
+	if opt.Sort == "playCount" {
+		q += ` LEFT JOIN annotations an ON an.item_type='track' AND an.item_id=t.id AND an.user_id=?`
+		args = append(args, opt.UserID)
 	}
-	q += " WHERE t.remote=0"
-	if opt.Query != "" {
-		like := "%" + strings.ToLower(opt.Query) + "%"
-		q += " AND (LOWER(t.title) LIKE ? OR LOWER(ar.name) LIKE ? OR LOWER(al.name) LIKE ?)"
-		args = append(args, like, like, like)
-	}
-	q += " ORDER BY " + order + " LIMIT ? OFFSET ?"
-	args = append(args, opt.Size, opt.Offset)
+	where, filterArgs := trackFilter(opt.Query)
+	q += where + " ORDER BY " + trackOrder(opt.Sort, opt.Desc) + " LIMIT ? OFFSET ?"
+	args = append(append(args, filterArgs...), opt.Size, opt.Offset)
 	return r.listTracks(ctx, q, args...)
 }
 
+// trackOrder is the track list's ORDER BY: a key of TrackSortColumns, newest
+// first for any other key.
+func trackOrder(key string, desc bool) string {
+	col, ok := TrackSortColumns[key]
+	if !ok {
+		return "t.created_at DESC, t.title"
+	}
+	// Title then id break ties, so pages never overlap.
+	return col + sortDirection(desc) + ", LOWER(t.title), t.id"
+}
+
+// trackFilter is the track list's WHERE: downloaded tracks, matching query
+// over title, artist or album when set.
+func trackFilter(query string) (string, []any) {
+	if query == "" {
+		return " WHERE t.remote=0", nil
+	}
+	like := "%" + strings.ToLower(query) + "%"
+	return " WHERE t.remote=0 AND (LOWER(t.title) LIKE ? OR LOWER(ar.name) LIKE ? OR LOWER(al.name) LIKE ?)", []any{like, like, like}
+}
+
+// trackFrom is the tables under trackSelect, for the track list's counts.
+const trackFrom = ` FROM tracks t JOIN albums al ON al.id = t.album_id JOIN artists ar ON ar.id = t.artist_id`
+
 // CountTracks returns the number of downloaded tracks matching the same filter
-// as ListAllTracks (for pagination totals). A JOIN + LOWER(col) LIKE filter melody
-// can't express, so it stays hand-written.
+// as ListAllTracks (for pagination totals).
 func (r *CatalogRepo) CountTracks(ctx context.Context, query string) (int, error) {
-	q := `SELECT COUNT(*) FROM tracks t JOIN albums al ON al.id=t.album_id JOIN artists ar ON ar.id=t.artist_id WHERE t.remote=0`
-	var args []any
-	if query != "" {
-		like := "%" + strings.ToLower(query) + "%"
-		q += " AND (LOWER(t.title) LIKE ? OR LOWER(ar.name) LIKE ? OR LOWER(al.name) LIKE ?)"
-		args = append(args, like, like, like)
+	index, err := r.TrackIndex(ctx, TrackListOptions{Query: query})
+	return index.Total, err
+}
+
+// Initial is where the rows starting with one character begin in a sorted
+// list: Offset is the first one's position.
+type Initial struct {
+	Initial string
+	Offset  int
+}
+
+// ListIndex is a sorted list's length and, for a text sort, where each
+// initial starts in it (for jumping to a letter), in list order.
+type ListIndex struct {
+	Total    int
+	Initials []Initial
+}
+
+// AlbumIndex is the index of the album list sorted by opt.Sort and opt.Desc,
+// the whole list as ListAlbums returns it for alphabeticalByName. Only the text
+// sorts (name, artist) have initials.
+func (r *CatalogRepo) AlbumIndex(ctx context.Context, opt AlbumListOptions) (ListIndex, error) {
+	order, _ := albumSortOrder(opt.Sort, opt.Desc)
+	return r.listIndex(ctx, " FROM albums al JOIN artists ar ON ar.id = al.artist_id", textColumn(AlbumSortColumns, opt.Sort), order)
+}
+
+// TrackIndex is the index of ListAllTracks' list for opt (paging aside). Only
+// the text sorts (title, artist, album, genre) have initials.
+func (r *CatalogRepo) TrackIndex(ctx context.Context, opt TrackListOptions) (ListIndex, error) {
+	where, args := trackFilter(opt.Query)
+	return r.listIndex(ctx, trackFrom+where, textColumn(TrackSortColumns, opt.Sort), trackOrder(opt.Sort, opt.Desc), args...)
+}
+
+// textColumn is the SQL of a sort key when it sorts text (the LOWER() columns),
+// "" otherwise.
+func textColumn(columns map[string]string, key string) string {
+	if col := columns[key]; strings.HasPrefix(col, "LOWER(") {
+		return col
 	}
-	var n int
-	if err := r.queryRow(ctx, q, args...).Scan(&n); err != nil {
-		return 0, err
+	return ""
+}
+
+// listIndex counts the rows of from (FROM, JOINs and WHERE) and, when col is
+// set, finds where each of its first characters starts once sorted by order. It
+// numbers the rows with the list's own ORDER BY, so offsets stay exact under
+// any database collation.
+func (r *CatalogRepo) listIndex(ctx context.Context, from, col, order string, args ...any) (ListIndex, error) {
+	var out ListIndex
+	if col == "" {
+		err := r.queryRow(ctx, "SELECT COUNT(*)"+from, args...).Scan(&out.Total)
+		return out, err
 	}
-	return n, nil
+	rows, err := r.query(ctx, `SELECT first_char, MIN(pos), COUNT(*) FROM (
+		SELECT COALESCE(SUBSTR(`+col+`, 1, 1), '') AS first_char, ROW_NUMBER() OVER (ORDER BY `+order+`) - 1 AS pos`+from+`
+	) numbered GROUP BY first_char ORDER BY MIN(pos)`, args...)
+	if err != nil {
+		return out, err
+	}
+	defer rows.Close()
+	out.Initials = []Initial{}
+	for rows.Next() {
+		var i Initial
+		var n int
+		if err := rows.Scan(&i.Initial, &i.Offset, &n); err != nil {
+			return out, err
+		}
+		out.Initials = append(out.Initials, i)
+		out.Total += n
+	}
+	return out, rows.Err()
 }
 
 // UpdateTrackMetadata edits a track's tag fields (admin). artistID and albumID

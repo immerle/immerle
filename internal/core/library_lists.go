@@ -45,6 +45,17 @@ func (s *LibraryService) AllSongs(ctx context.Context, opt persistence.TrackList
 	return s.annotateTracks(ctx, opt.UserID, tracks), nil
 }
 
+// SongIndex is AllSongs' list length and where each initial starts in it.
+func (s *LibraryService) SongIndex(ctx context.Context, opt persistence.TrackListOptions) (persistence.ListIndex, error) {
+	return s.catalog.TrackIndex(ctx, opt)
+}
+
+// AlbumIndex is the whole album list's length and where each initial starts in
+// it, sorted by opt.Sort and opt.Desc.
+func (s *LibraryService) AlbumIndex(ctx context.Context, opt persistence.AlbumListOptions) (persistence.ListIndex, error) {
+	return s.catalog.AlbumIndex(ctx, opt)
+}
+
 // AlbumList returns albums for getAlbumList/getAlbumList2. opt carries the sort
 // type, paging, filters and the user id (per-user play stats drive some sorts).
 func (s *LibraryService) AlbumList(ctx context.Context, opt persistence.AlbumListOptions) ([]AlbumEntry, error) {
