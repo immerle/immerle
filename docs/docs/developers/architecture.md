@@ -109,6 +109,26 @@ personal API token (`gsk_…`, also a Bearer or `?apiKey=`). See
 those pages describe the *behavior*; regenerate/consult the OpenAPI spec for
 exact request/response shapes.
 
+QR login (device pairing, capability `devicePairing`) signs a new device in
+without a password:
+
+- `POST /auth/pairings` (Bearer): a one-time code, valid 3 minutes, with its
+  `id` and `expiresAt`. At most two codes are pending per user, so a client
+  can rotate them; a third voids the oldest. The signed-in device shows it
+  as `https://<server>/pair#user=<username>&code=<code>`: the code sits in the
+  fragment, so it never reaches server or proxy logs.
+- `POST /auth/pairings/redeem` (public): `{code, device}` returns a device
+  token (`gsk_…`, `isDevice`), its `id` and the `username`. The code is used
+  up and the owner's other pending code voided. A wrong, used or expired code
+  is the same `401 invalid_pairing_code`.
+- `GET /auth/pairings/{id}` (Bearer, owner only): `pending` or `redeemed`,
+  with the new device's `deviceId`/`deviceName`; `404` once it expired or was
+  voided.
+
+Codes live in memory as SHA-256 hashes (a restart voids the pending ones).
+A password change, a token or device revocation drops the user's pending
+codes under the same lock as a redemption.
+
 Regenerate the spec after changing handler annotations (and keep it
 committed, CI enforces this):
 

@@ -28,6 +28,13 @@ How it works:
   account its own password also turns it into a local account.
 - Use an `ldaps://` URL. With `ldap://`, Immerle upgrades the connection with
   StartTLS when the directory supports it, otherwise passwords travel in clear.
+- **QR login works with LDAP accounts**: a phone signed in by scanning a QR
+  code (see [Connecting clients](../clients/index.md#signing-in-a-phone)) gets
+  its own device token, so the directory password never reaches the phone.
+- A signed-in device **stays signed in after the directory account is
+  disabled**, whether it signed in with a password or a QR code: the app
+  keeps a device token and does not ask the directory again. Sign the device
+  out from **Connected devices**, or delete the Immerle account.
 - A successful bind is **cached in memory for 5 minutes**, so chatty clients
   (notably Subsonic) don't hit the directory on every request. Disabling LDAP in
   the UI takes effect immediately; a password change is honored within 5 minutes.

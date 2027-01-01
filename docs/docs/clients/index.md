@@ -37,6 +37,34 @@ One codebase for **web, desktop (macOS, Windows, Linux), iOS and Android**.
   (`npx eas build --profile production --platform ios`) or run a dev client
   locally. See `ui/README.md` in the repo for the exact commands.
 
+### Signing in a phone
+
+On iOS and Android the app opens on **Sign in with a QR code**, so there is
+no server address or password to type:
+
+1. On a computer or phone where you already use Immerle, open Immerle.
+2. Tap your picture at the top right, then **Sign in a phone**. The same
+   entry is in **Settings** and on **Connected devices**.
+3. On the phone, tap **Scan the QR code** and point it at the screen. The
+   phone shows the server and the account, and signs in once you tap
+   **Sign in**.
+
+The phone's own camera app works too: it opens the code as a web page that
+offers to continue in the Immerle app or in the browser.
+
+The QR code holds a one-time code, valid 3 minutes and replaced every 2
+minutes while the screen stays open, never your password. The phone gets its
+own sign-in, listed under **Connected devices** where you can sign it out.
+Once it is signed in, the screen says so, with **Not you? Sign it out** in
+case someone else scanned it first, so don't leave the code on screen
+unattended.
+
+If the phone can't reach the server (the address is `localhost`, or a name
+only your computer knows), open **Phone can't connect?** under the code and
+enter an address the phone can reach, such as `http://192.168.1.20:4533`.
+Not signed in anywhere yet? Sign in once in a web browser first, or use
+**Use a password instead** on the phone.
+
 It's *capability-aware*: it probes the server on connect and only shows the
 features that instance actually has enabled, so it degrades gracefully
 against an older server or one with things turned off, no broken buttons.
