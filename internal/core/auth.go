@@ -40,6 +40,8 @@ type AuthService struct {
 	ldap *ldapAuth
 	// limiter throttles brute-force attempts on username/password logins.
 	limiter *loginLimiter
+	// pairings holds the one-time QR login codes (see pairing.go).
+	pairings *pairings
 }
 
 // WithLDAP enables LDAP password authentication using a direct simple bind.
@@ -63,7 +65,7 @@ func NewAuthService(users *persistence.UserRepo, tokens *persistence.APITokenRep
 	if err != nil {
 		return nil, err
 	}
-	return &AuthService{users: users, tokens: tokens, devices: devices, box: box, jwtKey: jwtKey[:], dummyHash: dummyHash, limiter: newLoginLimiter()}, nil
+	return &AuthService{users: users, tokens: tokens, devices: devices, box: box, jwtKey: jwtKey[:], dummyHash: dummyHash, limiter: newLoginLimiter(), pairings: newPairings()}, nil
 }
 
 // Credentials carry an authentication attempt.
@@ -134,15 +136,19 @@ func (a *AuthService) SetPassword(ctx context.Context, userID, password string) 
 	if err := a.users.Update(ctx, u); err != nil {
 		return err
 	}
-	if a.devices != nil {
-		if err := a.devices.RevokeAll(ctx, userID); err != nil {
-			return err
+	// Pending QR login codes go with the tokens, under the same lock as a
+	// redemption, so a code redeemed meanwhile is either revoked or refused.
+	return a.dropPairings(userID, func() error {
+		if a.devices != nil {
+			if err := a.devices.RevokeAll(ctx, userID); err != nil {
+				return err
+			}
 		}
-	}
-	if a.tokens != nil {
-		return a.tokens.RevokeAll(ctx, userID)
-	}
-	return nil
+		if a.tokens != nil {
+			return a.tokens.RevokeAll(ctx, userID)
+		}
+		return nil
+	})
 }
 
 // Authenticate validates credentials and returns the user.
@@ -310,12 +316,17 @@ func (a *AuthService) ListDeviceSessions(ctx context.Context, userID string) ([]
 	return a.tokens.ListDeviceSessions(ctx, userID, time.Now().Add(-deviceOnlineWindow))
 }
 
-// RevokeAPIToken revokes one of the user's tokens.
-func (a *AuthService) RevokeAPIToken(ctx context.Context, id, userID string) (bool, error) {
+// RevokeAPIToken revokes one of the user's tokens, and drops the user's pending
+// QR login codes, so a stolen session cannot leave a usable code behind.
+func (a *AuthService) RevokeAPIToken(ctx context.Context, id, userID string) (ok bool, err error) {
 	if a.tokens == nil {
 		return false, nil
 	}
-	return a.tokens.Revoke(ctx, id, userID)
+	err = a.dropPairings(userID, func() error {
+		ok, err = a.tokens.Revoke(ctx, id, userID)
+		return err
+	})
+	return ok, err
 }
 
 // authenticateToken resolves a personal access token to its owning user.
@@ -417,10 +428,15 @@ func (a *AuthService) ListDevices(ctx context.Context, userID string) ([]models.
 	return a.devices.ListByUser(ctx, userID)
 }
 
-// RevokeDevice revokes a device session (its JWT stops authenticating).
-func (a *AuthService) RevokeDevice(ctx context.Context, id, userID string) (bool, error) {
+// RevokeDevice revokes a device session (its JWT stops authenticating), and
+// drops the user's pending QR login codes like RevokeAPIToken.
+func (a *AuthService) RevokeDevice(ctx context.Context, id, userID string) (ok bool, err error) {
 	if a.devices == nil {
 		return false, nil
 	}
-	return a.devices.Revoke(ctx, id, userID)
+	err = a.dropPairings(userID, func() error {
+		ok, err = a.devices.Revoke(ctx, id, userID)
+		return err
+	})
+	return ok, err
 }

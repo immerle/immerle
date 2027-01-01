@@ -16,8 +16,8 @@ import (
 )
 
 // accountRoutes mounts the caller's account, other users' profiles, API tokens,
-// device sessions and UI theme. Admin routes go on admin, which is already
-// under /admin and admin-only.
+// device sessions, QR login codes and UI theme. Admin routes go on admin,
+// which is already under /admin and admin-only.
 func (h *Handler) accountRoutes(r, admin chi.Router) {
 	r.Get("/me", h.handleAccount)
 	r.Patch("/me", h.handleAccountUpdate)
@@ -29,6 +29,8 @@ func (h *Handler) accountRoutes(r, admin chi.Router) {
 	r.Delete("/tokens/{id}", h.handleRevokeToken)
 	r.Get("/devices", h.handleDevices)
 	r.Delete("/devices/{id}", h.handleRevokeDevice)
+	r.Post("/auth/pairings", h.handleCreatePairing)
+	r.Get("/auth/pairings/{id}", h.handlePairingStatus)
 	r.Get("/theme", h.handleTheme)
 	r.Patch("/theme", h.handleThemeUpdate)
 

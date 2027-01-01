@@ -79,6 +79,7 @@ func (h *Handler) handleCapabilities(w http.ResponseWriter, r *http.Request) {
 			"jam":                    {Version: 1, Transports: []string{"sse"}},
 			"apiTokens":              {Version: 1},
 			"devices":                {Version: 1, Auth: "jwt"},
+			"devicePairing":          {Version: 1},
 			"theme":                  {Version: 1, Properties: []string{"accentColor"}},
 			"dynamicProviders":       {Version: 1, Kinds: []string{"http"}, Admin: true},
 			"runtimeSettings":        {Version: 1, Admin: true, Groups: []string{"providers", "scan", "cleanup", "federation", "import", "smartPlaylists", "radio", "wrapped", "offline", "sonic"}},

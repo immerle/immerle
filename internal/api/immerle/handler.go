@@ -180,6 +180,7 @@ func (h *Handler) Register(mux chi.Router) {
 		r.Get("/setup", h.handleSetupStatus)
 		r.Post("/setup", h.handleSetupInit)
 		r.Post("/auth/sessions", h.handleLogin)
+		r.Post("/auth/pairings/redeem", h.handleRedeemPairing)
 		// Station logos and cover art are cached public images (plain <img>, no
 		// Authorization header) — low sensitivity, like the radio logos.
 		r.Get("/radio/stations/{id}/cover", h.handleRadioCover)

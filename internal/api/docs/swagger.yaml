@@ -1217,6 +1217,39 @@ components:
       required:
       - ok
       type: object
+    immerle.pairingStatusView:
+      properties:
+        deviceId:
+          description: DeviceID is the new device's token id (revoke it with DELETE
+            /tokens/{id}).
+          type: string
+        deviceName:
+          type: string
+        status:
+          description: Status is "pending" or "redeemed".
+          enum:
+          - pending
+          - redeemed
+          type: string
+      required:
+      - status
+      type: object
+    immerle.pairingView:
+      properties:
+        code:
+          type: string
+        expiresAt:
+          type: string
+        id:
+          type: string
+        username:
+          type: string
+      required:
+      - code
+      - expiresAt
+      - id
+      - username
+      type: object
     immerle.participantView:
       properties:
         name:
@@ -1835,6 +1868,30 @@ components:
       properties:
         rating:
           type: integer
+      type: object
+    immerle.redeemPairingRequest:
+      properties:
+        code:
+          type: string
+        device:
+          description: Device is the new device's name, as listed in Connected devices.
+          type: string
+      required:
+      - code
+      type: object
+    immerle.redeemedPairingView:
+      properties:
+        id:
+          description: ID is the token id, to revoke it on sign-out.
+          type: string
+        token:
+          type: string
+        username:
+          type: string
+      required:
+      - id
+      - token
+      - username
       type: object
     immerle.reorderRequest:
       properties:
@@ -6336,6 +6393,114 @@ paths:
       summary: List an artist's top songs
       tags:
       - catalog
+  /auth/pairings:
+    post:
+      description: 'Returns a one-time code, valid 3 minutes, that a phone redeems
+        at POST /auth/pairings/redeem for its own device token. Show it as https://<server>/pair#user=<username>&code=<code>.
+        At most two codes are pending per user: creating a third voids the oldest.'
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/immerle.pairingView'
+          description: Created
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/immerle.errorResponse'
+          description: Unauthorized
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/immerle.errorResponse'
+          description: Internal Server Error
+      security:
+      - BearerAuth: []
+      summary: Create a QR login code
+      tags:
+      - devices
+  /auth/pairings/{id}:
+    get:
+      description: Pending or redeemed, with the new device once redeemed. 404 once
+        the code expired, was replaced or voided, or belongs to someone else.
+      parameters:
+      - description: Pairing id
+        in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/immerle.pairingStatusView'
+          description: OK
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/immerle.errorResponse'
+          description: Unauthorized
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/immerle.errorResponse'
+          description: Not Found
+      security:
+      - BearerAuth: []
+      summary: Read a QR login code's status
+      tags:
+      - devices
+  /auth/pairings/redeem:
+    post:
+      description: Trades a one-time code from POST /auth/pairings for a device token
+        of its owner (a personal access token marked as a device). The code is used
+        up. A wrong, used or expired code gives 401 invalid_pairing_code.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              oneOf:
+              - type: object
+              - $ref: '#/components/schemas/immerle.redeemPairingRequest'
+                description: Code and device name
+                summary: body
+        description: Code and device name
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/immerle.redeemedPairingView'
+          description: Created
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/immerle.errorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/immerle.errorResponse'
+          description: Unauthorized
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/immerle.errorResponse'
+          description: Internal Server Error
+      summary: Redeem a QR login code
+      tags:
+      - devices
   /auth/sessions:
     post:
       description: 'Authenticates with username + password (or Subsonic token auth)
