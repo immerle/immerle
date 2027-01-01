@@ -50,7 +50,7 @@ func newBrowseEnv(t *testing.T) (*httptest.Server, string, *persistence.Store) {
 
 	coversDir := filepath.Join(t.TempDir(), "covers")
 	scan := scanner.New(store.Catalog, store.Genres, scanner.NewExtractor("ffprobe"), coversDir, testutil.NewLogger())
-	if _, err := scan.ScanPaths(ctx, []string{lib}); err != nil {
+	if _, err := scan.ScanPaths(ctx, []string{lib}, scanner.ScanOptions{}); err != nil {
 		t.Fatal(err)
 	}
 

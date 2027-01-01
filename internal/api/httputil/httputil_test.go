@@ -2,8 +2,8 @@ package httputil
 
 import (
 	"context"
-	"net"
 	"net/http"
+	"net/netip"
 	"testing"
 )
 
@@ -31,46 +31,29 @@ func TestValidateFetchURL(t *testing.T) {
 	}
 }
 
-func TestIsPublicIP(t *testing.T) {
+func TestRealIP(t *testing.T) {
+	trusted := []netip.Prefix{netip.MustParsePrefix("10.0.0.0/8")}
 	tests := []struct {
-		ip   string
-		want bool
+		name, remoteAddr string
+		xff              []string
+		want             string
 	}{
-		{"8.8.8.8", true},
-		{"127.0.0.1", false},
-		{"10.0.0.1", false},
-		{"169.254.1.1", false},
-		{"224.0.0.1", false},
-		{"0.0.0.0", false},
-	}
-	for _, tt := range tests {
-		ip := net.ParseIP(tt.ip)
-		if got := isPublicIP(ip); got != tt.want {
-			t.Errorf("isPublicIP(%s) = %v, want %v", tt.ip, got, tt.want)
-		}
-	}
-}
-
-func TestClientIP(t *testing.T) {
-	tests := []struct {
-		name       string
-		xff        string
-		remoteAddr string
-		want       string
-	}{
-		{"single XFF", "203.0.113.9", "10.0.0.1:1234", "203.0.113.9"},
-		{"multi-hop XFF takes first", "203.0.113.9, 10.0.0.2", "10.0.0.1:1234", "203.0.113.9"},
-		{"no XFF, host:port", "", "203.0.113.9:1234", "203.0.113.9"},
-		{"no XFF, no port", "", "203.0.113.9", "203.0.113.9"},
+		{"no proxy", "203.0.113.9:1234", nil, "203.0.113.9"},
+		{"untrusted peer cannot choose its IP", "203.0.113.9:1234", []string{"1.1.1.1"}, "203.0.113.9"},
+		{"trusted proxy", "10.0.0.1:1234", []string{"203.0.113.9"}, "203.0.113.9"},
+		{"spoofed hop is ignored", "10.0.0.1:1234", []string{"1.1.1.1, 203.0.113.9"}, "203.0.113.9"},
+		{"spoofed separate header is ignored", "10.0.0.1:1234", []string{"1.1.1.1", "203.0.113.9"}, "203.0.113.9"},
+		{"chain of trusted proxies", "10.0.0.1:1234", []string{"203.0.113.9, 10.0.0.2"}, "203.0.113.9"},
+		{"garbage", "10.0.0.1:1234", []string{"nope"}, "10.0.0.1"},
+		{"mapped peer, IPv6 client", "[::ffff:10.0.0.1]:1234", []string{"2001:db8::1"}, "2001:db8::1"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			r := &http.Request{Header: http.Header{}, RemoteAddr: tt.remoteAddr}
-			if tt.xff != "" {
-				r.Header.Set("X-Forwarded-For", tt.xff)
-			}
-			if got := ClientIP(r); got != tt.want {
-				t.Errorf("ClientIP() = %q, want %q", got, tt.want)
+			r := &http.Request{Header: http.Header{"X-Forwarded-For": tt.xff}, RemoteAddr: tt.remoteAddr}
+			var got string
+			RealIP(trusted)(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { got = ClientIP(r) })).ServeHTTP(nil, r)
+			if got != tt.want {
+				t.Errorf("client IP = %q, want %q", got, tt.want)
 			}
 		})
 	}

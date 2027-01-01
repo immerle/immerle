@@ -279,6 +279,8 @@ type settingsPatchRequest struct {
 	Scan struct {
 		IntervalSeconds int  `json:"intervalSeconds" example:"3600" validate:"optional"`
 		Watch           bool `json:"watch" example:"true" validate:"optional"`
+		OnStartup       bool `json:"onStartup" example:"true" validate:"optional"`
+		Workers         int  `json:"workers" example:"4" validate:"optional"`
 	} `json:"scan" validate:"optional"`
 	Cleanup struct {
 		Enabled         bool `json:"enabled" example:"true" validate:"optional"`

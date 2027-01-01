@@ -75,13 +75,20 @@ export default function AdminScan() {
             </Text>
           )}
 
-          <View className="pt-1">
+          <View className="flex-row flex-wrap gap-2 pt-1">
+            <Button
+              title={t('admin.scan.start')}
+              icon="refresh-circle"
+              disabled={scanning || startScan.isPending}
+              loading={startScan.isPending && !startScan.variables}
+              onPress={() => startScan.mutate(false)}
+            />
             <Button
               title={t('admin.scan.full')}
-              icon="refresh-circle"
-              disabled={scanning}
-              loading={startScan.isPending}
-              onPress={() => startScan.mutate()}
+              variant="secondary"
+              disabled={scanning || startScan.isPending}
+              loading={startScan.isPending && startScan.variables}
+              onPress={() => startScan.mutate(true)}
             />
           </View>
         </Card>
@@ -102,19 +109,31 @@ function ScanConfigCard() {
   const update = useUpdateSettings();
   const [interval, setIntervalS] = useState('');
   const [watch, setWatch] = useState(false);
+  const [onStartup, setOnStartup] = useState(true);
+  const [workers, setWorkers] = useState('');
 
   useEffect(() => {
     const s = q.data?.settings.scan;
     if (!s) return;
     setIntervalS(String(Number(((s.intervalSeconds ?? 0) / 60).toFixed(2))));
     setWatch(s.watch ?? false);
+    setOnStartup(s.onStartup ?? true);
+    setWorkers(String(s.workers ?? ''));
   }, [q.data?.settings.scan]);
 
   if (!q.data) return null;
   const pendingWatch = (q.data.pendingRestart ?? []).includes('scan.watch');
 
   const save = () =>
-    update.mutate({ scan: { intervalSeconds: Math.round((Number(interval.replace(',', '.')) || 0) * 60), watch } });
+    update.mutate({
+      scan: {
+        intervalSeconds: Math.round((Number(interval.replace(',', '.')) || 0) * 60),
+        watch,
+        onStartup,
+        // Left empty: keep the current value.
+        workers: Math.round(Number(workers)) || undefined,
+      },
+    });
 
   return (
     <Card className="gap-3">
@@ -125,6 +144,16 @@ function ScanConfigCard() {
         value={interval}
         onChangeText={setIntervalS}
       />
+      <Field
+        label={t('admin.scan.workersLabel')}
+        keyboardType="number-pad"
+        value={workers}
+        onChangeText={setWorkers}
+      />
+      <View className="flex-row items-center justify-between rounded-xl bg-surface-alt px-3 py-2">
+        <Text className="flex-1 pr-2 text-sm text-foreground">{t('admin.scan.onStartup')}</Text>
+        <Switch accessibilityLabel={t('admin.scan.onStartup')} value={onStartup} onValueChange={setOnStartup} />
+      </View>
       <View className="flex-row items-center justify-between rounded-xl bg-surface-alt px-3 py-2">
         <View className="flex-1 flex-row items-center gap-2 pr-2">
           <Text className="text-sm text-foreground">{t('admin.scan.watchFiles')}</Text>

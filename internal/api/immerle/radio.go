@@ -16,6 +16,7 @@ import (
 
 	"github.com/immerle/immerle/internal/api/httputil"
 	"github.com/immerle/immerle/internal/core"
+	"github.com/immerle/immerle/internal/lib/netguard"
 	"github.com/immerle/immerle/internal/models"
 )
 
@@ -35,7 +36,7 @@ func (h *Handler) radioRoutes(r, admin chi.Router) {
 }
 
 // radioCoverClient fetches station logos with a bounded timeout.
-var radioCoverClient = &http.Client{Timeout: 12 * time.Second}
+var radioCoverClient = netguard.NewClient(12 * time.Second)
 
 // maxRadioCoverBytes caps a fetched station logo (5 MiB).
 const maxRadioCoverBytes = 5 << 20

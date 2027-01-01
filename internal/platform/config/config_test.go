@@ -136,3 +136,18 @@ func TestValidateRejectsPartialAdminEnv(t *testing.T) {
 		t.Fatal("expected error when only ADMIN_PASSWORD is set")
 	}
 }
+
+func TestTrustedProxies(t *testing.T) {
+	missing := filepath.Join(t.TempDir(), "none.env")
+	for v, want := range map[string]int{"": 6, "none": 0, "10.0.0.2, 173.245.48.0/20": 2} {
+		t.Setenv("TRUSTED_PROXIES", v)
+		cfg, err := Load(missing)
+		if err != nil || len(cfg.Server.TrustedProxies) != want {
+			t.Errorf("%q: got %v (%v), want %d ranges", v, cfg.Server.TrustedProxies, err, want)
+		}
+	}
+	t.Setenv("TRUSTED_PROXIES", "traefik")
+	if _, err := Load(missing); err == nil {
+		t.Error("an invalid range must be refused")
+	}
+}

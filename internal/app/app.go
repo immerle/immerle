@@ -18,6 +18,7 @@ import (
 	chi "github.com/go-chi/chi/v5"
 
 	"github.com/immerle/immerle/internal/api/docs"
+	"github.com/immerle/immerle/internal/api/httputil"
 	"github.com/immerle/immerle/internal/api/immerle"
 	"github.com/immerle/immerle/internal/api/subsonic"
 	"github.com/immerle/immerle/internal/core"
@@ -78,6 +79,7 @@ type App struct {
 	handler          http.Handler
 
 	scanPaths []string
+	scanFirst bool // scan the library on startup
 	// watch is captured at boot; changing it requires a restart.
 	watch bool
 	// wg tracks background workers so Run can wait for them to drain before
@@ -272,6 +274,7 @@ func New(cfg config.Config) (*App, error) {
 	transcodeCfg := transcodeConfig(rs.Transcode, dataDir)
 	extractor := scanner.NewExtractor(transcodeCfg.FFprobePath)
 	scan := scanner.New(store.Catalog, store.Genres, extractor, coversDir, logger)
+	scan.SetWorkers(settingsSvc.ScanWorkers)
 
 	// Federated playlist covers are fetched from the hub, so its host needs the
 	// cover service's SSRF allowlist alongside the built-in provider hosts.
@@ -629,9 +632,10 @@ func New(cfg config.Config) (*App, error) {
 		// security headers (apply to every response), then CORS (answers preflight
 		// before routing), then logging. Origins are read live from the runtime
 		// settings (hot-reloadable).
-		handler:   recoverMiddleware(logger, securityHeadersMiddleware(corsMiddleware(settingsSvc.CORSOrigins, loggingMiddleware(logger, mux)))),
+		handler:   httputil.RealIP(cfg.Server.TrustedProxies)(recoverMiddleware(logger, securityHeadersMiddleware(corsMiddleware(settingsSvc.CORSOrigins, loggingMiddleware(logger, mux))))),
 		scanPaths: scanPaths,
 		watch:     rs.Scan.Watch,
+		scanFirst: rs.Scan.OnStartup,
 	}, nil
 }
 
@@ -644,10 +648,10 @@ func (a *App) Run(ctx context.Context) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
-	if len(a.scanPaths) > 0 {
+	if a.scanFirst && len(a.scanPaths) > 0 {
 		a.spawn(func() {
 			// Use the run ctx so a SIGTERM during the initial scan cancels it.
-			if _, err := a.scanner.ScanPaths(ctx, a.scanPaths); err != nil {
+			if _, err := a.scanner.ScanPaths(ctx, a.scanPaths, scanner.ScanOptions{}); err != nil {
 				a.logger.Warn("initial scan failed", "error", err)
 			}
 			// Newly scanned artists need avatars now, not at the next idle tick.

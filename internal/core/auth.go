@@ -159,16 +159,16 @@ func (a *AuthService) Authenticate(ctx context.Context, c Credentials) (models.U
 	if c.Username == "" {
 		return models.User{}, ErrUnauthorized
 	}
-	keys := loginKeys(c.Username, c.RemoteIP)
-	if a.limiter.blocked(keys) {
+	attempt := newLoginAttempt(c.Username, c.RemoteIP)
+	if a.limiter.blocked(attempt) {
 		return models.User{}, ErrTooManyAttempts
 	}
 	u, err := a.authenticatePassword(ctx, c)
 	switch {
 	case err == nil:
-		a.limiter.succeed(c.Username)
+		a.limiter.succeed(attempt)
 	case errors.Is(err, ErrUnauthorized):
-		a.limiter.fail(keys)
+		a.limiter.fail(attempt)
 	}
 	return u, err
 }

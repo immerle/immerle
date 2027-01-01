@@ -75,13 +75,13 @@ func (w *Watcher) Run(ctx context.Context) error {
 			w.handleEvent(watcher, event, pending)
 
 		case <-tick.C:
-			// Periodic full rescan (interval read live). Runs in a goroutine so a
+			// Periodic rescan (interval read live). Runs in a goroutine so a
 			// multi-minute scan doesn't block this loop and drop fsnotify events;
 			// ScanPaths guards against overlapping runs itself.
 			if iv := w.scanInterval(); iv > 0 && time.Since(lastScan) >= iv {
 				lastScan = time.Now()
 				go func() {
-					if _, err := w.scanner.ScanPaths(ctx, w.paths); err != nil {
+					if _, err := w.scanner.ScanPaths(ctx, w.paths, ScanOptions{}); err != nil {
 						w.logger.Warn("periodic scan failed", "error", err)
 					}
 				}()

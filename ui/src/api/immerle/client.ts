@@ -822,9 +822,10 @@ export class ImmerleClient {
     };
   }
 
-  /** Start a library scan in the background (a no-op while one runs). */
-  async startScan(): Promise<ScanProgress> {
-    const { data, error, response } = await this.api.POST('/admin/library/scan');
+  /** Start a library scan in the background (a no-op while one runs). `full`
+   * reads every file again, even the unchanged ones. */
+  async startScan(full: boolean): Promise<ScanProgress> {
+    const { data, error, response } = await this.api.POST('/admin/library/scan', { params: { query: { full } } });
     if (error) throw apiErr(error, 'scan.start', response);
     return data;
   }

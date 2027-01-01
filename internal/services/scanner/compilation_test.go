@@ -78,7 +78,7 @@ func TestVariousArtistsAlbumGroupedOnScan(t *testing.T) {
 	root := t.TempDir()
 	writeVA(t, filepath.Join(root, "The Wired CD"), 16)
 	s := newScanner(t)
-	if _, err := s.ScanPaths(context.Background(), []string{root}); err != nil {
+	if _, err := s.ScanPaths(context.Background(), []string{root}, ScanOptions{}); err != nil {
 		t.Fatal(err)
 	}
 	wantOneCompilation(t, s, 16)
@@ -136,7 +136,7 @@ func TestSingleArtistAlbumWithoutAlbumArtistUnchanged(t *testing.T) {
 			testutil.AudioTags{Title: fmt.Sprintf("T%d", i+1), Artist: artist, Album: "Solo Album", Track: i + 1})
 	}
 	s := newScanner(t)
-	if _, err := s.ScanPaths(context.Background(), []string{root}); err != nil {
+	if _, err := s.ScanPaths(context.Background(), []string{root}, ScanOptions{}); err != nil {
 		t.Fatal(err)
 	}
 	albums := allAlbums(t, s)
@@ -166,7 +166,7 @@ func TestSameAlbumNameInDifferentDirectoriesKeptSeparate(t *testing.T) {
 		}
 	}
 	s := newScanner(t)
-	if _, err := s.ScanPaths(context.Background(), []string{root}); err != nil {
+	if _, err := s.ScanPaths(context.Background(), []string{root}, ScanOptions{}); err != nil {
 		t.Fatal(err)
 	}
 	albums := allAlbums(t, s)
@@ -190,7 +190,7 @@ func TestExplicitAlbumArtistRespected(t *testing.T) {
 		})
 	}
 	s := newScanner(t)
-	if _, err := s.ScanPaths(context.Background(), []string{root}); err != nil {
+	if _, err := s.ScanPaths(context.Background(), []string{root}, ScanOptions{}); err != nil {
 		t.Fatal(err)
 	}
 	albums := allAlbums(t, s)
@@ -209,7 +209,7 @@ func TestCompilationTagWithSingleArtist(t *testing.T) {
 		})
 	}
 	s := newScanner(t)
-	if _, err := s.ScanPaths(context.Background(), []string{root}); err != nil {
+	if _, err := s.ScanPaths(context.Background(), []string{root}, ScanOptions{}); err != nil {
 		t.Fatal(err)
 	}
 	albums := allAlbums(t, s)
@@ -230,7 +230,7 @@ func TestMultiDiscVariousArtistsSubfolders(t *testing.T) {
 		})
 	}
 	s := newScanner(t)
-	if _, err := s.ScanPaths(context.Background(), []string{root}); err != nil {
+	if _, err := s.ScanPaths(context.Background(), []string{root}, ScanOptions{}); err != nil {
 		t.Fatal(err)
 	}
 	wantOneCompilation(t, s, 4)
@@ -255,6 +255,10 @@ func splitVA(t *testing.T, s *Scanner) []string {
 		if err := s.catalog.SetTrackAlbum(ctx, tr.ID, id); err != nil {
 			t.Fatal(err)
 		}
+		// Such a library predates the record of what was read, too.
+		if err := s.catalog.DeleteScannedFile(ctx, tr.Path); err != nil {
+			t.Fatal(err)
+		}
 		ids = append(ids, id)
 	}
 	if _, _, err := s.catalog.PruneEmptyAlbums(ctx, comp.CreatedAt.Add(time.Millisecond)); err != nil {
@@ -274,7 +278,7 @@ func TestRescanRegroupsSplitVariousArtistsAlbum(t *testing.T) {
 	writeVA(t, filepath.Join(root, "The Wired CD"), 5)
 	store := testutil.NewStore(t)
 	s := New(store.Catalog, store.Genres, NewExtractor("ffprobe"), t.TempDir(), testutil.NewLogger())
-	if _, err := s.ScanPaths(ctx, []string{root}); err != nil {
+	if _, err := s.ScanPaths(ctx, []string{root}, ScanOptions{}); err != nil {
 		t.Fatal(err)
 	}
 	split := splitVA(t, s)
@@ -299,7 +303,7 @@ func TestRescanRegroupsSplitVariousArtistsAlbum(t *testing.T) {
 	}
 	must(store.Annotations.SetStarred(ctx, "bob", models.ItemAlbum, split[0], true))
 
-	if _, err := s.ScanPaths(ctx, []string{root}); err != nil {
+	if _, err := s.ScanPaths(ctx, []string{root}, ScanOptions{}); err != nil {
 		t.Fatal(err)
 	}
 	wantOneCompilation(t, s, 5)

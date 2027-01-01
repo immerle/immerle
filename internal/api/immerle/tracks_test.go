@@ -138,7 +138,7 @@ func TestAdminTrackEditWritesTagsAndSurvivesRescan(t *testing.T) {
 	if err != nil || md.Title != "New" || md.Artist != "New Artist" || md.AlbumArtist != "Various Artists" || md.Year != 2020 || md.DiscNo != 2 {
 		t.Fatalf("file tags not written: %v %+v", err, md)
 	}
-	if _, err := scan.ScanPaths(ctx, []string{root}); err != nil {
+	if _, err := scan.ScanPaths(ctx, []string{root}, scanner.ScanOptions{}); err != nil {
 		t.Fatal(err)
 	}
 	got, _ := store.Catalog.GetTrack(ctx, id)

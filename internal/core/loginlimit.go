@@ -2,6 +2,7 @@ package core
 
 import (
 	"errors"
+	"net/netip"
 	"strings"
 	"sync"
 	"time"
@@ -13,21 +14,30 @@ import (
 var ErrTooManyAttempts = errors.Join(ErrUnauthorized, errors.New("too many failed login attempts"))
 
 const (
+	// loginMaxFailures is the budget of one client on one account.
 	loginMaxFailures = 10
-	loginWindow      = 15 * time.Minute
+	// loginMaxFailuresIP is the budget of one client over all accounts. It is
+	// higher because a household or a company often shares one address.
+	loginMaxFailuresIP = 50
+	// loginMaxFailuresUser is the budget of one account over all clients. Past it,
+	// only the clients that recently signed in to that account may still try.
+	loginMaxFailuresUser = 100
+	loginWindow          = 15 * time.Minute
+	loginKnownTTL        = 30 * 24 * time.Hour
 	// loginMaxEntries bounds the tracker's memory under a flood of distinct
 	// usernames/IPs; expired entries are swept once it is exceeded.
 	loginMaxEntries = 10000
 )
 
-// loginLimiter counts failed password logins per key (username and client IP)
-// in a fixed window and blocks a key once it reaches loginMaxFailures. Both keys
-// are tracked because the client IP comes from X-Forwarded-For and can be
-// spoofed, while the username alone would let one IP spray many accounts.
+// loginLimiter counts failed password logins in a fixed window, per client and
+// account, per client, and per account. An account is never locked for the
+// clients it is normally used from, so nobody can lock its owner out.
 type loginLimiter struct {
 	mu      sync.Mutex
 	now     func() time.Time
 	entries map[string]*loginEntry
+	// known holds the last successful login per client and account.
+	known map[string]time.Time
 }
 
 type loginEntry struct {
@@ -36,31 +46,40 @@ type loginEntry struct {
 }
 
 func newLoginLimiter() *loginLimiter {
-	return &loginLimiter{now: time.Now, entries: map[string]*loginEntry{}}
+	return &loginLimiter{now: time.Now, entries: map[string]*loginEntry{}, known: map[string]time.Time{}}
 }
 
-func loginKeys(username, ip string) []string {
-	keys := []string{"u:" + strings.ToLower(username)}
-	if ip != "" {
-		keys = append(keys, "ip:"+ip)
+// loginAttempt identifies who tries to log in to what.
+type loginAttempt struct{ pair, ip, user string }
+
+func newLoginAttempt(username, remoteIP string) loginAttempt {
+	user := strings.ToLower(username)
+	// One IPv6 customer owns at least a /64, so count it as one client.
+	if ip, err := netip.ParseAddr(remoteIP); err == nil && ip.Is6() && !ip.Is4In6() {
+		if p, err := ip.WithZone("").Prefix(64); err == nil {
+			remoteIP = p.String()
+		}
 	}
-	return keys
+	return loginAttempt{pair: "p:" + remoteIP + "|" + user, ip: "ip:" + remoteIP, user: "u:" + user}
 }
 
-// blocked reports whether any of the keys has exhausted its failure budget.
-func (l *loginLimiter) blocked(keys []string) bool {
+// blocked reports whether the attempt has exhausted one of its budgets.
+func (l *loginLimiter) blocked(a loginAttempt) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	now := l.now()
-	for _, k := range keys {
-		if e, ok := l.entries[k]; ok && now.Sub(e.start) < loginWindow && e.failures >= loginMaxFailures {
-			return true
-		}
+	spent := func(key string, budget int) bool {
+		e, ok := l.entries[key]
+		return ok && now.Sub(e.start) < loginWindow && e.failures >= budget
 	}
-	return false
+	if spent(a.pair, loginMaxFailures) || spent(a.ip, loginMaxFailuresIP) {
+		return true
+	}
+	last, known := l.known[a.pair]
+	return spent(a.user, loginMaxFailuresUser) && (!known || now.Sub(last) >= loginKnownTTL)
 }
 
-func (l *loginLimiter) fail(keys []string) {
+func (l *loginLimiter) fail(a loginAttempt) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	now := l.now()
@@ -71,7 +90,7 @@ func (l *loginLimiter) fail(keys []string) {
 			}
 		}
 	}
-	for _, k := range keys {
+	for _, k := range []string{a.pair, a.ip, a.user} {
 		e, ok := l.entries[k]
 		if !ok || now.Sub(e.start) >= loginWindow {
 			e = &loginEntry{start: now}
@@ -81,10 +100,20 @@ func (l *loginLimiter) fail(keys []string) {
 	}
 }
 
-// succeed clears the username's failures. The IP's are kept, so one valid
-// account cannot be used to reset the budget while spraying others.
-func (l *loginLimiter) succeed(username string) {
+// succeed clears the client's failures on that account and remembers the client.
+// The other counters are kept, so one valid account cannot be used to reset the
+// budget while spraying others.
+func (l *loginLimiter) succeed(a loginAttempt) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	delete(l.entries, "u:"+strings.ToLower(username))
+	now := l.now()
+	delete(l.entries, a.pair)
+	if len(l.known) >= loginMaxEntries {
+		for k, t := range l.known {
+			if now.Sub(t) >= loginKnownTTL {
+				delete(l.known, k)
+			}
+		}
+	}
+	l.known[a.pair] = now
 }

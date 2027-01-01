@@ -1376,7 +1376,10 @@ export interface paths {
         /** Start a library scan */
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description read every file again, even the unchanged ones */
+                    full?: boolean;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -11928,7 +11931,11 @@ export interface components {
                 /** @example 3600 */
                 intervalSeconds?: number;
                 /** @example true */
+                onStartup?: boolean;
+                /** @example true */
                 watch?: boolean;
+                /** @example 4 */
+                workers?: number;
             };
             server?: {
                 /**
@@ -12536,7 +12543,11 @@ export interface components {
         "models.ScanRuntime": {
             /** @description 0 disables periodic rescan */
             intervalSeconds: number;
+            /** @description OnStartup scans the library each time the server starts. */
+            onStartup: boolean;
             watch: boolean;
+            /** @description Workers is how many files a scan reads at once. */
+            workers: number;
         };
         "models.ServerRuntime": {
             /** @description CORSAllowedOrigins lists browser origins permitted via CORS ("*" = any). */

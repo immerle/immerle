@@ -12,6 +12,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -43,6 +44,19 @@ type Scanner struct {
 	// manual). Used to refresh derived caches (library stats) and wake the artist
 	// image enricher.
 	onComplete func(context.Context, Result)
+
+	// workers, if set, returns how many files a scan reads at once.
+	workers func() int
+}
+
+// SetWorkers sets how many files a scan reads at once, re-read on each scan.
+func (s *Scanner) SetWorkers(fn func() int) { s.workers = fn }
+
+func (s *Scanner) workerCount() int {
+	if s.workers == nil {
+		return 1
+	}
+	return max(1, s.workers())
 }
 
 // Scanning reports whether a full scan is currently in progress.
@@ -62,11 +76,14 @@ func (s *Scanner) SetOnComplete(fn func(context.Context, Result)) {
 // Result summarizes a scan.
 type Result struct {
 	Scanned int
-	Added   int
-	Updated int
-	Removed int
-	Errors  int
-	Elapsed time.Duration
+	// Unchanged counts the files skipped because nothing changed since they
+	// were last read.
+	Unchanged int
+	Added     int
+	Updated   int
+	Removed   int
+	Errors    int
+	Elapsed   time.Duration
 }
 
 // New builds a Scanner. coversDir receives extracted embedded cover art.
@@ -80,9 +97,16 @@ func New(catalog *persistence.CatalogRepo, genres *persistence.GenreRepo, extrac
 	}
 }
 
-// ScanPaths performs a full scan of the given roots, pruning tracks whose files
-// have disappeared. It is safe to call repeatedly; reruns do not create dupes.
-func (s *Scanner) ScanPaths(ctx context.Context, paths []string) (Result, error) {
+// ScanOptions tunes a scan.
+type ScanOptions struct {
+	// Full reads every file again, even the unchanged ones.
+	Full bool
+}
+
+// ScanPaths scans the given roots: it reads the new and changed files, and
+// prunes tracks whose files have disappeared. It is safe to call repeatedly;
+// reruns do not create dupes.
+func (s *Scanner) ScanPaths(ctx context.Context, paths []string, opts ScanOptions) (Result, error) {
 	s.mu.Lock()
 	if s.scanning {
 		s.mu.Unlock()
@@ -108,54 +132,83 @@ func (s *Scanner) ScanPaths(ctx context.Context, paths []string) (Result, error)
 	if err != nil {
 		return res, err
 	}
-	// Track the ids actually indexed this run. Pruning by id (not by path) is
-	// essential so that a relocated/renamed file — which keeps its track id but
-	// changes path — is not mistaken for a deleted file.
-	seenIDs := make(map[string]bool, len(existing))
+	known, err := s.catalog.ScannedFiles(ctx)
+	if err != nil {
+		return res, err
+	}
+	found, err := s.walk(ctx, paths)
+	if err != nil {
+		return res, err
+	}
+	res.Scanned = len(found)
 
-	for _, root := range paths {
-		// Skip configured roots that don't exist yet (e.g. the on-demand download
-		// directory before the first download) instead of logging a walk error.
-		if _, statErr := os.Stat(root); statErr != nil {
+	skip := map[string]bool{}
+	if !opts.Full {
+		skip = unchangedFiles(found, known)
+	}
+	run := &scanRun{start: start, existing: existing, unchanged: make(map[string]bool, len(skip))}
+	// Track the ids actually seen this run. Pruning by id (not by path) is
+	// essential so that a relocated/renamed file, which keeps its track id but
+	// changes path, is not mistaken for a deleted file.
+	seenIDs := make(map[string]bool, len(existing))
+	toRead := make([]string, 0, len(found)-len(skip))
+	for path := range found {
+		if skip[path] {
+			id := known[path].TrackID
+			run.unchanged[id] = true
+			seenIDs[id] = true
 			continue
 		}
-		err := filepath.WalkDir(root, func(path string, d os.DirEntry, walkErr error) error {
-			if walkErr != nil {
-				s.logger.Warn("walk error", "path", path, "error", walkErr)
-				return nil
-			}
-			if d.IsDir() {
-				return ctx.Err()
-			}
-			if _, ok := IsAudioFile(path); !ok {
-				return nil
-			}
-			abs, _ := filepath.Abs(path)
-			res.Scanned++
-			id, added, err := s.indexFile(ctx, abs, existing, start)
-			if err != nil {
-				res.Errors++
-				s.logger.Warn("index error", "path", abs, "error", err)
-				// A file that failed to index (e.g. a transient ffprobe/read error)
-				// is still present on disk — WalkDir just visited it — so keep its
-				// existing track rather than letting the prune step below delete it
-				// and its annotations. A genuinely-removed file is never visited.
-				if prevID, ok := existing[abs]; ok {
-					seenIDs[prevID] = true
+		toRead = append(toRead, path)
+	}
+	res.Unchanged = len(skip)
+	slices.Sort(toRead)
+
+	// Reading a file (ffprobe, hash) is slow, mostly on a network share: do
+	// several at once. indexFile serializes the catalog writes itself.
+	var (
+		wg    sync.WaitGroup
+		resMu sync.Mutex
+		queue = make(chan string)
+	)
+	for range min(s.workerCount(), len(toRead)) {
+		wg.Go(func() {
+			for path := range queue {
+				id, added, err := s.indexFile(ctx, path, run)
+				resMu.Lock()
+				switch {
+				case err != nil:
+					res.Errors++
+					s.logger.Warn("index error", "path", path, "error", err)
+					// A file that failed to index (e.g. a transient ffprobe/read
+					// error) is still present on disk (the walk just found it), so
+					// keep its existing track rather than letting the prune step
+					// below delete it and its annotations.
+					if prevID, ok := existing[path]; ok {
+						seenIDs[prevID] = true
+					}
+				case added:
+					res.Added++
+					seenIDs[id] = true
+				default:
+					res.Updated++
+					seenIDs[id] = true
 				}
-				return nil
+				resMu.Unlock()
 			}
-			seenIDs[id] = true
-			if added {
-				res.Added++
-			} else {
-				res.Updated++
-			}
-			return nil
 		})
-		if err != nil {
-			return res, err
+	}
+	for _, path := range toRead {
+		if ctx.Err() != nil {
+			break
 		}
+		queue <- path
+	}
+	close(queue)
+	wg.Wait()
+	// An interrupted scan has not seen every file: it must not prune.
+	if err := ctx.Err(); err != nil {
+		return res, err
 	}
 
 	// Prune tracks that were not re-indexed this run (their files disappeared).
@@ -181,6 +234,14 @@ func (s *Scanner) ScanPaths(ctx context.Context, paths []string) (Result, error)
 		}
 	}
 
+	for path := range known {
+		if _, ok := found[path]; !ok {
+			if err := s.catalog.DeleteScannedFile(ctx, path); err != nil {
+				s.logger.Warn("forget file error", "path", path, "error", err)
+			}
+		}
+	}
+
 	// A retag moves tracks to a new album/artist row, leaving the old ones
 	// empty: prune them so browse and search don't list ghost albums.
 	prunedAlbums, prunedArtists, err := s.catalog.PruneEmptyAlbums(ctx, start)
@@ -189,7 +250,7 @@ func (s *Scanner) ScanPaths(ctx context.Context, paths []string) (Result, error)
 	}
 
 	res.Elapsed = time.Since(start)
-	s.logger.Info("scan complete", "scanned", res.Scanned, "added", res.Added,
+	s.logger.Info("scan complete", "scanned", res.Scanned, "unchanged", res.Unchanged, "added", res.Added,
 		"updated", res.Updated, "removed", res.Removed, "errors", res.Errors,
 		"prunedAlbums", prunedAlbums, "prunedArtists", prunedArtists, "elapsed", res.Elapsed)
 	s.mu.Lock()
@@ -201,13 +262,116 @@ func (s *Scanner) ScanPaths(ctx context.Context, paths []string) (Result, error)
 	return res, nil
 }
 
+// scanRun is what indexFile needs to know about the scan it runs in.
+type scanRun struct {
+	start time.Time
+	// existing maps the known local paths to their track id, loaded once to
+	// avoid a query per file.
+	existing map[string]string
+	// unchanged holds the tracks whose file was checked and skipped: their rows
+	// are as current as those written since start.
+	unchanged map[string]bool
+}
+
+// current reports whether t's row matches its file, as far as the scan knows.
+func (r *scanRun) current(t persistence.AlbumTrackLink) bool {
+	return r == nil || r.unchanged[t.ID] || !t.UpdatedAt.Before(r.start.Truncate(time.Millisecond)) // as stored
+}
+
+// readVersion is part of every signature: bump it when the scanner reads
+// something new from the files, so the next scan reads them all once more.
+const readVersion = 1
+
+// signature identifies the state of an audio file and of its lyrics sidecar
+// without reading them.
+func signature(info os.FileInfo, lyrics time.Time) string {
+	var lrc int64
+	if !lyrics.IsZero() {
+		lrc = lyrics.UnixNano()
+	}
+	return fmt.Sprintf("%d:%d:%d:%d", readVersion, info.Size(), info.ModTime().UnixNano(), lrc)
+}
+
+// walk lists the audio files under roots with their current signature.
+func (s *Scanner) walk(ctx context.Context, roots []string) (map[string]string, error) {
+	infos := map[string]os.FileInfo{}
+	lyrics := map[string]time.Time{}
+	for _, root := range roots {
+		// Skip configured roots that don't exist yet (e.g. the on-demand download
+		// directory before the first download) instead of logging a walk error.
+		if _, err := os.Stat(root); err != nil {
+			continue
+		}
+		err := filepath.WalkDir(root, func(path string, d os.DirEntry, walkErr error) error {
+			if walkErr != nil {
+				s.logger.Warn("walk error", "path", path, "error", walkErr)
+				return nil
+			}
+			if err := ctx.Err(); err != nil || d.IsDir() {
+				return err
+			}
+			_, audio := IsAudioFile(path)
+			if !audio && filepath.Ext(path) != lyricsExt {
+				return nil
+			}
+			// Stat follows symlinks, as reading the file does. On failure the file
+			// stays listed without info: indexing it reports the error.
+			info, err := os.Stat(path)
+			abs, _ := filepath.Abs(path)
+			if audio {
+				infos[abs] = info
+			} else if err == nil {
+				lyrics[abs] = info.ModTime()
+			}
+			return nil
+		})
+		if err != nil {
+			return nil, err
+		}
+	}
+	found := make(map[string]string, len(infos))
+	for path, info := range infos {
+		found[path] = ""
+		if info != nil {
+			found[path] = signature(info, lyrics[lyricsPath(path)])
+		}
+	}
+	return found, nil
+}
+
+// unchangedFiles returns the found files a scan can skip.
+func unchangedFiles(found map[string]string, known map[string]persistence.ScannedFile) map[string]bool {
+	same := func(path string) bool {
+		sig := found[path]
+		return sig != "" && known[path].Signature == sig
+	}
+	// One changed or removed track can turn a compilation inferred from the
+	// tracks around it back into a normal album: read the whole album again.
+	changedAlbums := map[string]bool{}
+	for path, f := range known {
+		if f.AlbumArtist == VariousArtists && !same(path) {
+			changedAlbums[f.AlbumID] = true
+		}
+	}
+	skip := map[string]bool{}
+	for path := range found {
+		f := known[path]
+		// Identical files share a track: once the one it points to changes or
+		// goes, the others have to claim it.
+		if same(path) && (f.TrackPath == path || same(f.TrackPath)) && !changedAlbums[f.AlbumID] {
+			skip[path] = true
+		}
+	}
+	return skip
+}
+
 // ScanFile indexes a single file (used by the incremental watcher).
 func (s *Scanner) ScanFile(ctx context.Context, path string) error {
 	if _, ok := IsAudioFile(path); !ok {
 		return nil
 	}
 	abs, _ := filepath.Abs(path)
-	_, _, err := s.indexFile(ctx, abs, nil, time.Time{})
+	_, _, err := s.indexFile(ctx, abs, nil)
 	return err
 }
 
@@ -218,7 +382,7 @@ func (s *Scanner) IngestFile(ctx context.Context, path string) (string, error) {
 		return "", fmt.Errorf("unsupported audio file: %s", filepath.Base(path))
 	}
 	abs, _ := filepath.Abs(path)
-	id, _, err := s.indexFile(ctx, abs, nil, time.Time{})
+	id, _, err := s.indexFile(ctx, abs, nil)
 	return id, err
 }
 
@@ -239,18 +403,19 @@ func (s *Scanner) RemoveFile(ctx context.Context, path string) error {
 }
 
 // indexFile upserts the artist/album/track for a single file. It returns the
-// resulting track id and whether the track was newly added. existingPaths, when
-// non-nil, is the already-loaded path→id set used to detect an exact-path match
-// without re-querying the catalog per file (a full scan passes it to avoid O(N²)
-// lookups); single-file callers pass nil to have it queried on demand. since
-// limits the sibling tracks used to detect a various-artists album to those
-// indexed at or after it: a full scan passes its start, so stale rows of
-// retagged files don't count.
-func (s *Scanner) indexFile(ctx context.Context, path string, existingPaths map[string]string, since time.Time) (string, bool, error) {
+// resulting track id and whether the track was newly added. run is the scan it
+// is part of, nil when indexing a single file.
+func (s *Scanner) indexFile(ctx context.Context, path string, run *scanRun) (string, bool, error) {
 	info, err := os.Stat(path)
 	if err != nil {
 		return "", false, err
 	}
+	// Taken before reading: a file modified meanwhile is read again next time.
+	var lyrics time.Time
+	if lrc, err := os.Stat(lyricsPath(path)); err == nil {
+		lyrics = lrc.ModTime()
+	}
+	sig := signature(info, lyrics)
 	md, err := s.extractor.Extract(ctx, path)
 	if err != nil {
 		return "", false, err
@@ -264,7 +429,7 @@ func (s *Scanner) indexFile(ctx context.Context, path string, existingPaths map[
 
 	now := time.Now()
 
-	siblings, err := s.inferCompilation(ctx, path, &md, since)
+	siblings, err := s.inferCompilation(ctx, path, &md, run)
 	if err != nil {
 		return "", false, err
 	}
@@ -301,8 +466,10 @@ func (s *Scanner) indexFile(ctx context.Context, path string, existingPaths map[
 	_, existed, _ := s.catalog.TrackExistsByMBIDOrHash(ctx, md.MBTrackID, hash)
 	if !existed {
 		// Also treat an exact-path match as existing.
-		paths := existingPaths
-		if paths == nil {
+		var paths map[string]string
+		if run != nil {
+			paths = run.existing
+		} else {
 			paths, _ = s.catalog.AllTrackPaths(ctx)
 		}
 		if _, ok := paths[path]; ok {
@@ -349,6 +516,9 @@ func (s *Scanner) indexFile(ctx context.Context, path string, existingPaths map[
 	if err := s.joinCompilation(ctx, path, siblings, albumID); err != nil {
 		return "", false, err
 	}
+	if err := s.catalog.SaveScannedFile(ctx, path, sig, id); err != nil {
+		return "", false, err
+	}
 	return id, !existed, nil
 }
 
@@ -360,8 +530,9 @@ const VariousArtists = "Various Artists"
 // name and directory with a track by another artist (what beets, Navidrome and
 // iTunes do). It returns those same-directory tracks, to be moved into the
 // compilation album, and path's own row as it was before this indexing; an
-// explicit album-artist tag always wins.
-func (s *Scanner) inferCompilation(ctx context.Context, path string, md *Metadata, since time.Time) ([]persistence.AlbumTrackLink, error) {
+// explicit album-artist tag always wins. Within a scan, only tracks already
+// checked by it count, so stale rows of retagged files don't.
+func (s *Scanner) inferCompilation(ctx context.Context, path string, md *Metadata, run *scanRun) ([]persistence.AlbumTrackLink, error) {
 	if md.AlbumArtist != "" || md.Album == unknownAlbum {
 		return nil, nil
 	}
@@ -369,7 +540,6 @@ func (s *Scanner) inferCompilation(ctx context.Context, path string, md *Metadat
 	if err != nil {
 		return nil, err
 	}
-	since = since.Truncate(time.Millisecond) // as stored
 	dir := filepath.Dir(path)
 	comp := md.Compilation
 	var siblings []persistence.AlbumTrackLink
@@ -378,7 +548,7 @@ func (s *Scanner) inferCompilation(ctx context.Context, path string, md *Metadat
 			siblings = append(siblings, t)
 			continue
 		}
-		if t.UpdatedAt.Before(since) || filepath.Dir(t.Path) != dir {
+		if filepath.Dir(t.Path) != dir || !run.current(t) {
 			continue
 		}
 		// Any other album artist came from a tag: leave that track alone.

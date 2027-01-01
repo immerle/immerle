@@ -4,6 +4,14 @@ import type * as Preset from '@docusaurus/preset-classic';
 
 // This runs in Node.js - Don't use client-side code here (browser APIs, JSX...)
 
+/** An entry of the "Sites" menu, which radio and discover have in their header too. */
+const site = (name: string, about: string, href: string) => ({
+  href,
+  target: '_self',
+  rel: '',
+  html: `<span class="site-name">${name}</span><span class="site-about">${about}</span>`,
+});
+
 const config: Config = {
   title: 'Immerle',
   tagline: 'The self-hosted music server with its own apps',
@@ -106,6 +114,16 @@ const config: Config = {
         },
         {to: '/api/', label: 'API', position: 'left'},
         {to: '/blog', label: "What's new", position: 'left'},
+        {
+          type: 'dropdown',
+          label: 'Sites',
+          position: 'right',
+          items: [
+            site('Immerle', 'The self-hosted music server', 'https://immerle.com'),
+            site('Radio', 'Live stations from around the world', 'https://radio.immerle.com'),
+            site('Discover', 'The music discovery service', 'https://discover.immerle.com'),
+          ],
+        },
         {
           href: 'https://github.com/immerle/immerle',
           label: 'GitHub',

@@ -74,3 +74,23 @@ body.home-page .navbar [class*='colorModeToggle'] {
   --ifm-color-primary-lightest: #4fddbf;
   --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.3);
 }
+
+/* The "Sites" menu: a name and what it is. */
+.site-name,
+.site-about {
+  display: block;
+}
+.site-name {
+  font-weight: 700;
+}
+.site-about {
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+/* On phones both are on one line, in a menu that is black in the light theme too. */
+.navbar-sidebar {
+  --ifm-menu-color: #f3f2ef;
+}
+.menu__link .site-about {
+  margin-left: 0.6rem;
+}

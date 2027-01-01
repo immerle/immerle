@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/immerle/immerle/internal/integrations/podcastsearch"
+	"github.com/immerle/immerle/internal/lib/netguard"
 	"github.com/immerle/immerle/internal/models"
 	"github.com/immerle/immerle/internal/persistence"
 )
@@ -46,7 +47,8 @@ type PodcastService struct {
 
 // NewPodcastService builds the service; dir is where episode audio is stored.
 func NewPodcastService(repo *persistence.PodcastRepo, dir string, logger *slog.Logger) *PodcastService {
-	client := &http.Client{Timeout: 60 * time.Second}
+	// Feeds choose the episode URLs, and any user can trigger a download.
+	client := netguard.NewClient(60 * time.Second)
 	return &PodcastService{repo: repo, dir: dir, client: client, providers: podcastsearch.Builtins(client), logger: logger}
 }
 
