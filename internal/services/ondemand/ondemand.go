@@ -445,10 +445,7 @@ func (s *CatalogService) processJob(ctx context.Context, job models.DownloadJob,
 
 func (s *CatalogService) doProcessJob(ctx context.Context, job models.DownloadJob, prov providers.Provider, meta providers.Result) (string, error) {
 	st := s.state
-	suffix := meta.Suffix
-	if suffix == "" {
-		suffix = "mp3"
-	}
+	suffix := safeSuffix(meta.Suffix)
 
 	dest := s.evictedPath(ctx, job, suffix)
 	// The same song already downloaded through another provider track: reuse it,
@@ -699,7 +696,24 @@ func SanitizeName(s string) string {
 	if out == "" {
 		return "Unknown"
 	}
+	if out == "." || out == ".." {
+		return "_"
+	}
 	return out
+}
+
+// safeSuffix returns suffix if it is a bare extension token, else "mp3": it comes
+// from provider metadata and ends up in a file path.
+func safeSuffix(suffix string) string {
+	if suffix == "" || len(suffix) > 5 {
+		return "mp3"
+	}
+	for _, c := range suffix {
+		if (c < 'a' || c > 'z') && (c < 'A' || c > 'Z') && (c < '0' || c > '9') {
+			return "mp3"
+		}
+	}
+	return suffix
 }
 
 func firstNonEmpty(vals ...string) string {

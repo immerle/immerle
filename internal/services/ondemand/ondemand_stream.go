@@ -30,10 +30,7 @@ type PendingDownload struct {
 
 // Suffix returns the audio file extension the provider will deliver.
 func (p *PendingDownload) Suffix() string {
-	if p.Meta.Suffix != "" {
-		return p.Meta.Suffix
-	}
-	return "mp3"
+	return safeSuffix(p.Meta.Suffix)
 }
 
 // PrepareStream resolves a track id for playback WITHOUT downloading. It returns
