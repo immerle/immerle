@@ -67,6 +67,8 @@ export interface Capabilities {
     sonicAutoDj: boolean;
     /** Admin: list tracks that sound identical (sonic duplicates). */
     sonicDuplicates: boolean;
+    /** QR login: a signed-in device shows a code that signs a phone in (`/auth/pairings`). */
+    devicePairing: boolean;
   };
   /**
    * Live on/off state for the handful of features an admin can toggle at

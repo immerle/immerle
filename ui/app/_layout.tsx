@@ -187,6 +187,8 @@ export default function RootLayout() {
                   <Stack.Screen name="index" options={{ headerShown: false }} />
                   <Stack.Screen name="login" options={{ headerShown: false }} />
                   <Stack.Screen name="setup" options={{ headerShown: false }} />
+                  <Stack.Screen name="pair" options={{ headerShown: false }} />
+                  <Stack.Screen name="scan" options={{ headerShown: false }} />
                   <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
                   {/* On desktop the top bar provides Back, so detail screens hide
                       their own stack header; on mobile they keep it. */}
@@ -211,6 +213,7 @@ export default function RootLayout() {
                   <Stack.Screen name="cast-target" options={{ presentation: 'modal', title: t('media.player.castTitle') }} />
                   <Stack.Screen name="ui-kit" options={{ title: t('navigation.uiKit'), headerShown: !wide }} />
                   <Stack.Screen name="devices" options={{ title: t('tools.devices.title'), headerShown: !wide }} />
+                  <Stack.Screen name="pair-device" options={{ title: t('components.topbar.signInPhone'), headerShown: false }} />
                   <Stack.Screen name="api-tokens" options={{ title: t('tools.tokens.title'), headerShown: !wide }} />
                   <Stack.Screen name="import" options={{ title: t('navigation.import'), headerShown: false }} />
                   <Stack.Screen name="import/[id]" options={{ title: t('navigation.import'), headerShown: false }} />

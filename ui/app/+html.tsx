@@ -23,6 +23,7 @@ export default function Root({ children }: PropsWithChildren) {
         <ScrollViewStyleReset />
 
         <script dangerouslySetInnerHTML={{ __html: swRegister }} />
+        <script dangerouslySetInnerHTML={{ __html: takePairingCode }} />
       </head>
       <body>{children}</body>
     </html>
@@ -36,4 +37,14 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('/sw.js').catch(function () {});
   });
+}`;
+
+// QR login: a /pair link carries a one-time code in its fragment. Take it out of
+// the address bar (and so out of the history) before the router starts, which
+// would otherwise keep it as a route param and write it back. app/pair.tsx
+// reads it from memory.
+const takePairingCode = `
+if (/\\/pair\\/?$/.test(location.pathname) && location.hash) {
+  window.__immerlePairing = location.hash.slice(1);
+  history.replaceState(history.state, '', location.pathname + location.search);
 }`;

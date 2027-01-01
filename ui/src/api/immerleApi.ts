@@ -111,6 +111,11 @@ export type JamResult = components['schemas']['immerle.jamView'];
 export type APITokenView = components['schemas']['immerle.apiTokenView'];
 export type CreateTokenResponse = components['schemas']['immerle.createdTokenView'];
 
+// QR login: a one-time code shown by a signed-in device, its status, and the
+// device token a phone gets for it.
+export type PairingView = components['schemas']['immerle.pairingView'];
+export type PairingStatusView = components['schemas']['immerle.pairingStatusView'];
+
 // Public playlists (discovery + opt-in subscription).
 export type PublicPlaylistView = components['schemas']['immerle.publicPlaylistView'];
 

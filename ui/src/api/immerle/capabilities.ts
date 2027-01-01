@@ -38,6 +38,7 @@ export const SUBSONIC_ONLY_CAPABILITIES: Capabilities = {
     sonicMoods: false,
     sonicAutoDj: false,
     sonicDuplicates: false,
+    devicePairing: false,
   },
   toggles: {},
 };
@@ -116,6 +117,7 @@ export function adaptCapabilities(payload: CapabilitiesResponse): Capabilities {
       sonicMoods: has('sonicMoods'),
       sonicAutoDj: has('sonicAutoDj'),
       sonicDuplicates: has('sonicDuplicates'),
+      devicePairing: has('devicePairing'),
     },
     toggles,
   };

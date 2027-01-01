@@ -35,6 +35,8 @@ import {
   ActivityEventView,
   APITokenView,
   ApiError,
+  PairingStatusView,
+  PairingView,
   AccountView,
   ErrorResponse,
   SmartPlaylistView,
@@ -1703,6 +1705,22 @@ export class ImmerleClient {
   async revokeToken(id: string): Promise<void> {
     const { error, response } = await this.api.DELETE('/tokens/{id}', { params: { path: { id } } });
     if (error) throw apiErr(error, 'token_revoke_failed', response);
+  }
+
+  // --- QR login ("Sign in a phone") -----------------------------------------
+
+  /** A one-time code, valid 3 minutes, that signs a phone in to this account. */
+  async createPairing(): Promise<PairingView> {
+    const { data, error, response } = await this.api.POST('/auth/pairings');
+    if (error) throw apiErr(error, 'pairing_failed', response);
+    return data;
+  }
+
+  /** Whether a code was used, and by which device. 404 once it expired or was voided. */
+  async getPairingStatus(id: string, signal?: AbortSignal): Promise<PairingStatusView> {
+    const { data, error, response } = await this.api.GET('/auth/pairings/{id}', { params: { path: { id } }, signal });
+    if (error) throw apiErr(error, 'pairing_failed', response);
+    return data;
   }
 
   // --- Per-account UI theme ------------------------------------------------

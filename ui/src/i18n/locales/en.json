@@ -218,6 +218,7 @@
     "importSubtitle": "From Spotify and other platforms",
     "devicesTitle": "Connected devices",
     "devicesSubtitle": "Active playback sessions",
+    "signInPhoneSubtitle": "Show a QR code to sign in on your phone",
     "apiTitle": "API",
     "apiSubtitle": "Manage your access tokens",
     "scrobbleSection": "Scrobble & suggestions",
@@ -285,7 +286,11 @@
     "token_create_failed": "Could not create the token.",
     "token_revoke_failed": "Could not revoke the token.",
     "theme_failed": "Could not load the theme.",
-    "theme_update_failed": "Could not update the theme."
+    "theme_update_failed": "Could not update the theme.",
+    "invalid_pairing_code": "This code no longer works. Show a new one on your other device and scan it again.",
+    "pairing_account_mismatch": "The server answered for another account than the one shown. Nothing was signed in.",
+    "already_signed_in": "You are already signed in.",
+    "pairing_failed": "Could not get a sign-in code."
   },
   "auth": {
     "passwordHide": "Hide password",
@@ -307,6 +312,39 @@
       "usernamePlaceholder": "user",
       "passwordLabel": "Password",
       "submit": "Sign in"
+    },
+    "qr": {
+      "title": "Sign in with a QR code",
+      "step1": "On a computer or phone where you already use Immerle, open Immerle.",
+      "step2": "Tap your picture at the top right, then {{menu}}.",
+      "step3": "Scan the code that appears.",
+      "scan": "Scan the QR code",
+      "noDevice": "Not signed in anywhere yet? Open your Immerle address in a web browser and sign in there first.",
+      "usePassword": "Use a password instead"
+    },
+    "scan": {
+      "hint": "Point the camera at the QR code shown on your other device.",
+      "notImmerle": "This is not an Immerle sign-in code.",
+      "permissionTitle": "Camera access needed",
+      "permissionText": "Immerle uses the camera only to read the QR code. You can allow it in your phone's settings.",
+      "allow": "Allow the camera",
+      "openSettings": "Open settings",
+      "unavailable": "Scanning a code needs the Immerle app on a phone.",
+      "cancel": "Cancel"
+    },
+    "pair": {
+      "confirmTitle": "Sign in to Immerle?",
+      "server": "Server",
+      "account": "Account",
+      "signIn": "Sign in",
+      "cancel": "Cancel",
+      "insecure": "This connection is not encrypted (http) and leaves your local network: someone on the way could read your sign-in. Only continue if you trust this server and this network.",
+      "invalidLink": "This link is not a valid Immerle sign-in link.",
+      "alreadySignedIn": "You are already signed in as {{username}}. Sign out first to use another account.",
+      "goHome": "Go to Immerle",
+      "chooseTitle": "Sign in on this phone",
+      "openApp": "Open in the Immerle app",
+      "continueBrowser": "Continue in this browser"
     },
     "setup": {
       "errPasswordShort": "This password is too short: 8 characters minimum.",
@@ -1059,6 +1097,22 @@
       "skipped": { "one": "{{count}} non-audio file skipped", "other": "{{count}} non-audio files skipped" }
     }
   },
+  "pairDevice": {
+    "subtitle": "The code changes every 2 minutes.",
+    "instruction": "On your phone, open Immerle and tap {{button}}.",
+    "account": "Account: {{name}}",
+    "offline": "The server does not answer. Trying again…",
+    "signedIn": "{{device}} is signed in.",
+    "notYou": "Not you? Sign it out",
+    "signedOut": "{{device}} was signed out.",
+    "another": "Sign in another phone",
+    "done": "Done",
+    "cantConnect": "Phone can't connect?",
+    "cantConnectHint": "The phone must reach the server at this address. If it only works on this computer, or uses a name your phone doesn't know, enter an address your phone can use, such as http://192.168.1.20:4533.",
+    "addressLabel": "Server address for the phone",
+    "loopback": "{{address}} only works on this computer. Enter an address your phone can reach, such as http://192.168.1.20:4533.",
+    "badAddress": "Enter a full address starting with http:// or https://."
+  },
   "tools": {
     "import": {
       "title": "Import a playlist",
@@ -1229,7 +1283,8 @@
       "accountMenu": "Account menu",
       "myProfile": "My profile",
       "settings": "Settings",
-      "administration": "Administration"
+      "administration": "Administration",
+      "signInPhone": "Sign in a phone"
     },
     "trackMenu": {
       "playNow": "Play now",

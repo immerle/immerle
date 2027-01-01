@@ -14,7 +14,7 @@ import { useT } from '../i18n/store';
 
 // The top bar is the desktop chrome; it provides Back so detail screens drop
 // their own header. Hidden only on pre-auth and the full-screen player/queue.
-const HIDDEN_ROUTES = ['/login', '/setup', '/player', '/queue'];
+const HIDDEN_ROUTES = ['/login', '/setup', '/pair', '/scan', '/player', '/queue'];
 
 /**
  * Global desktop header: a back/home cluster on the left, a search affordance in
@@ -43,6 +43,7 @@ export function TopBar({ wide }: { wide: boolean }) {
   const displayName = displayNameState ?? client?.username ?? '?';
   const isAdmin = client?.isAdmin ?? false;
   const hasSocial = client?.has('social') ?? false;
+  const hasPairing = client?.has('devicePairing') ?? false;
 
   const go = (href: string) => {
     setMenu(false);
@@ -134,6 +135,9 @@ export function TopBar({ wide }: { wide: boolean }) {
                 <MenuItem icon="person-circle-outline" label={t('components.topbar.myProfile')} onPress={() => go('/profile/me')} />
                 <MenuItem icon="people-outline" label={t('components.topbar.social')} onPress={() => go('/social')} />
               </>
+            ) : null}
+            {hasPairing ? (
+              <MenuItem icon="qr-code-outline" label={t('components.topbar.signInPhone')} onPress={() => go('/pair-device')} />
             ) : null}
             <MenuItem icon="settings-outline" label={t('components.topbar.settings')} onPress={() => go('/settings')} />
             {isAdmin ? (

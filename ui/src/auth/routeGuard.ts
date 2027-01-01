@@ -1,4 +1,5 @@
-const PUBLIC_PATHS = new Set(['/', '/login', '/setup']);
+// /pair and /scan sign a phone in with a QR code, so they come before any session.
+const PUBLIC_PATHS = new Set(['/', '/login', '/setup', '/pair', '/scan']);
 const APP_HOME = '/(tabs)';
 
 /** Paths that may render before a restored session exists. */

@@ -26,6 +26,7 @@ export function MobileHeader() {
 
   const displayName = displayNameState ?? client?.username ?? '?';
   const hasSocial = client?.has('social') ?? false;
+  const hasPairing = client?.has('devicePairing') ?? false;
 
   const go = (href: string) => {
     setMenu(false);
@@ -67,6 +68,9 @@ export function MobileHeader() {
             </View>
             {hasSocial ? (
               <MenuItem icon="person-circle-outline" label={t('components.topbar.myProfile')} onPress={() => go('/profile/me')} />
+            ) : null}
+            {hasPairing ? (
+              <MenuItem icon="qr-code-outline" label={t('components.topbar.signInPhone')} onPress={() => go('/pair-device')} />
             ) : null}
             <MenuItem icon="settings-outline" label={t('components.topbar.settings')} onPress={() => go('/settings')} />
             {/* Administration is web/desktop-only — kept out of the mobile menu. */}
