@@ -16,6 +16,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "jest",
+    "e2e": "playwright test -c e2e",
     "gen:api": "openapi-typescript ../internal/api/docs/swagger.json -o src/api/generated/schema.ts",
     "export:web": "expo export --platform web && node -e \"require('fs').writeFileSync('dist/.gitkeep','')\"",
     "desktop": "electron electron/main.js",
