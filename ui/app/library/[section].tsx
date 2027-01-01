@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { Redirect, Stack, useLocalSearchParams } from 'expo-router';
 import { FlashList } from '@shopify/flash-list';
@@ -25,8 +25,13 @@ import { useDebounced } from '../../src/query/search';
 import { formatDate, formatDuration } from '../../src/utils/format';
 import { anchorOf } from '../../src/utils/menuAnchor';
 import { nextSort, Sort, sortRows } from '../../src/utils/sortRows';
+import { initialsOf, letterIndex } from '../../src/utils/letterIndex';
+import { LetterStrip } from '../../src/components/LetterStrip';
 
 const GAP = 16;
+
+/** Shorter lists scroll fine without the letter strip. */
+const STRIP_MIN_ROWS = 30;
 
 /** Below this width, list rows keep only their main columns. */
 const NARROW = 760;
@@ -164,19 +169,29 @@ function Albums() {
   );
 }
 
+const BY_NAME: Sort = { key: 'name', desc: false };
+
 function Artists() {
   const t = useT();
   const q = useArtists();
   const grid = useGrid(130);
+  const wide = useWindowDimensions().width >= WIDE_BREAKPOINT;
   const [view, setView] = useSectionView('artists');
   const [filter, setFilter] = useState('');
   const needle = filter.trim().toLowerCase();
   const list = view.mode === 'list';
+  // Tiles have no sort control. Sorted here rather than by the server, whose
+  // byte order puts "björk" and "Émilie Simon" after Z.
+  const sort = list ? view.sort : BY_NAME;
   const artists = useMemo(() => {
     const hits = (q.data ?? []).filter((a) => a.name.toLowerCase().includes(needle));
-    // The server already returns them by name: only the list's other orders need sorting.
-    return list ? sortRows(hits, view.sort, (a, key) => (key === 'albumCount' ? a.albumCount : a.name)) : hits;
-  }, [q.data, needle, list, view.sort]);
+    return sortRows(hits, sort, (a, key) => (key === 'albumCount' ? a.albumCount : a.name));
+  }, [q.data, needle, sort]);
+  const letters = useMemo(
+    () => (!wide && sort.key === 'name' && !needle && artists.length >= STRIP_MIN_ROWS ? letterIndex(initialsOf(artists.map((a) => a.name)), sort.desc) : null),
+    [wide, sort, needle, artists],
+  );
+  const listRef = useRef<FlashList<Artist>>(null);
   const columns: Column[] = [
     { key: 'cover', label: '', width: 40, sortable: false },
     { key: 'name', label: t('library.column.artist'), flex: 3 },
@@ -199,42 +214,47 @@ function Artists() {
       ) : q.isError ? (
         <ErrorState message={t('library.loadError')} onRetry={q.refetch} />
       ) : (
-        <FlashList<Artist>
-          key={list ? 'list' : grid.columns}
-          data={artists}
-          numColumns={list ? 1 : grid.columns}
-          keyExtractor={(a) => a.id}
-          estimatedItemSize={list ? 48 : grid.itemWidth + 60}
-          renderItem={({ item }) =>
-            list ? (
-              <LinkPressable href={`/artist/${item.id}`} className={ROW_CLASS}>
-                <Cells
-                  columns={columns}
-                  narrow={grid.narrow}
-                  cell={(key) =>
-                    key === 'cover' ? <CoverArt coverArt={item.coverArt} size={36} rounded="rounded-full" fallbackIcon="person" fallbackName={item.name} />
-                    : key === 'name' ? <Text numberOfLines={1} className="text-sm text-foreground">{item.name}</Text>
-                    : item.albumCount ?? 0
-                  }
-                />
-              </LinkPressable>
-            ) : (
-              <LinkPressable
-                href={`/artist/${item.id}`}
-                style={{ paddingLeft: GAP, width: grid.itemWidth + GAP }}
-                className="mb-5 web:hover:brightness-hover active:opacity-70"
-              >
-                <CoverArt coverArt={item.coverArt} size={grid.itemWidth} rounded="rounded-full" fallbackIcon="person" fallbackName={item.name} />
-                <Text numberOfLines={1} className="mt-2 text-center text-sm font-semibold text-foreground">{item.name}</Text>
-                <Text numberOfLines={1} className="text-center text-xs text-muted">{t('media.artist.albumCount', { count: item.albumCount ?? 0 })}</Text>
-              </LinkPressable>
-            )
-          }
-          ListEmptyComponent={
-            needle ? <EmptyState icon="search" title={t('components.search.noResults')} /> : <EmptyState icon="people-outline" title={t('library.empty')} subtitle={t('library.emptySubtitle')} />
-          }
-          contentContainerStyle={{ paddingBottom: 24, paddingRight: list ? 0 : GAP }}
-        />
+        <View className="flex-1">
+          <FlashList<Artist>
+            ref={listRef}
+            key={list ? 'list' : grid.columns}
+            data={artists}
+            numColumns={list ? 1 : grid.columns}
+            keyExtractor={(a) => a.id}
+            estimatedItemSize={list ? 48 : grid.itemWidth + 60}
+            renderItem={({ item }) =>
+              list ? (
+                <LinkPressable href={`/artist/${item.id}`} className={ROW_CLASS}>
+                  <Cells
+                    columns={columns}
+                    narrow={grid.narrow}
+                    cell={(key) =>
+                      key === 'cover' ? <CoverArt coverArt={item.coverArt} size={36} rounded="rounded-full" fallbackIcon="person" fallbackName={item.name} />
+                      : key === 'name' ? <Text numberOfLines={1} className="text-sm text-foreground">{item.name}</Text>
+                      : item.albumCount ?? 0
+                    }
+                  />
+                </LinkPressable>
+              ) : (
+                <LinkPressable
+                  href={`/artist/${item.id}`}
+                  style={{ paddingLeft: GAP, width: grid.itemWidth + GAP }}
+                  className="mb-5 web:hover:brightness-hover active:opacity-70"
+                >
+                  <CoverArt coverArt={item.coverArt} size={grid.itemWidth} rounded="rounded-full" fallbackIcon="person" fallbackName={item.name} />
+                  <Text numberOfLines={1} className="mt-2 text-center text-sm font-semibold text-foreground">{item.name}</Text>
+                  <Text numberOfLines={1} className="text-center text-xs text-muted">{t('media.artist.albumCount', { count: item.albumCount ?? 0 })}</Text>
+                </LinkPressable>
+              )
+            }
+            ListEmptyComponent={
+              needle ? <EmptyState icon="search" title={t('components.search.noResults')} /> : <EmptyState icon="people-outline" title={t('library.empty')} subtitle={t('library.emptySubtitle')} />
+            }
+            contentContainerStyle={{ paddingBottom: 24, paddingRight: list ? 0 : GAP }}
+            showsVerticalScrollIndicator={!letters}
+          />
+          {letters ? <LetterStrip index={letters} onJump={(index) => listRef.current?.scrollToIndex({ index, animated: false })} /> : null}
+        </View>
       )}
     </View>
   );

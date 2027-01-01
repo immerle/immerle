@@ -41,7 +41,8 @@ export function DragHandle({
   );
 }
 
-function moveProps(onMove?: (delta: 1 | -1) => void) {
+/** Steps by one without dragging: adjust gestures for screen readers, arrow keys on the web. */
+export function moveProps(onMove?: (delta: 1 | -1) => void) {
   if (!onMove) return null;
   if (Platform.OS !== 'web') {
     return {
