@@ -22,7 +22,7 @@ Where it broadcasts from, since when, in which languages, who runs it, its frequ
 
 ## Add yours
 
-Is your favorite station missing, or is something wrong on its page? [Add a station](https://radio.immerle.com/contribute) or use "Suggest an edit" on any page. Sign in with GitHub, fill in the form, and that is all: the site opens a pull request in your name, and the change goes online once it has been reviewed. You can describe a station in any language, starting with English.
+Is your favorite station missing, or is something wrong on its page? [Add a station](https://radio.immerle.com/contribute) or use "Suggest an edit" on any page. Sign in with GitHub, fill in the form, and that is all: the site opens a pull request in your name, and the change goes online once it has been reviewed. You can describe a station in any language, starting with English. Until it is reviewed, you can come back to the form to change your suggestion.
 
 ## Open data
 
@@ -30,4 +30,4 @@ Everything lives in a [public repository](https://github.com/immerle/radio), one
 
 ## And in the app?
 
-Nothing changes for now: Immerle still uses the list built into each version. The next step is for servers to follow the site, so that a new station reaches the app without waiting for a release.
+From the next version, servers follow the site: once a day they download the list, so a new station reaches the app without an update. Until then, Immerle uses the list built into your version.
