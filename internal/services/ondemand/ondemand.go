@@ -459,7 +459,10 @@ func (s *CatalogService) doProcessJob(ctx context.Context, job models.DownloadJo
 		}
 	}
 	if dest == "" {
-		dest = s.destPath(meta, suffix)
+		var err error
+		if dest, err = s.destPath(meta, suffix); err != nil {
+			return "", err
+		}
 	}
 	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
 		return "", err
@@ -613,8 +616,9 @@ func fetchImage(ctx context.Context, url string) ([]byte, error) {
 	return data, nil
 }
 
-// destPath builds Artist/Album/NN - Title.suffix under the download dir.
-func (s *CatalogService) destPath(meta providers.Result, suffix string) string {
+// destPath builds Artist/Album/NN - Title.suffix under the download dir. Its
+// parts come from provider metadata, so a result outside that dir is refused.
+func (s *CatalogService) destPath(meta providers.Result, suffix string) (string, error) {
 	artist := SanitizeName(firstNonEmpty(meta.AlbumArtist, meta.Artist, "Unknown Artist"))
 	album := SanitizeName(firstNonEmpty(meta.Album, "Unknown Album"))
 	title := SanitizeName(firstNonEmpty(meta.Title, "Unknown"))
@@ -622,7 +626,11 @@ func (s *CatalogService) destPath(meta providers.Result, suffix string) string {
 	if meta.TrackNo > 0 {
 		name = fmt.Sprintf("%02d - %s", meta.TrackNo, title)
 	}
-	return filepath.Join(s.state.downloadDir, artist, album, name+"."+suffix)
+	dest := filepath.Join(s.state.downloadDir, artist, album, name+"."+suffix)
+	if !strings.HasPrefix(dest, filepath.Clean(s.state.downloadDir)+string(os.PathSeparator)) {
+		return "", fmt.Errorf("download path %q escapes the download directory", dest)
+	}
+	return dest, nil
 }
 
 // Worker runs the background download queue until ctx is cancelled. It also

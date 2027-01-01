@@ -161,7 +161,10 @@ func (s *CatalogService) StreamPending(ctx context.Context, pd *PendingDownload,
 	suffix := pd.Suffix()
 	dest := pd.dest
 	if dest == "" {
-		dest = s.destPath(pd.Meta, suffix)
+		var err error
+		if dest, err = s.destPath(pd.Meta, suffix); err != nil {
+			return err
+		}
 	}
 	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
 		return err
