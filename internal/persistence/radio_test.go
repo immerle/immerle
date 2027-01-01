@@ -14,16 +14,22 @@ func TestRadioBuiltinsAndCRUD(t *testing.T) {
 	store := testutil.NewStore(t)
 	ctx := context.Background()
 
-	// Seeding is idempotent: running twice yields the same set.
-	if err := store.Radio.EnsureBuiltins(ctx); err != nil {
-		t.Fatal(err)
+	// Syncing is idempotent, and prunes only when asked to.
+	list := []models.RadioStation{
+		{ID: "builtin:a", Name: "A", StreamURL: "https://a/s", Country: "fr"},
+		{ID: "builtin:b", Name: "B", StreamURL: "https://b/s", Country: "gb"},
 	}
-	// A built-in no longer in the embedded list must be pruned on the next seed.
 	orphan := models.RadioStation{ID: "builtin:gone", Name: "Gone", StreamURL: "https://x/s", Country: "fr", Builtin: true, CreatedAt: time.Now(), UpdatedAt: time.Now()}
 	if err := store.Radio.Create(ctx, orphan); err != nil {
 		t.Fatal(err)
 	}
-	if err := store.Radio.EnsureBuiltins(ctx); err != nil {
+	if err := store.Radio.SyncBuiltins(ctx, list, false); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.Radio.Get(ctx, orphan.ID); err != nil {
+		t.Fatalf("built-in pruned without being asked: %v", err)
+	}
+	if err := store.Radio.SyncBuiltins(ctx, list, true); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := store.Radio.Get(ctx, orphan.ID); err != persistence.ErrNotFound {
@@ -33,8 +39,8 @@ func TestRadioBuiltinsAndCRUD(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(seeded) == 0 {
-		t.Fatal("no built-in stations seeded")
+	if len(seeded) != len(list) {
+		t.Fatalf("got %d built-in stations, want %d", len(seeded), len(list))
 	}
 	builtinCount := len(seeded)
 	for _, s := range seeded {

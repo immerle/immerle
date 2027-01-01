@@ -10,7 +10,6 @@ import (
 
 	"github.com/immerle/immerle/internal/models"
 	"github.com/immerle/immerle/internal/platform/db"
-	"github.com/immerle/immerle/radio"
 )
 
 // RadioRepo persists internet radio stations.
@@ -133,55 +132,57 @@ func (r *RadioRepo) LikedIDs(ctx context.Context, userID string) (map[string]boo
 	return out, rows.Err()
 }
 
-// EnsureBuiltins seeds the built-in stations from the embedded per-country
-// radio/<cc>/stations.json (see radio.Builtins). New stations are inserted; for
-// stations that already exist it refreshes the curated fields (name, stream URL,
-// homepage, country) so fixes ship on upgrade — the embedded JSON is the source
-// of truth for built-ins. The cover is only set when the row has none, so a
-// custom admin logo survives. (Admins wanting a permanently custom station
-// should add one rather than edit a built-in.)
-func (r *RadioRepo) EnsureBuiltins(ctx context.Context) error {
-	builtins := radio.Builtins()
-	// Prune built-ins that are no longer in the embedded list (e.g. a station
-	// removed from stations.json), so removals reach existing installs.
-	ids := make([]any, 0, len(builtins))
-	for _, s := range builtins {
-		ids = append(ids, s.ID)
-	}
-	if len(ids) > 0 {
-		if _, err := r.bexec(ctx, r.mel.NewDelete("radio_stations").
-			Where("builtin", "=", 1).Where("id", "NOT IN", ids...)); err != nil {
-			return err
+// SyncBuiltins makes the built-in stations match the published list: known ones
+// are refreshed, new ones are inserted. With prune, built-ins that are no longer
+// listed are removed; likes are kept, in case they come back. Custom stations
+// are never touched, nor are covers (see SetBuiltinCover). It is all or nothing.
+func (r *RadioRepo) SyncBuiltins(ctx context.Context, stations []models.RadioStation, prune bool) error {
+	return r.withTx(ctx, func(tx *sql.Tx) error {
+		exec := func(sb sqlBuilder) (int64, error) {
+			q, args, err := sb.Get()
+			if err != nil {
+				return 0, err
+			}
+			res, err := tx.ExecContext(ctx, r.rebind(q), args...)
+			if err != nil {
+				return 0, err
+			}
+			return res.RowsAffected()
 		}
-	}
-	for i, s := range builtins {
-		var exists int
-		if err := r.bqueryRow(ctx, r.mel.New("radio_stations").Select("COUNT(1)").Where("id", "=", s.ID)).Scan(&exists); err != nil {
-			return err
-		}
-		if exists > 0 {
-			if _, err := r.bexec(ctx, r.mel.NewUpdate("radio_stations").
+		now := db.Millis(time.Now())
+		ids := make([]any, 0, len(stations))
+		for i, s := range stations {
+			ids = append(ids, s.ID)
+			updated, err := exec(r.mel.NewUpdate("radio_stations").
 				Set("name", s.Name).Set("stream_url", s.StreamURL).Set("homepage_url", s.HomepageURL).
-				Set("country", s.Country).Set("updated_at", db.Millis(time.Now())).
-				Where("id", "=", s.ID).Where("builtin", "=", 1)); err != nil {
+				Set("country", s.Country).Set("sort_order", i).Set("updated_at", now).
+				Where("id", "=", s.ID).Where("builtin", "=", 1))
+			if err != nil {
 				return err
 			}
-			if _, err := r.bexec(ctx, r.mel.NewUpdate("radio_stations").Set("cover_art", s.CoverArt).
-				Where("id", "=", s.ID).Where("builtin", "=", 1).Where("cover_art", "=", "")); err != nil {
+			if updated > 0 {
+				continue
+			}
+			if _, err := exec(r.mel.NewInsert("radio_stations").
+				Set("id", s.ID).Set("name", s.Name).Set("stream_url", s.StreamURL).Set("homepage_url", s.HomepageURL).
+				Set("country", s.Country).Set("cover_art", "").Set("builtin", 1).
+				Set("sort_order", i).Set("created_at", now).Set("updated_at", now)); err != nil {
 				return err
 			}
-			continue
 		}
-		now := time.Now()
-		s.Builtin = true
-		s.SortOrder = i
-		s.CreatedAt = now
-		s.UpdatedAt = now
-		if err := r.Create(ctx, s); err != nil {
-			return err
+		if !prune || len(ids) == 0 {
+			return nil
 		}
-	}
-	return nil
+		_, err := exec(r.mel.NewDelete("radio_stations").Where("builtin", "=", 1).Where("id", "NOT IN", ids...))
+		return err
+	})
+}
+
+// SetBuiltinCover records the logo of a built-in station.
+func (r *RadioRepo) SetBuiltinCover(ctx context.Context, id, coverArt string) error {
+	_, err := r.bexec(ctx, r.mel.NewUpdate("radio_stations").
+		Set("cover_art", coverArt).Where("id", "=", id).Where("builtin", "=", 1))
+	return err
 }
 
 // NewStationID returns a fresh id for a custom (non-builtin) station.

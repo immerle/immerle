@@ -443,8 +443,8 @@ type RadioStation struct {
 	// Country is the lower-case group code the station belongs to (e.g. "fr",
 	// "gb", "int"). Used to organize the browse UI by country.
 	Country string `json:"country"`
-	// CoverArt is the station logo: an embedded reference ("embed:fr/covers/x.png")
-	// for built-ins, or a source URL for custom stations (fetched + cached). It is
+	// CoverArt is the station logo: a "synced:<url>" reference for built-ins (the
+	// image is on disk), or a source URL for custom ones (fetched + cached). It is
 	// served locally via the station cover endpoint. Empty means "no logo".
 	CoverArt  string    `json:"coverArt"`
 	Builtin   bool      `json:"builtin"`

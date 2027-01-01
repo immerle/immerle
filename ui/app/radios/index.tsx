@@ -13,10 +13,10 @@ import { Ionicon } from '../../src/components/Ionicon';
 import { useColors } from '../../src/theme/colors';
 import { useT } from '../../src/i18n/store';
 import { text } from '../../src/theme/text';
+import { countryFlag, radioCountryName } from '../../src/utils/radioCountry';
 
-// Display order + flag per built-in country group.
+// These countries come first, in this order; the others follow.
 const COUNTRY_ORDER = ['fr', 'es', 'gb', 'us', 'ch', 'int'];
-const FLAG: Record<string, string> = { fr: '🇫🇷', es: '🇪🇸', gb: '🇬🇧', us: '🇺🇸', ch: '🇨🇭', int: '🌍' };
 
 /** Radio home: pick a country (with a pinned "Favorites" card when any station
  * has been liked), then browse that country's stations. */
@@ -107,8 +107,8 @@ export default function RadiosHome() {
             {groups.map((g) => (
               <CountryCard
                 key={g.code}
-                emoji={FLAG[g.code] ?? '🌍'}
-                label={t(`radio.country.${g.code}`)}
+                emoji={countryFlag(g.code)}
+                label={radioCountryName(g.code)}
                 count={g.count}
                 href={`/radios/${g.code}`}
               />

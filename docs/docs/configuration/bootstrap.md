@@ -42,6 +42,10 @@ LOG_LEVEL=info     # debug | info | warn | error
 # --- Library ---
 LIBRARY_PATHS=/music
 LIBRARY_DATA_DIR=data
+
+# --- Internet radio ---
+# Where the built-in stations are synced from. Empty turns the sync off.
+# RADIO_STATIONS_URL=https://radio.immerle.com/v1/stations.json
 ```
 
 :::info[First-run admin setup]

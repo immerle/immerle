@@ -44,6 +44,7 @@ import (
 	"github.com/immerle/immerle/internal/services/ondemand/providers"
 	"github.com/immerle/immerle/internal/services/ondemand/providers/httpprovider"
 	"github.com/immerle/immerle/internal/services/outbox"
+	"github.com/immerle/immerle/internal/services/radiosync"
 	"github.com/immerle/immerle/internal/services/scanner"
 	"github.com/immerle/immerle/internal/services/sonic"
 	"github.com/immerle/immerle/internal/services/spotifyplaylists"
@@ -74,6 +75,7 @@ type App struct {
 	logPruner        *core.LogPruner
 	settings         *core.SettingsService
 	imports          *importer.Service
+	radioSync        *radiosync.Service
 	handler          http.Handler
 
 	scanPaths []string
@@ -588,11 +590,6 @@ func New(cfg config.Config) (*App, error) {
 		logger.Warn("initial library stats failed", "error", err)
 	}
 
-	// Seed the built-in internet radio stations (idempotent).
-	if err := store.Radio.EnsureBuiltins(ctx); err != nil {
-		logger.Warn("seeding built-in radio stations failed", "error", err)
-	}
-
 	// Enable the default-on podcast directory providers on first boot (idempotent).
 	if err := podcastSvc.EnsureDefaults(ctx); err != nil {
 		logger.Warn("seeding default podcast providers failed", "error", err)
@@ -630,6 +627,7 @@ func New(cfg config.Config) (*App, error) {
 		logPruner:        logPruner,
 		settings:         settingsSvc,
 		imports:          importSvc,
+		radioSync:        radiosync.New(store.Radio, cfg.RadioStationsURL, coversDir, settingsSvc.RadioEnabled, logger),
 		// Panic recovery outermost (so it catches every downstream handler), then
 		// security headers (apply to every response), then CORS (answers preflight
 		// before routing), then logging. Origins are read live from the runtime
@@ -717,6 +715,7 @@ func (a *App) Run(ctx context.Context) error {
 	if a.imports != nil {
 		a.spawn(func() { a.imports.Worker(ctx) })
 	}
+	a.spawn(func() { a.radioSync.Run(ctx) })
 
 	srv := server.New(a.cfg.Server.Address, a.handler, a.logger)
 	err := srv.Run(ctx)

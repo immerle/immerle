@@ -12172,7 +12172,7 @@ export interface components {
             country: string;
             /**
              * @description CoverURL is the external logo source URL (for prefilling the admin edit
-             *     form). Empty for built-ins whose logo is an embedded asset.
+             *     form). Empty for built-ins, whose logo comes with the station list.
              */
             coverUrl: string;
             /** @description Deletable is false for built-in stations (they can be edited, not removed). */
