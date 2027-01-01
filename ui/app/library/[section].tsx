@@ -25,7 +25,8 @@ import { useDebounced } from '../../src/query/search';
 import { formatDate, formatDuration } from '../../src/utils/format';
 import { anchorOf } from '../../src/utils/menuAnchor';
 import { nextSort, Sort, sortRows } from '../../src/utils/sortRows';
-import { initialsOf, letterIndex } from '../../src/utils/letterIndex';
+import { Initial, initialsOf, letterIndex } from '../../src/utils/letterIndex';
+import { loadedRun } from '../../src/utils/loadedRun';
 import { LetterStrip } from '../../src/components/LetterStrip';
 
 const GAP = 16;
@@ -56,6 +57,12 @@ export default function Library() {
       </View>
     </>
   );
+}
+
+/** The letter strip's index, on a phone, for a long list sorted by text: null otherwise. */
+function useLetters(initials: Initial[] | null, desc: boolean, rows: number) {
+  const wide = useWindowDimensions().width >= WIDE_BREAKPOINT;
+  return useMemo(() => (!wide && initials?.length && rows >= STRIP_MIN_ROWS ? letterIndex(initials, desc) : null), [wide, initials, desc, rows]);
 }
 
 /** Columns that fill the available width, measured: the sidebar takes part of the window. */
@@ -105,8 +112,10 @@ function Albums() {
   const [view, setView] = useSectionView('albums');
   const q = useAllAlbums(view.sort);
   const grid = useGrid(150);
-  const albums = q.data?.pages.flat() ?? [];
+  const albums = q.items;
   const list = view.mode === 'list';
+  const letters = useLetters(q.initials, view.sort.desc, albums.length);
+  const listRef = useRef<FlashList<Album | undefined>>(null);
   const columns: Column[] = [
     { key: 'cover', label: '', width: 40, sortable: false },
     { key: 'name', label: t('library.column.album'), flex: 2 },
@@ -141,30 +150,54 @@ function Albums() {
       ) : q.isError ? (
         <ErrorState message={t('library.loadError')} onRetry={q.refetch} />
       ) : (
-        <FlashList<Album>
-          key={list ? 'list' : grid.columns}
-          data={albums}
-          numColumns={list ? 1 : grid.columns}
-          keyExtractor={(a) => a.id}
-          estimatedItemSize={list ? 48 : grid.itemWidth + 60}
-          renderItem={({ item }) =>
-            list ? (
-              <LinkPressable href={`/album/${item.id}`} className={ROW_CLASS}>
-                <Cells columns={columns} narrow={grid.narrow} cell={(key) => albumCell(item, key)} />
-              </LinkPressable>
-            ) : (
-              <View style={{ paddingLeft: GAP }}>
-                <AlbumCard album={item} width={grid.itemWidth} />
-              </View>
-            )
-          }
-          ListEmptyComponent={<EmptyState icon="albums-outline" title={t('library.empty')} subtitle={t('library.emptySubtitle')} />}
-          ListFooterComponent={q.isFetchingNextPage ? <ActivityIndicator color={colors.muted} /> : null}
-          onEndReached={() => q.hasNextPage && !q.isFetchingNextPage && void q.fetchNextPage()}
-          onEndReachedThreshold={1}
-          contentContainerStyle={{ paddingBottom: 24, paddingRight: list ? 0 : GAP }}
-        />
+        <View className="flex-1">
+          <FlashList<Album | undefined>
+            ref={listRef}
+            key={list ? 'list' : grid.columns}
+            data={albums}
+            numColumns={list ? 1 : grid.columns}
+            // By position: a row not loaded yet has no id.
+            keyExtractor={(_, i) => String(i)}
+            estimatedItemSize={list ? 48 : grid.itemWidth + 60}
+            renderItem={({ item }) =>
+              list ? (
+                item ? (
+                  <LinkPressable href={`/album/${item.id}`} className={ROW_CLASS}>
+                    <Cells columns={columns} narrow={grid.narrow} cell={(key) => albumCell(item, key)} />
+                  </LinkPressable>
+                ) : (
+                  <View className={ROW_CLASS}>
+                    <View className="h-9 w-9 rounded bg-surface-alt" />
+                  </View>
+                )
+              ) : (
+                <View style={{ paddingLeft: GAP }}>
+                  {item ? <AlbumCard album={item} width={grid.itemWidth} /> : <TilePlaceholder width={grid.itemWidth} />}
+                </View>
+              )
+            }
+            ListEmptyComponent={<EmptyState icon="albums-outline" title={t('library.empty')} subtitle={t('library.emptySubtitle')} />}
+            ListFooterComponent={q.isFetchingMore ? <ActivityIndicator color={colors.muted} /> : null}
+            onEndReached={q.onEndReached}
+            onEndReachedThreshold={1}
+            onViewableItemsChanged={q.onViewableItemsChanged}
+            contentContainerStyle={{ paddingBottom: 24, paddingRight: list ? 0 : GAP }}
+            showsVerticalScrollIndicator={!letters}
+          />
+          {letters ? <LetterStrip index={letters} onJump={(index) => listRef.current?.scrollToIndex({ index, animated: false })} /> : null}
+        </View>
       )}
+    </View>
+  );
+}
+
+/** An album tile whose page is not loaded yet, the size of an AlbumCard. */
+function TilePlaceholder({ width }: { width: number }) {
+  return (
+    <View className="mb-4" style={{ width }}>
+      <View className="rounded-xl bg-surface-alt" style={{ width, height: width }} />
+      <Text className="mt-2 text-sm"> </Text>
+      <Text className="text-xs"> </Text>
     </View>
   );
 }
@@ -175,7 +208,6 @@ function Artists() {
   const t = useT();
   const q = useArtists();
   const grid = useGrid(130);
-  const wide = useWindowDimensions().width >= WIDE_BREAKPOINT;
   const [view, setView] = useSectionView('artists');
   const [filter, setFilter] = useState('');
   const needle = filter.trim().toLowerCase();
@@ -187,10 +219,8 @@ function Artists() {
     const hits = (q.data ?? []).filter((a) => a.name.toLowerCase().includes(needle));
     return sortRows(hits, sort, (a, key) => (key === 'albumCount' ? a.albumCount : a.name));
   }, [q.data, needle, sort]);
-  const letters = useMemo(
-    () => (!wide && sort.key === 'name' && !needle && artists.length >= STRIP_MIN_ROWS ? letterIndex(initialsOf(artists.map((a) => a.name)), sort.desc) : null),
-    [wide, sort, needle, artists],
-  );
+  const initials = useMemo(() => (sort.key === 'name' && !needle ? initialsOf(artists.map((a) => a.name)) : null), [sort.key, needle, artists]);
+  const letters = useLetters(initials, sort.desc, artists.length);
   const listRef = useRef<FlashList<Artist>>(null);
   const columns: Column[] = [
     { key: 'cover', label: '', width: 40, sortable: false },
@@ -332,11 +362,20 @@ function Tracks() {
   const [filter, setFilter] = useState('');
   const query = useDebounced(filter.trim());
   const q = useAllSongs(view.sort, query);
-  const songs = useMemo(() => q.data?.pages.flat() ?? [], [q.data]);
+  const songs = q.items;
+  const letters = useLetters(q.initials, view.sort.desc, songs.length);
+  const listRef = useRef<FlashList<Song | undefined>>(null);
   const playSongs = usePlayer((s) => s.playSongs);
   const current = usePlayer((s) => (s.index >= 0 ? s.songs[s.index]?.id : undefined));
   const openMenu = useTrackMenu((s) => s.open);
   const selection = useTrackSelection(songs);
+  const play = useCallback(
+    (index: number) => {
+      const { run, at } = loadedRun(songs, index);
+      playSongs(run, at);
+    },
+    [songs, playSongs],
+  );
   const columns: Column[] = [
     ...(selection.active ? [{ key: 'select', label: '', width: 24, sortable: false } as Column] : []),
     { key: 'track', label: '#', width: 32, align: 'right', wide: true },
@@ -351,7 +390,14 @@ function Tracks() {
   ];
 
   const renderItem = useCallback(
-    ({ item, index }: { item: Song; index: number }) => {
+    ({ item, index }: { item: Song | undefined; index: number }) => {
+      if (!item) {
+        return (
+          <View className={ROW_CLASS}>
+            <View className="h-3 w-1/3 rounded bg-surface-alt" />
+          </View>
+        );
+      }
       const active = item.id === current;
       const checked = selection.selected.has(item.id);
       const more = (e?: unknown) =>
@@ -361,9 +407,9 @@ function Tracks() {
           editIds: selection.editIds(item.id),
         });
       return (
-        // shortcut: queues the pages loaded so far, not the whole library; page in the rest on demand if 20k-track queues are wanted.
+        // shortcut: queues the loaded rows around this one, not the whole library; page in the rest on demand if 20k-track queues are wanted.
         <Pressable
-          onPress={(e) => selection.press(index, e) || playSongs(songs, index)}
+          onPress={(e) => selection.press(index, e) || play(index)}
           onLongPress={() => more()}
           {...contextMenu(more)}
           aria-selected={selection.active ? checked : undefined}
@@ -391,7 +437,7 @@ function Tracks() {
     },
     // columns only changes with the language, which remounts the screen anyway.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [songs, current, grid.narrow, playSongs, openMenu, selection],
+    [current, grid.narrow, play, openMenu, selection],
   );
 
   return (
@@ -406,21 +452,28 @@ function Tracks() {
       ) : q.isError ? (
         <ErrorState message={t('library.loadError')} onRetry={q.refetch} />
       ) : (
-        <FlashList<Song>
-          data={songs}
-          keyExtractor={(s) => s.id}
-          renderItem={renderItem}
-          // Rows are only drawn again when this changes: it follows the active track.
-          extraData={renderItem}
-          estimatedItemSize={44}
-          ListEmptyComponent={
-            query ? <EmptyState icon="search" title={t('components.search.noResults')} /> : <EmptyState icon="musical-notes-outline" title={t('library.empty')} subtitle={t('library.emptySubtitle')} />
-          }
-          ListFooterComponent={q.isFetchingNextPage ? <ActivityIndicator color={colors.muted} /> : null}
-          onEndReached={() => q.hasNextPage && !q.isFetchingNextPage && void q.fetchNextPage()}
-          onEndReachedThreshold={1}
-          contentContainerStyle={{ paddingBottom: 24 }}
-        />
+        <View className="flex-1">
+          <FlashList<Song | undefined>
+            ref={listRef}
+            data={songs}
+            // By position: a row not loaded yet has no id.
+            keyExtractor={(_, i) => String(i)}
+            renderItem={renderItem}
+            // Rows are only drawn again when this changes: it follows the active track.
+            extraData={renderItem}
+            estimatedItemSize={44}
+            ListEmptyComponent={
+              query ? <EmptyState icon="search" title={t('components.search.noResults')} /> : <EmptyState icon="musical-notes-outline" title={t('library.empty')} subtitle={t('library.emptySubtitle')} />
+            }
+            ListFooterComponent={q.isFetchingMore ? <ActivityIndicator color={colors.muted} /> : null}
+            onEndReached={q.onEndReached}
+            onEndReachedThreshold={1}
+            onViewableItemsChanged={q.onViewableItemsChanged}
+            contentContainerStyle={{ paddingBottom: 24 }}
+            showsVerticalScrollIndicator={!letters}
+          />
+          {letters ? <LetterStrip index={letters} onJump={(index) => listRef.current?.scrollToIndex({ index, animated: false })} /> : null}
+        </View>
       )}
     </View>
   );

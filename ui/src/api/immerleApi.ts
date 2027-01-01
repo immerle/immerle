@@ -85,6 +85,7 @@ export type SongView = components['schemas']['immerle.songView'];
 export type AdminTrackView = components['schemas']['immerle.adminTrackView'];
 export type SmartPlaylistView = components['schemas']['immerle.smartPlaylistView'];
 export type GenreView = components['schemas']['immerle.genreView'];
+export type ListIndexView = components['schemas']['immerle.listIndexView'];
 export type FavoritesView = components['schemas']['immerle.favoritesView'];
 export type SearchView = components['schemas']['immerle.searchView'];
 export type PlaylistView = components['schemas']['immerle.playlistView'];
