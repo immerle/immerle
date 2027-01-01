@@ -29,8 +29,9 @@ const SERVER_RE = /^(https?):\/\/([A-Za-z0-9.-]+|\[[0-9A-Fa-f:.]+\])(:\d{1,5})?(
 
 /** The server address if it is a plain http(s) URL, normalized; else null. */
 export function cleanServerUrl(value: string): string | null {
-  const m = SERVER_RE.exec(value.trim());
-  if (!m) return null;
+  const trimmed = value.trim();
+  const m = SERVER_RE.exec(trimmed);
+  if (!m || UNSAFE_CHARS.test(trimmed)) return null;
   const path = (m[4] ?? '').replace(/\/+$/, '');
   return `${m[1].toLowerCase()}://${m[2].toLowerCase()}${m[3] ?? ''}${path}`;
 }

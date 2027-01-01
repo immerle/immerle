@@ -39,7 +39,8 @@ describe('pairing links', () => {
     ['a hidden character in the account', `https://music.example.com/pair#user=ali%E2%80%AEce&code=${CODE}`],
     ['broken escaping', `https://music.example.com/pair#user=%E0%A4%A&code=${CODE}`],
     ['another page', `https://music.example.com/login#user=alice&code=${CODE}`],
-    ['an app link to another host', `immerle://pair?server=javascript%3Aalert(1)&user=alice&code=${CODE}`],
+    ['a hidden character in the server path', `immerle://pair?server=https%3A%2F%2Fmusic.example.com%2F%E2%80%AEmoc&user=alice&code=${CODE}`],
+    ['an app link to another host',`immerle://pair?server=javascript%3Aalert(1)&user=alice&code=${CODE}`],
     ['an over-long input', `https://music.example.com/pair#user=alice&code=${CODE}&x=${'a'.repeat(3000)}`],
     ['plain text', 'hello'],
   ])('rejects %s', (_label, input) => {
