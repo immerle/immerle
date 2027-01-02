@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -20,6 +21,7 @@ const webp = "RIFF\x04\x00\x00\x00WEBPVP8 "
 // site serves files by path and query; a missing one is a 404. Down, it serves
 // errors.
 type site struct {
+	mu    sync.Mutex
 	files map[string]string
 	hits  map[string]int
 	down  bool
@@ -29,6 +31,8 @@ func setup(t *testing.T) (*site, *Service, *persistence.Store) {
 	t.Helper()
 	web := &site{files: map[string]string{"/v1/countries.json": `{"version":1,"countries":{"fr":{"count":2,"languages":{"fr":2,"<b>":1}},"<b>":{"count":1}}}`}, hits: map[string]int{}}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		web.mu.Lock()
+		defer web.mu.Unlock()
 		web.hits[r.URL.RequestURI()]++
 		body, ok := web.files[r.URL.RequestURI()]
 		switch {
