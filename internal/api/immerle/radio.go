@@ -37,6 +37,8 @@ func (h *Handler) radioRoutes(r, admin chi.Router) {
 	admin.Get("/radio", h.handleRadioAdmin)
 	admin.Put("/radio", h.handleRadioToggle)
 	admin.Post("/radio/stations", h.handleRadioCreate)
+	admin.Post("/radio/import", h.handleRadioImport)
+	admin.Post("/radio/unshare", h.handleRadioUnshare)
 	admin.Put("/radio/stations/{id}", h.handleRadioUpdate)
 	admin.Delete("/radio/stations/{id}", h.handleRadioDelete)
 }
@@ -75,6 +77,8 @@ type stationView struct {
 	Genres    []string `json:"genres" validate:"required"`
 	Languages []string `json:"languages" validate:"required"`
 	Builtin   bool     `json:"builtin"`
+	// Shared is true for a catalogue station an admin added for everyone.
+	Shared bool `json:"shared"`
 	// Deletable is false for built-in stations (they can be edited, not removed).
 	Deletable bool `json:"deletable"`
 	// HasCover tells clients whether to load the station cover endpoint.
@@ -131,7 +135,7 @@ func toStationView(s models.RadioStation) stationView {
 	}
 	return stationView{
 		ID: s.ID, Name: s.Name, StreamURL: s.StreamURL, HomepageURL: s.HomepageURL,
-		Country: s.Country, Genres: s.Genres, Languages: s.Languages, Builtin: s.Builtin, Deletable: !s.Builtin,
+		Country: s.Country, Genres: s.Genres, Languages: s.Languages, Builtin: s.Builtin, Shared: s.Shared, Deletable: !s.Builtin,
 		HasCover: s.CoverArt != "", CoverLight: s.CoverLight, CoverURL: coverURL, Liked: s.Liked, LikedAt: likedAt,
 	}
 }
@@ -169,6 +173,138 @@ func (h *Handler) radioStations(r *http.Request) ([]models.RadioStation, error) 
 		list = h.Radio.ListKept
 	}
 	return list(r.Context(), userFrom(r.Context()).ID)
+}
+
+// radioImportRequest picks stations of the catalogue: the ones in IDs, or else the
+// Top of each country.
+type radioImportRequest struct {
+	IDs []string `json:"ids,omitempty" validate:"optional"`
+	// Countries are codes; none is the whole catalogue.
+	Countries []string `json:"countries,omitempty" validate:"optional"`
+	Genre     string   `json:"genre,omitempty" validate:"optional"`
+	Language  string   `json:"language,omitempty" validate:"optional"`
+	Top       int      `json:"top,omitempty" validate:"optional"`
+	// Preview counts without adding anything.
+	Preview bool `json:"preview,omitempty" validate:"optional"`
+}
+
+type radioImportView struct {
+	// Found is how many stations match, Added how many were not shared yet.
+	Found int `json:"found"`
+	Added int `json:"added"`
+}
+
+const (
+	maxImportTop       = 50
+	maxImportCountries = 50
+	// maxSharedStations bounds a list that some clients show in one piece.
+	maxSharedStations = 500
+)
+
+// handleRadioImport adds stations of the catalogue for everyone.
+//
+// @Summary      Add catalogue stations for every user
+// @Tags         admin
+// @Security     BearerAuth
+// @Accept       json
+// @Produce      json
+// @Param        body  body  radioImportRequest  true  "What to add"
+// @Success      200  {object}  radioImportView
+// @Failure      400  {object}  errorResponse
+// @Failure      404  {object}  errorResponse
+// @Failure      502  {object}  errorResponse
+// @Router       /admin/radio/import [post]
+func (h *Handler) handleRadioImport(w http.ResponseWriter, r *http.Request) {
+	var req radioImportRequest
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	if !h.RadioSync.On() {
+		h.writeCatalogueError(w, r, radiosync.ErrOff)
+		return
+	}
+	if len(req.IDs) > maxImportTop || len(req.Countries) > maxImportCountries || (len(req.IDs) == 0 && (req.Top < 1 || req.Top > maxImportTop)) {
+		writeError(w, http.StatusBadRequest, "invalid_import", "pick up to 50 countries, and a top of 1 to 50")
+		return
+	}
+	// A client that leaves must not stop it halfway.
+	ctx := context.WithoutCancel(r.Context())
+	var picked []models.RadioStation
+	var err error
+	if len(req.IDs) == 0 {
+		picked, err = h.RadioSync.Top(ctx, req.Countries, req.Genre, req.Language, req.Top)
+	}
+	for _, id := range req.IDs {
+		var st models.RadioStation
+		if st, err = h.RadioSync.Station(ctx, id); err != nil {
+			break
+		}
+		picked = append(picked, st)
+	}
+	if err != nil {
+		h.writeCatalogueError(w, r, err)
+		return
+	}
+	stored, err := h.Radio.List(ctx)
+	if err != nil {
+		writeInternal(w, err)
+		return
+	}
+	shared := map[string]bool{}
+	for _, st := range stored {
+		if st.Shared {
+			shared[st.ID] = true
+		}
+	}
+	before := len(shared)
+	for _, st := range picked {
+		shared[st.ID] = true
+	}
+	view := radioImportView{Found: len(picked), Added: len(shared) - before}
+	if req.Preview {
+		writeResource(w, http.StatusOK, view)
+		return
+	}
+	if len(shared) > maxSharedStations {
+		writeError(w, http.StatusBadRequest, "too_many_stations", "a server shares up to 500 stations")
+		return
+	}
+	if err := h.RadioSync.Share(ctx, picked); err != nil {
+		writeInternal(w, err)
+		return
+	}
+	writeResource(w, http.StatusOK, view)
+}
+
+type radioUnshareRequest struct {
+	IDs []string `json:"ids" validate:"required"`
+}
+
+// handleRadioUnshare takes back stations added for everyone. Users who like them
+// keep them.
+//
+// @Summary      Take back stations added for every user
+// @Tags         admin
+// @Security     BearerAuth
+// @Accept       json
+// @Param        body  body  radioUnshareRequest  true  "Station ids"
+// @Success      204
+// @Failure      400  {object}  errorResponse
+// @Router       /admin/radio/unshare [post]
+func (h *Handler) handleRadioUnshare(w http.ResponseWriter, r *http.Request) {
+	var req radioUnshareRequest
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	if len(req.IDs) > maxSharedStations {
+		writeError(w, http.StatusBadRequest, "too_many_stations", "up to 500 stations at a time")
+		return
+	}
+	if err := h.Radio.SetShared(r.Context(), req.IDs, false); err != nil {
+		writeInternal(w, err)
+		return
+	}
+	writeResource(w, http.StatusNoContent, nil)
 }
 
 // handleRadioCountries lists the countries of the station catalogue.

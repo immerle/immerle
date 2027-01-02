@@ -177,6 +177,49 @@ func TestKeepThenRefresh(t *testing.T) {
 	}
 }
 
+func TestShareTheTopOfCountries(t *testing.T) {
+	web, svc, store := setup(t)
+	ctx := context.Background()
+	web.files["/v1/search?country=fr&genre=jazz"] = page(entry("a", ""), entry("b", ""))
+	web.files["/v1/search?country=fr&genre=jazz&offset=48"] = strings.Replace(page(entry("c", ""), entry("d", "")), `"next":48`, `"next":null`, 1)
+	web.files["/v1/search?country=be&genre=jazz"] = strings.Replace(page(entry("e", "")), `"next":48`, `"next":null`, 1)
+	like(t, store, "builtin:a")
+	got, err := svc.Top(ctx, []string{"fr", "be"}, "jazz", "", 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, st := range got {
+		names = append(names, st.Name)
+	}
+	if strings.Join(names, " ") != "a b c e" {
+		t.Fatalf("top = %v", names)
+	}
+	if err := svc.Share(ctx, got); err != nil {
+		t.Fatal(err)
+	}
+	// Everyone gets them, and the daily refresh leaves them.
+	if err := svc.Refresh(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if kept, err := store.Radio.ListKept(ctx, "someone-else"); err != nil || len(kept) != 4 {
+		t.Fatalf("kept = %+v, %v", kept, err)
+	}
+	// Taken back, one that a user likes stays theirs.
+	if err := store.Radio.SetShared(ctx, []string{"builtin:a", "builtin:b"}, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.Refresh(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if all, _ := store.Radio.List(ctx); len(all) != 3 {
+		t.Fatalf("left = %+v", all)
+	}
+	if kept, _ := store.Radio.ListKept(ctx, "u1"); len(kept) != 3 {
+		t.Fatalf("the liked station was lost: %+v", kept)
+	}
+}
+
 func TestLogosAreCachedThenDropped(t *testing.T) {
 	web, svc, store := setup(t)
 	ctx := context.Background()

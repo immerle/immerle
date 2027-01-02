@@ -25,6 +25,7 @@ export const qk = {
   radio: ['radio', 'kept'] as const,
   radioCountries: ['radio', 'countries'] as const,
   radioSearches: ['radio', 'search'] as const,
+  radioImport: ['radio', 'import'] as const,
   radioStation: (id: string) => ['radio', 'station', id] as const,
   radioAdmin: ['admin', 'radio'] as const,
   wrapped: (year: number) => ['wrapped', year] as const,

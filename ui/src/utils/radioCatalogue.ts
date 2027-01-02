@@ -13,6 +13,8 @@ export const WORLD = '*';
 /** The stations an admin adds have no country. */
 export const stationCountry = (s: RadioStation) => s.country || 'int';
 
+export const GENRES = ['ambient', 'blues', 'classical', 'country', 'culture', 'dance', 'eclectic', 'electronic', 'folk', 'hiphop', 'hits', 'indie', 'jazz', 'kids', 'latin', 'metal', 'news', 'oldies', 'pop', 'reggae', 'religious', 'rnb', 'rock', 'soul', 'sports', 'talk', 'world'];
+
 export const genreName = (genre: string) => i18n.t(`radio.genres.${genre}`, { defaultValue: genre });
 
 /** Without case or accents. */

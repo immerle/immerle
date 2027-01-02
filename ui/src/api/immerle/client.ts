@@ -84,6 +84,7 @@ import {
   Provider,
   ProviderLog,
   ScanProgress,
+  RadioImport,
   RadioSearch,
   RadioStation,
   SmartPlaylist,
@@ -1127,6 +1128,22 @@ export class ImmerleClient {
    * — matching the admin endpoints (the server also tolerates a %3A-encoded id). */
   radioCoverUrl(id: string): string {
     return `${this.serverUrl}/api/v1/radio/stations/${id}/cover`;
+  }
+
+  /** Add stations of the catalogue for everyone, or only count them. */
+  async importRadio(what: RadioImport, preview = false, signal?: AbortSignal): Promise<{ found: number; added: number }> {
+    const { data, error, response } = await this.api.POST('/admin/radio/import', {
+      body: { ...what, preview },
+      signal,
+      fetch: (request) => fetchWithTimeout(request, LONG_REQUEST_TIMEOUT_MS),
+    });
+    if (error) throw apiErr(error, 'radio.import', response);
+    return data;
+  }
+
+  async unshareRadio(ids: string[]): Promise<void> {
+    const { error, response } = await this.api.POST('/admin/radio/unshare', { body: { ids } });
+    if (error) throw apiErr(error, 'radio.unshare', response);
   }
 
   async createRadioStation(body: RadioStationBody): Promise<RadioStation> {

@@ -461,6 +461,8 @@ type RadioStation struct {
 	Liked bool `json:"liked"`
 	// LikedAt is when, if it is liked.
 	LikedAt time.Time `json:"likedAt"`
+	// Shared is set on a station of the catalogue that an admin added for everyone.
+	Shared bool
 }
 
 // Wrapped is a user's year-in-review: totals plus top tracks/artists/genres and

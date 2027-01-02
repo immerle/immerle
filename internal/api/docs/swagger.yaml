@@ -1835,6 +1835,41 @@ components:
       - count
       - languages
       type: object
+    immerle.radioImportRequest:
+      properties:
+        countries:
+          description: Countries are codes; none is the whole catalogue.
+          items:
+            type: string
+          type: array
+          uniqueItems: false
+        genre:
+          type: string
+        ids:
+          items:
+            type: string
+          type: array
+          uniqueItems: false
+        language:
+          type: string
+        preview:
+          description: Preview counts without adding anything.
+          type: boolean
+        top:
+          type: integer
+      type: object
+    immerle.radioImportView:
+      properties:
+        added:
+          type: integer
+        found:
+          description: Found is how many stations match, Added how many were not shared
+            yet.
+          type: integer
+      required:
+      - added
+      - found
+      type: object
     immerle.radioPageView:
       properties:
         genres:
@@ -1880,6 +1915,16 @@ components:
       properties:
         enabled:
           type: boolean
+      type: object
+    immerle.radioUnshareRequest:
+      properties:
+        ids:
+          items:
+            type: string
+          type: array
+          uniqueItems: false
+      required:
+      - ids
       type: object
     immerle.ratingRequest:
       properties:
@@ -2555,6 +2600,9 @@ components:
           type: string
         name:
           type: string
+        shared:
+          description: Shared is true for a catalogue station an admin added for everyone.
+          type: boolean
         streamUrl:
           type: string
       required:
@@ -2570,6 +2618,7 @@ components:
       - languages
       - liked
       - name
+      - shared
       - streamUrl
       type: object
     immerle.streamURLs:
@@ -5142,6 +5191,49 @@ paths:
       summary: Toggle the radio feature
       tags:
       - admin
+  /admin/radio/import:
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              oneOf:
+              - type: object
+              - $ref: '#/components/schemas/immerle.radioImportRequest'
+                description: What to add
+                summary: body
+        description: What to add
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/immerle.radioImportView'
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/immerle.errorResponse'
+          description: Bad Request
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/immerle.errorResponse'
+          description: Not Found
+        "502":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/immerle.errorResponse'
+          description: Bad Gateway
+      security:
+      - BearerAuth: []
+      summary: Add catalogue stations for every user
+      tags:
+      - admin
   /admin/radio/stations:
     post:
       requestBody:
@@ -5231,6 +5323,33 @@ paths:
       security:
       - BearerAuth: []
       summary: Update a radio station
+      tags:
+      - admin
+  /admin/radio/unshare:
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              oneOf:
+              - type: object
+              - $ref: '#/components/schemas/immerle.radioUnshareRequest'
+                description: Station ids
+                summary: body
+        description: Station ids
+        required: true
+      responses:
+        "204":
+          description: No Content
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/immerle.errorResponse'
+          description: Bad Request
+      security:
+      - BearerAuth: []
+      summary: Take back stations added for every user
       tags:
       - admin
   /admin/settings:

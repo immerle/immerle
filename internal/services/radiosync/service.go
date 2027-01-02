@@ -25,6 +25,8 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"golang.org/x/sync/errgroup"
+
 	"github.com/immerle/immerle/internal/core"
 	"github.com/immerle/immerle/internal/models"
 	"github.com/immerle/immerle/internal/persistence"
@@ -301,6 +303,54 @@ func (s *Service) Keep(ctx context.Context, id string) error {
 	return s.repo.SaveBuiltin(ctx, st)
 }
 
+// Top returns the most popular stations of each country, or of the whole
+// catalogue without one.
+func (s *Service) Top(ctx context.Context, countries []string, genre, language string, top int) ([]models.RadioStation, error) {
+	if len(countries) == 0 {
+		countries = []string{""}
+	}
+	found := make([][]models.RadioStation, len(countries))
+	g, ctx := errgroup.WithContext(ctx)
+	g.SetLimit(maxDownloads)
+	for i, country := range countries {
+		g.Go(func() error {
+			q := Query{Country: country, Genre: genre, Language: language}
+			for len(found[i]) < top {
+				page, err := s.Search(ctx, q)
+				if err != nil {
+					return err
+				}
+				found[i] = append(found[i], page.Stations...)
+				if page.Next == nil || *page.Next <= q.Offset {
+					break
+				}
+				q.Offset = *page.Next
+			}
+			found[i] = found[i][:min(top, len(found[i]))]
+			return nil
+		})
+	}
+	err := g.Wait()
+	return slices.Concat(found...), err
+}
+
+// Share stores stations of the catalogue for everyone.
+func (s *Service) Share(ctx context.Context, stations []models.RadioStation) error {
+	ids := make([]string, len(stations))
+	for i, st := range stations {
+		ids[i] = st.ID
+		if _, err := s.repo.Get(ctx, st.ID); err == nil {
+			continue
+		} else if !errors.Is(err, persistence.ErrNotFound) {
+			return err
+		}
+		if err := s.repo.SaveBuiltin(ctx, st); err != nil {
+			return err
+		}
+	}
+	return s.repo.SetShared(ctx, ids, true)
+}
+
 func (s *Service) remember(stations []models.RadioStation) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -372,7 +422,7 @@ func (s *Service) Run(ctx context.Context) {
 	}
 }
 
-// Refresh updates the built-in stations that someone keeps, and removes the
+// Refresh updates the built-in stations that someone keeps or shares, and removes the
 // others. One that left the catalogue stays: it may still play.
 func (s *Service) Refresh(ctx context.Context) error {
 	// Nothing goes away as long as the catalogue has never answered.
