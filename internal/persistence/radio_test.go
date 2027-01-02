@@ -95,7 +95,7 @@ func TestRadioLikes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !liked[st.ID] {
+	if liked[st.ID].IsZero() {
 		t.Fatal("station not marked liked")
 	}
 	if starred, _ := store.Annotations.ListStarred(ctx, user.ID, models.ItemTrack); len(starred) != 0 {
@@ -110,7 +110,38 @@ func TestRadioLikes(t *testing.T) {
 	if err := store.Radio.SetLiked(ctx, user.ID, st.ID, false); err != nil {
 		t.Fatal(err)
 	}
-	if liked, _ := store.Radio.LikedIDs(ctx, user.ID); liked[st.ID] {
+	if liked, _ := store.Radio.LikedIDs(ctx, user.ID); !liked[st.ID].IsZero() {
 		t.Fatal("station still liked after unlike")
+	}
+}
+
+// Clients that cannot browse the catalogue get the stations the user picked and
+// the ones an admin added, not the thousands of built-in ones.
+func TestRadioListKept(t *testing.T) {
+	store := testutil.NewStore(t)
+	ctx := context.Background()
+	if err := store.Users.Create(ctx, models.User{ID: "u1", Username: "u", PasswordHash: "x", CreatedAt: time.Now()}); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Radio.SyncBuiltins(ctx, []models.RadioStation{
+		{ID: "builtin:liked", Name: "Liked", StreamURL: "https://a/s"}, {ID: "builtin:other", Name: "Other", StreamURL: "https://b/s"},
+	}, true); err != nil {
+		t.Fatal(err)
+	}
+	custom := models.RadioStation{ID: persistence.NewStationID(), Name: "Custom", StreamURL: "https://c/s", CreatedAt: time.Now(), UpdatedAt: time.Now()}
+	if err := store.Radio.Create(ctx, custom); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Radio.SetLiked(ctx, "u1", "builtin:liked", true); err != nil {
+		t.Fatal(err)
+	}
+	kept, err := store.Radio.ListKept(ctx, "u1")
+	if err != nil || len(kept) != 2 {
+		t.Fatalf("kept = %+v, err = %v", kept, err)
+	}
+	for _, st := range kept {
+		if st.Name == "Other" {
+			t.Fatal("a station nobody picked is listed")
+		}
 	}
 }

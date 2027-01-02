@@ -12170,6 +12170,8 @@ export interface components {
             builtin: boolean;
             /** @description Country is the station group code (e.g. "fr", "gb", "int"). */
             country: string;
+            /** @description CoverLight asks for a light background under the logo. */
+            coverLight: boolean;
             /**
              * @description CoverURL is the external logo source URL (for prefilling the admin edit
              *     form). Empty for built-ins, whose logo comes with the station list.
@@ -12177,12 +12179,17 @@ export interface components {
             coverUrl: string;
             /** @description Deletable is false for built-in stations (they can be edited, not removed). */
             deletable: boolean;
+            /** @description Genres are codes such as "jazz"; Languages are ISO 639 codes. */
+            genres: string[];
             /** @description HasCover tells clients whether to load the station cover endpoint. */
             hasCover: boolean;
             homepageUrl: string;
             id: string;
+            languages: string[];
             /** @description Liked is true when the caller has favorited this station. */
             liked: boolean;
+            /** @description LikedAt is when, for the liked ones. */
+            likedAt?: string;
             name: string;
             streamUrl: string;
         };

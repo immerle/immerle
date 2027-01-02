@@ -36,13 +36,14 @@ export function useRadioLike() {
     onMutate: async (v) => {
       await qc.cancelQueries({ queryKey: qk.radio });
       const prev = qc.getQueryData<RadioStation[]>(qk.radio);
-      qc.setQueryData<RadioStation[]>(qk.radio, (list) => (list ?? []).map((s) => (s.id === v.id ? { ...s, liked: v.liked } : s)));
+      qc.setQueryData<RadioStation[]>(qk.radio, (list) => (list ?? []).map((s) => (s.id === v.id ? { ...s, liked: v.liked, likedAt: v.liked ? new Date().toISOString() : undefined } : s)));
       return { prev };
     },
     onError: (_e, _v, ctx) => {
       if (ctx?.prev) qc.setQueryData(qk.radio, ctx.prev);
+      // Only then: the list is long, and already up to date otherwise.
+      void qc.invalidateQueries({ queryKey: qk.radio });
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: qk.radio }),
   });
 }
 

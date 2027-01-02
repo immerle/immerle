@@ -2463,6 +2463,9 @@ components:
         country:
           description: Country is the station group code (e.g. "fr", "gb", "int").
           type: string
+        coverLight:
+          description: CoverLight asks for a light background under the logo.
+          type: boolean
         coverUrl:
           description: |-
             CoverURL is the external logo source URL (for prefilling the admin edit
@@ -2472,6 +2475,12 @@ components:
           description: Deletable is false for built-in stations (they can be edited,
             not removed).
           type: boolean
+        genres:
+          description: Genres are codes such as "jazz"; Languages are ISO 639 codes.
+          items:
+            type: string
+          type: array
+          uniqueItems: false
         hasCover:
           description: HasCover tells clients whether to load the station cover endpoint.
           type: boolean
@@ -2479,9 +2488,17 @@ components:
           type: string
         id:
           type: string
+        languages:
+          items:
+            type: string
+          type: array
+          uniqueItems: false
         liked:
           description: Liked is true when the caller has favorited this station.
           type: boolean
+        likedAt:
+          description: LikedAt is when, for the liked ones.
+          type: string
         name:
           type: string
         streamUrl:
@@ -2489,11 +2506,14 @@ components:
       required:
       - builtin
       - country
+      - coverLight
       - coverUrl
       - deletable
+      - genres
       - hasCover
       - homepageUrl
       - id
+      - languages
       - liked
       - name
       - streamUrl

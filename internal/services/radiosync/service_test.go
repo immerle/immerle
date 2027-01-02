@@ -9,7 +9,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/immerle/immerle/internal/core"
 	"github.com/immerle/immerle/internal/models"
 	"github.com/immerle/immerle/internal/persistence"
 	"github.com/immerle/immerle/internal/testutil"
@@ -46,7 +45,25 @@ func list(stations ...string) string {
 }
 
 func entry(slug, cover string) string {
-	return `{"id":"builtin:` + slug + `","name":"` + slug + `","streamUrl":"https://` + slug + `.example/live","country":"fr","cover":"` + cover + `","future":1}`
+	return `{"id":"builtin:` + slug + `","name":"` + slug + `","streamUrl":"https://` + slug + `.example/live","country":"fr","genres":["jazz","<b>"],"languages":["fr"],"cover":"` + cover + `","coverBackground":"light","future":1}`
+}
+
+// logo returns the bytes served for a station, or "" when there is no logo.
+func logo(t *testing.T, svc *Service, store *persistence.Store, id string) string {
+	t.Helper()
+	st, err := store.Radio.Get(context.Background(), id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	file, err := svc.Cover(context.Background(), st)
+	if err != nil {
+		return ""
+	}
+	data, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(data)
 }
 
 func names(t *testing.T, store *persistence.Store) string {
@@ -95,27 +112,36 @@ func TestSyncUpdatesBuiltinsOnly(t *testing.T) {
 	if err != nil || st.StreamURL != "https://nrj.example/live" || !strings.HasSuffix(st.CoverArt, "/v1/covers/nrj.1.webp") {
 		t.Fatalf("station not refreshed: %+v %v", st, err)
 	}
-	if liked, _ := store.Radio.LikedIDs(ctx, "u1"); !liked["builtin:nrj"] {
+	if liked, _ := store.Radio.LikedIDs(ctx, "u1"); liked["builtin:nrj"].IsZero() {
 		t.Fatal("the like was lost")
 	}
-	if data, _ := os.ReadFile(core.RadioCoverPath(svc.coversDir, "builtin:nrj")); string(data) != webp {
-		t.Fatalf("logo not saved: %q", data)
+	if strings.Join(st.Genres, " ") != "jazz" || strings.Join(st.Languages, " ") != "fr" || !st.CoverLight {
+		t.Fatalf("details not synced: %+v", st)
 	}
 
-	// An unchanged logo is not downloaded again; a changed one is.
-	if err := svc.SyncNow(ctx); err != nil {
-		t.Fatal(err)
+	// A logo is downloaded when it is first shown, and only then.
+	if n := web.hits["/v1/covers/nrj.1.webp"]; n != 0 {
+		t.Fatalf("the sync downloaded the logo %d times", n)
+	}
+	for range 2 {
+		if got := logo(t, svc, store, "builtin:nrj"); got != webp {
+			t.Fatalf("logo = %q", got)
+		}
 	}
 	if n := web.hits["/v1/covers/nrj.1.webp"]; n != 1 {
 		t.Fatalf("logo downloaded %d times", n)
 	}
+	old := svc.coverPath("builtin:nrj", st.CoverArt)
 	web.files["/v1/stations.json"] = list(entry("nrj", "covers/nrj.2.webp"))
 	web.files["/v1/covers/nrj.2.webp"] = webp + "2"
 	if err := svc.SyncNow(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if data, _ := os.ReadFile(core.RadioCoverPath(svc.coversDir, "builtin:nrj")); string(data) != webp+"2" {
-		t.Fatalf("logo not replaced: %q", data)
+	if got := logo(t, svc, store, "builtin:nrj"); got != webp+"2" {
+		t.Fatalf("logo not replaced: %q", got)
+	}
+	if _, err := os.Stat(old); !os.IsNotExist(err) {
+		t.Fatalf("the replaced logo is still on disk: %v", err)
 	}
 }
 
@@ -178,10 +204,9 @@ func TestUnsafeCoversAreRefused(t *testing.T) {
 	if err := svc.SyncNow(ctx); err != nil {
 		t.Fatal(err)
 	}
-	all, _ := store.Radio.List(ctx)
-	for _, st := range all {
-		if st.CoverArt != "" {
-			t.Errorf("%s: cover %q accepted", st.Name, st.CoverArt)
+	for _, id := range []string{"builtin:a", "builtin:b", "builtin:c"} {
+		if got := logo(t, svc, store, id); got != "" {
+			t.Errorf("%s: logo %q accepted", id, got)
 		}
 	}
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -15,19 +16,29 @@ import (
 // RadioRepo persists internet radio stations.
 type RadioRepo struct{ *base }
 
-const radioCols = `id, name, stream_url, homepage_url, country, cover_art, builtin, sort_order, created_at, updated_at`
+const radioCols = `id, name, stream_url, homepage_url, country, genres, languages, cover_art, cover_light, builtin, sort_order, created_at, updated_at`
 
 func scanStation(s rowScanner) (models.RadioStation, error) {
 	var st models.RadioStation
-	var builtin int
+	var builtin, light int
+	var genres, languages string
 	var created, updated int64
-	if err := s.Scan(&st.ID, &st.Name, &st.StreamURL, &st.HomepageURL, &st.Country, &st.CoverArt, &builtin, &st.SortOrder, &created, &updated); err != nil {
+	if err := s.Scan(&st.ID, &st.Name, &st.StreamURL, &st.HomepageURL, &st.Country, &genres, &languages, &st.CoverArt, &light, &builtin, &st.SortOrder, &created, &updated); err != nil {
 		return st, err
 	}
-	st.Builtin = builtin != 0
+	st.Genres, st.Languages = splitCodes(genres), splitCodes(languages)
+	st.Builtin, st.CoverLight = builtin != 0, light != 0
 	st.CreatedAt = db.FromMillis(created)
 	st.UpdatedAt = db.FromMillis(updated)
 	return st, nil
+}
+
+// splitCodes reads a comma-separated column; the codes never hold a comma.
+func splitCodes(s string) []string {
+	if s == "" {
+		return []string{}
+	}
+	return strings.Split(s, ",")
 }
 
 // List returns all stations ordered by sort_order then name.
@@ -60,9 +71,25 @@ func (r *RadioRepo) ListForUser(ctx context.Context, userID string) ([]models.Ra
 		return nil, err
 	}
 	for i := range stations {
-		stations[i].Liked = liked[stations[i].ID]
+		stations[i].LikedAt, stations[i].Liked = liked[stations[i].ID]
 	}
 	return stations, nil
+}
+
+// ListKept returns the stations a user picked out of the catalogue, and the ones
+// an admin added for everyone: the short list, for clients that cannot browse.
+func (r *RadioRepo) ListKept(ctx context.Context, userID string) ([]models.RadioStation, error) {
+	stations, err := r.ListForUser(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	kept := []models.RadioStation{}
+	for _, st := range stations {
+		if st.Liked || !st.Builtin {
+			kept = append(kept, st)
+		}
+	}
+	return kept, nil
 }
 
 // Get returns a station by id, or ErrNotFound.
@@ -113,21 +140,22 @@ func (r *RadioRepo) SetLiked(ctx context.Context, userID, stationID string, like
 	return err
 }
 
-// LikedIDs returns the set of station ids the user has liked.
-func (r *RadioRepo) LikedIDs(ctx context.Context, userID string) (map[string]bool, error) {
-	rows, err := r.bquery(ctx, r.mel.New("annotations").Select("item_id").
+// LikedIDs returns the ids of the stations the user has liked, and when.
+func (r *RadioRepo) LikedIDs(ctx context.Context, userID string) (map[string]time.Time, error) {
+	rows, err := r.bquery(ctx, r.mel.New("annotations").Select("item_id, starred_at").
 		Where("user_id", "=", userID).Where("item_type", "=", "radio").WhereNotNull("starred_at"))
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	out := map[string]bool{}
+	out := map[string]time.Time{}
 	for rows.Next() {
 		var id string
-		if err := rows.Scan(&id); err != nil {
+		var at int64
+		if err := rows.Scan(&id, &at); err != nil {
 			return nil, err
 		}
-		out[id] = true
+		out[id] = db.FromMillis(at)
 	}
 	return out, rows.Err()
 }
@@ -135,7 +163,7 @@ func (r *RadioRepo) LikedIDs(ctx context.Context, userID string) (map[string]boo
 // SyncBuiltins makes the built-in stations match the published list: known ones
 // are refreshed, new ones are inserted. With prune, built-ins that are no longer
 // listed are removed; likes are kept, in case they come back. Custom stations
-// are never touched, nor are covers (see SetBuiltinCover). It is all or nothing.
+// are never touched. It is all or nothing.
 func (r *RadioRepo) SyncBuiltins(ctx context.Context, stations []models.RadioStation, prune bool) error {
 	return r.withTx(ctx, func(tx *sql.Tx) error {
 		exec := func(sb sqlBuilder) (int64, error) {
@@ -155,7 +183,8 @@ func (r *RadioRepo) SyncBuiltins(ctx context.Context, stations []models.RadioSta
 			ids = append(ids, s.ID)
 			updated, err := exec(r.mel.NewUpdate("radio_stations").
 				Set("name", s.Name).Set("stream_url", s.StreamURL).Set("homepage_url", s.HomepageURL).
-				Set("country", s.Country).Set("sort_order", i).Set("updated_at", now).
+				Set("country", s.Country).Set("genres", strings.Join(s.Genres, ",")).Set("languages", strings.Join(s.Languages, ",")).
+				Set("cover_art", s.CoverArt).Set("cover_light", db.Bool(s.CoverLight)).Set("sort_order", i).Set("updated_at", now).
 				Where("id", "=", s.ID).Where("builtin", "=", 1))
 			if err != nil {
 				return err
@@ -165,7 +194,8 @@ func (r *RadioRepo) SyncBuiltins(ctx context.Context, stations []models.RadioSta
 			}
 			if _, err := exec(r.mel.NewInsert("radio_stations").
 				Set("id", s.ID).Set("name", s.Name).Set("stream_url", s.StreamURL).Set("homepage_url", s.HomepageURL).
-				Set("country", s.Country).Set("cover_art", "").Set("builtin", 1).
+				Set("country", s.Country).Set("genres", strings.Join(s.Genres, ",")).Set("languages", strings.Join(s.Languages, ",")).
+				Set("cover_art", s.CoverArt).Set("cover_light", db.Bool(s.CoverLight)).Set("builtin", 1).
 				Set("sort_order", i).Set("created_at", now).Set("updated_at", now)); err != nil {
 				return err
 			}
@@ -176,13 +206,6 @@ func (r *RadioRepo) SyncBuiltins(ctx context.Context, stations []models.RadioSta
 		_, err := exec(r.mel.NewDelete("radio_stations").Where("builtin", "=", 1).Where("id", "NOT IN", ids...))
 		return err
 	})
-}
-
-// SetBuiltinCover records the logo of a built-in station.
-func (r *RadioRepo) SetBuiltinCover(ctx context.Context, id, coverArt string) error {
-	_, err := r.bexec(ctx, r.mel.NewUpdate("radio_stations").
-		Set("cover_art", coverArt).Where("id", "=", id).Where("builtin", "=", 1))
-	return err
 }
 
 // NewStationID returns a fresh id for a custom (non-builtin) station.

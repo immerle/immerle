@@ -18,6 +18,7 @@ import (
 	"github.com/immerle/immerle/internal/core"
 	"github.com/immerle/immerle/internal/lib/netguard"
 	"github.com/immerle/immerle/internal/models"
+	"github.com/immerle/immerle/internal/services/radiosync"
 )
 
 // radioRoutes mounts internet radio: listing and likes for everyone, station
@@ -65,16 +66,23 @@ type stationView struct {
 	HomepageURL string `json:"homepageUrl"`
 	// Country is the station group code (e.g. "fr", "gb", "int").
 	Country string `json:"country"`
-	Builtin bool   `json:"builtin"`
+	// Genres are codes such as "jazz"; Languages are ISO 639 codes.
+	Genres    []string `json:"genres" validate:"required"`
+	Languages []string `json:"languages" validate:"required"`
+	Builtin   bool     `json:"builtin"`
 	// Deletable is false for built-in stations (they can be edited, not removed).
 	Deletable bool `json:"deletable"`
 	// HasCover tells clients whether to load the station cover endpoint.
 	HasCover bool `json:"hasCover"`
+	// CoverLight asks for a light background under the logo.
+	CoverLight bool `json:"coverLight"`
 	// CoverURL is the external logo source URL (for prefilling the admin edit
 	// form). Empty for built-ins, whose logo comes with the station list.
 	CoverURL string `json:"coverUrl"`
 	// Liked is true when the caller has favorited this station.
 	Liked bool `json:"liked"`
+	// LikedAt is when, for the liked ones.
+	LikedAt *time.Time `json:"likedAt,omitempty" validate:"optional"`
 }
 
 // stationListView is the GET /radio body (stations is never null).
@@ -87,10 +95,14 @@ func toStationView(s models.RadioStation) stationView {
 	if strings.HasPrefix(s.CoverArt, "http") {
 		coverURL = s.CoverArt
 	}
+	var likedAt *time.Time
+	if s.Liked {
+		likedAt = &s.LikedAt
+	}
 	return stationView{
 		ID: s.ID, Name: s.Name, StreamURL: s.StreamURL, HomepageURL: s.HomepageURL,
-		Country: s.Country, Builtin: s.Builtin, Deletable: !s.Builtin,
-		HasCover: s.CoverArt != "", CoverURL: coverURL, Liked: s.Liked,
+		Country: s.Country, Genres: s.Genres, Languages: s.Languages, Builtin: s.Builtin, Deletable: !s.Builtin,
+		HasCover: s.CoverArt != "", CoverLight: s.CoverLight, CoverURL: coverURL, Liked: s.Liked, LikedAt: likedAt,
 	}
 }
 
@@ -295,19 +307,34 @@ func (h *Handler) handleRadioCover(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := radioPathID(r)
+	st, err := h.Radio.Get(r.Context(), id)
+	if err != nil || st.CoverArt == "" {
+		http.NotFound(w, r)
+		return
+	}
+	if radiosync.IsSynced(st.CoverArt) {
+		if h.RadioSync == nil {
+			http.NotFound(w, r)
+			return
+		}
+		file, err := h.RadioSync.Cover(r.Context(), st)
+		if err != nil {
+			if r.Context().Err() == nil {
+				h.Logger.Warn("radio station logo not available", "id", id, "error", err)
+			}
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Cache-Control", "public, max-age=86400")
+		http.ServeFile(w, r, file)
+		return
+	}
 	path := core.RadioCoverPath(h.CoversDir, id)
 	if _, err := os.Stat(path); err == nil {
 		w.Header().Set("Cache-Control", "public, max-age=86400")
 		http.ServeFile(w, r, path)
 		return
 	}
-	st, err := h.Radio.Get(r.Context(), id)
-	if err != nil || st.CoverArt == "" {
-		http.NotFound(w, r)
-		return
-	}
-	// Only a custom logo URL is fetched here. Synced logos are put on disk by
-	// radiosync: when one is missing, fetchRadioCover refuses its "synced:" scheme.
 	data, ctype, err := fetchRadioCover(r.Context(), st.CoverArt)
 	if err != nil {
 		http.NotFound(w, r)

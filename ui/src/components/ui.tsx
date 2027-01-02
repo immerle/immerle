@@ -307,23 +307,30 @@ export function Select<T extends string>({
   value,
   options,
   onChange,
+  trigger,
 }: {
   value: T;
   options: { value: T; label: string }[];
   onChange: (v: T) => void;
+  /** Draws the control that opens the list, in place of the default field. */
+  trigger?: (label: string, open: () => void) => ReactNode;
 }) {
   const colors = useColors();
   const [open, setOpen] = useState(false);
   const current = options.find((o) => o.value === value);
   return (
     <>
-      <Pressable
-        onPress={() => setOpen(true)}
-        className="flex-row items-center justify-between rounded-xl border border-border bg-surface-alt px-3 py-2.5 web:hover:brightness-hover active:opacity-70"
-      >
-        <Text className="text-base text-foreground">{current?.label ?? value}</Text>
-        <Ionicon name="chevron-down" size={18} color={colors.muted} />
-      </Pressable>
+      {trigger ? (
+        trigger(current?.label ?? value, () => setOpen(true))
+      ) : (
+        <Pressable
+          onPress={() => setOpen(true)}
+          className="flex-row items-center justify-between rounded-xl border border-border bg-surface-alt px-3 py-2.5 web:hover:brightness-hover active:opacity-70"
+        >
+          <Text className="text-base text-foreground">{current?.label ?? value}</Text>
+          <Ionicon name="chevron-down" size={18} color={colors.muted} />
+        </Pressable>
+      )}
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable className="flex-1 justify-center bg-black/40 px-8" onPress={() => setOpen(false)}>
           {/* Own onPress (stopping propagation) keeps the backdrop's dismiss from

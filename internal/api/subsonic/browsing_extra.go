@@ -319,11 +319,13 @@ func (h *Handler) radioEnabled() bool {
 	return h.Settings == nil || h.Settings.RadioEnabled()
 }
 
+// handleGetInternetRadioStations lists the stations the user kept: clients show
+// them in one flat list, where the whole catalogue could not be used.
 func (h *Handler) handleGetInternetRadioStations(w http.ResponseWriter, r *http.Request) {
 	resp := newResponse()
 	resp.InternetRadioStations = &InternetRadioStations{}
 	if h.radioEnabled() && h.Radio != nil {
-		stations, err := h.Radio.List(r.Context())
+		stations, err := h.Radio.ListKept(r.Context(), userFrom(r.Context()).ID)
 		if err != nil {
 			h.failInternal(w, r, err)
 			return
