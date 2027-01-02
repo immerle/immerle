@@ -41,6 +41,7 @@
     "emptySubtitle": "Votre musique apparaît ici une fois scannée par le serveur.",
     "noGenres": "Aucun de vos fichiers n'indique de genre.",
     "filterArtists": "Filtrer les artistes",
+    "jumpToLetter": "Aller à une lettre",
     "tracks": "Morceaux",
     "filterTracks": "Filtrer les morceaux",
     "sortBy": "Trier par {{column}}",
