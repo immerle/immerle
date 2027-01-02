@@ -6,7 +6,7 @@ ALTER TABLE radio_stations ADD COLUMN genres TEXT NOT NULL DEFAULT '';
 ALTER TABLE radio_stations ADD COLUMN languages TEXT NOT NULL DEFAULT '';
 -- +goose StatementEnd
 -- +goose StatementBegin
-ALTER TABLE radio_stations ADD COLUMN cover_light INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE radio_stations ADD COLUMN cover_light BIGINT NOT NULL DEFAULT 0;
 -- +goose StatementEnd
 
 -- +goose Down
