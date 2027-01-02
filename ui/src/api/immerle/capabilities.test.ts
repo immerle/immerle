@@ -30,6 +30,12 @@ describe('adaptCapabilities', () => {
     expect(caps.features.immerleAuth).toBe(false);
   });
 
+  it('detects QR login only on servers that advertise it', () => {
+    const caps = adaptCapabilities({ server: 'immerle', protocolVersion: '1.0.0', capabilities: { devicePairing: { version: 1 } } });
+    expect(caps.features.devicePairing).toBe(true);
+    expect(SUBSONIC_ONLY_CAPABILITIES.features.devicePairing).toBe(false);
+  });
+
   it('treats activityFeed or shares as social too', () => {
     const caps = adaptCapabilities({
       server: 'immerle',

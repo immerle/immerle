@@ -1,7 +1,8 @@
 import { Text, View } from 'react-native';
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useDevices, useTokenMutations } from '../src/query/account';
-import { Badge, Card, EmptyState, ErrorState, IconButton, Loading } from '../src/components/ui';
+import { useAuth } from '../src/auth/store';
+import { Badge, Button, Card, EmptyState, ErrorState, IconButton, Loading } from '../src/components/ui';
 import { AdminHeader, AdminScroll } from '../src/components/AdminUI';
 import { Ionicon } from '../src/components/Ionicon';
 import { APITokenView } from '../src/api/immerleApi';
@@ -18,6 +19,7 @@ export default function Devices() {
   const t = useT();
   const q = useDevices();
   const { revoke } = useTokenMutations();
+  const canPair = useAuth((s) => s.client?.has('devicePairing') ?? false);
 
   const confirmRevoke = (id: string, label: string) =>
     confirm({
@@ -33,6 +35,11 @@ export default function Devices() {
       <AdminScroll
         header={<AdminHeader title={t('tools.devices.title')} subtitle={t('tools.devices.subtitle')} />}
       >
+        {canPair ? (
+          <View className="flex-row">
+            <Button title={t('components.topbar.signInPhone')} icon="qr-code-outline" size="sm" onPress={() => router.push('/pair-device' as never)} />
+          </View>
+        ) : null}
         {q.isLoading ? (
           <Loading />
         ) : q.isError ? (

@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, Text, View } from 'react-native';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useAuth } from '../src/auth/store';
 import { safeReturnTo } from '../src/auth/routeGuard';
 import { useSelfServer } from '../src/api/selfServer';
 import { Button, Field } from '../src/components/ui';
 import { AuthShell } from '../src/components/AuthShell';
+import { QrLoginIntro } from '../src/components/QrLoginIntro';
 import { Ionicon } from '../src/components/Ionicon';
 import { useColors } from '../src/theme/colors';
 import { useT } from '../src/i18n/store';
@@ -15,6 +16,10 @@ import { useT } from '../src/i18n/store';
  * instance (ping) before persisting them to secure storage, then enters the
  * app. The raw password never leaves this screen — only the derived salted
  * token is stored.
+ *
+ * On a phone the first screen is QR login (`QrLoginIntro`), and this form the
+ * fallback. A browser or the desktop app has nothing to scan with, so it keeps
+ * the form.
  */
 export default function Login() {
   const t = useT();
@@ -22,7 +27,8 @@ export default function Login() {
   const login = useAuth((s) => s.login);
   const error = useAuth((s) => s.error);
   const status = useAuth((s) => s.status);
-  const { returnTo } = useLocalSearchParams<{ returnTo?: string | string[] }>();
+  // ?password=1 opens the form directly (e.g. from the scanner when the camera is refused).
+  const { returnTo, password: passwordParam } = useLocalSearchParams<{ returnTo?: string | string[]; password?: string }>();
   const destination = safeReturnTo(returnTo);
 
   // Pre-fill with the origin when this app is served by its own Immerle binary.
@@ -36,9 +42,11 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [reveal, setReveal] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [withPassword, setWithPassword] = useState(Platform.OS === 'web' || passwordParam === '1');
 
   // Already signed in: don't let an authenticated user land back on login.
   if (status === 'authenticated') return <Redirect href={destination as never} />;
+  if (!withPassword) return <QrLoginIntro onUsePassword={() => setWithPassword(true)} />;
 
   const canSubmit = !!(serverUrl.trim() && username.trim() && password.length > 0);
 
@@ -60,6 +68,11 @@ export default function Login() {
       subtitle={t('auth.login.subtitle')}
       footer={
         <>
+          {Platform.OS !== 'web' ? (
+            <Pressable onPress={() => setWithPassword(false)} accessibilityRole="link" className="web:hover:brightness-hover active:opacity-60">
+              <Text className="text-sm font-medium text-primary">{t('auth.qr.title')}</Text>
+            </Pressable>
+          ) : null}
           <Pressable onPress={() => router.push('/setup' as never)} className="web:hover:brightness-hover active:opacity-60">
             <Text className="text-sm font-medium text-primary">{t('auth.login.setupLink')}</Text>
           </Pressable>

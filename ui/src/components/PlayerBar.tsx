@@ -33,7 +33,7 @@ import { text } from '../theme/text';
 
 // Routes where the docked bar should not appear (its own full-screen surfaces,
 // and pre-auth screens).
-const HIDDEN_ON = ['/player', '/queue', '/login', '/setup'];
+const HIDDEN_ON = ['/player', '/queue', '/login', '/setup', '/pair', '/scan'];
 
 // Main tab routes. On mobile these render their own player *above* the tab bar
 // (see the tabs layout), so the root-docked bar yields to that embedded copy.

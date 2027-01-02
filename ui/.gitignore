@@ -47,3 +47,6 @@ android/
 
 expo-env.d.ts
 # @end expo-cli
+# Playwright (npm run e2e)
+test-results/
+playwright-report/

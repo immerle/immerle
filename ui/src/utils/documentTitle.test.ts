@@ -15,6 +15,8 @@ describe('localized document titles', () => {
     expect(documentTitle('/queue')).toBe('Queue · Immerle');
     expect(documentTitle('/cast-target')).toBe('Play on · Immerle');
     expect(documentTitle('/admin/users')).toBe('Users · Immerle');
+    expect(documentTitle('/pair')).toBe('Sign in · Immerle');
+    expect(documentTitle('/pair-device')).toBe('Sign in a phone · Immerle');
   });
 
   it('resolves the same route again after switching languages', () => {

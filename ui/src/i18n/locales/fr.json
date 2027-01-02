@@ -291,6 +291,7 @@
     "importSubtitle": "Depuis Spotify et autres plateformes",
     "devicesTitle": "Appareils connectés",
     "devicesSubtitle": "Sessions de lecture actives",
+    "signInPhoneSubtitle": "Afficher un QR code pour vous connecter sur votre téléphone",
     "apiTitle": "API",
     "apiSubtitle": "Gérer vos tokens d'accès",
     "scrobbleSection": "Scrobble & suggestions",
@@ -358,7 +359,11 @@
     "token_create_failed": "Impossible de créer le token.",
     "token_revoke_failed": "Impossible de révoquer le token.",
     "theme_failed": "Impossible de charger le thème.",
-    "theme_update_failed": "Impossible de mettre à jour le thème."
+    "theme_update_failed": "Impossible de mettre à jour le thème.",
+    "invalid_pairing_code": "Ce code ne fonctionne plus. Affichez-en un nouveau sur votre autre appareil et scannez-le à nouveau.",
+    "pairing_account_mismatch": "Le serveur a répondu pour un autre compte que celui affiché. Aucune connexion n'a été faite.",
+    "already_signed_in": "Vous êtes déjà connecté.",
+    "pairing_failed": "Impossible d'obtenir un code de connexion."
   },
   "auth": {
     "passwordHide": "Masquer le mot de passe",
@@ -380,6 +385,39 @@
       "usernamePlaceholder": "utilisateur",
       "passwordLabel": "Mot de passe",
       "submit": "Se connecter"
+    },
+    "qr": {
+      "title": "Se connecter avec un QR code",
+      "step1": "Sur un ordinateur ou un téléphone où vous utilisez déjà Immerle, ouvrez Immerle.",
+      "step2": "Touchez votre photo en haut à droite, puis {{menu}}.",
+      "step3": "Scannez le code qui s'affiche.",
+      "scan": "Scanner le QR code",
+      "noDevice": "Connecté nulle part pour l'instant ? Ouvrez l'adresse de votre Immerle dans un navigateur web et connectez-vous d'abord là.",
+      "usePassword": "Utiliser plutôt un mot de passe"
+    },
+    "scan": {
+      "hint": "Visez le QR code affiché sur votre autre appareil.",
+      "notImmerle": "Ce n'est pas un code de connexion Immerle.",
+      "permissionTitle": "Accès à l'appareil photo nécessaire",
+      "permissionText": "Immerle n'utilise l'appareil photo que pour lire le QR code. Vous pouvez l'autoriser dans les réglages du téléphone.",
+      "allow": "Autoriser l'appareil photo",
+      "openSettings": "Ouvrir les réglages",
+      "unavailable": "Scanner un code nécessite l'application Immerle sur un téléphone.",
+      "cancel": "Annuler"
+    },
+    "pair": {
+      "confirmTitle": "Se connecter à Immerle ?",
+      "server": "Serveur",
+      "account": "Compte",
+      "signIn": "Se connecter",
+      "cancel": "Annuler",
+      "insecure": "Cette connexion n'est pas chiffrée (http) et sort de votre réseau local : quelqu'un sur le trajet pourrait lire votre connexion. Ne continuez que si vous faites confiance à ce serveur et à ce réseau.",
+      "invalidLink": "Ce lien n'est pas un lien de connexion Immerle valide.",
+      "alreadySignedIn": "Vous êtes déjà connecté en tant que {{username}}. Déconnectez-vous d'abord pour utiliser un autre compte.",
+      "goHome": "Aller sur Immerle",
+      "chooseTitle": "Se connecter sur ce téléphone",
+      "openApp": "Ouvrir dans l'application Immerle",
+      "continueBrowser": "Continuer dans ce navigateur"
     },
     "setup": {
       "errPasswordShort": "Ce mot de passe est trop court : 8 caractères minimum.",
@@ -1132,6 +1170,22 @@
       "skipped": { "one": "{{count}} fichier non audio ignoré", "other": "{{count}} fichiers non audio ignorés" }
     }
   },
+  "pairDevice": {
+    "subtitle": "Le code change toutes les 2 minutes.",
+    "instruction": "Sur votre téléphone, ouvrez Immerle et touchez {{button}}.",
+    "account": "Compte : {{name}}",
+    "offline": "Le serveur ne répond pas. Nouvel essai…",
+    "signedIn": "{{device}} est connecté.",
+    "notYou": "Ce n'est pas vous ? Déconnectez-le",
+    "signedOut": "{{device}} a été déconnecté.",
+    "another": "Connecter un autre téléphone",
+    "done": "Terminé",
+    "cantConnect": "Le téléphone n'arrive pas à se connecter ?",
+    "cantConnectHint": "Le téléphone doit joindre le serveur à cette adresse. Si elle ne marche que sur cet ordinateur, ou utilise un nom que votre téléphone ne connaît pas, saisissez une adresse que le téléphone peut utiliser, comme http://192.168.1.20:4533.",
+    "addressLabel": "Adresse du serveur pour le téléphone",
+    "loopback": "{{address}} ne marche que sur cet ordinateur. Saisissez une adresse que votre téléphone peut joindre, comme http://192.168.1.20:4533.",
+    "badAddress": "Saisissez une adresse complète commençant par http:// ou https://."
+  },
   "tools": {
     "import": {
       "title": "Importer une playlist",
@@ -1302,7 +1356,8 @@
       "accountMenu": "Menu du compte",
       "myProfile": "Mon profil",
       "settings": "Réglages",
-      "administration": "Administration"
+      "administration": "Administration",
+      "signInPhone": "Connecter un téléphone"
     },
     "trackMenu": {
       "playNow": "Lire maintenant",

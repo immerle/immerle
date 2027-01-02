@@ -2,7 +2,7 @@
   "expo": {
     "name": "Immerle",
     "slug": "immerle-app",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "immerle",
@@ -55,6 +55,14 @@
       "./plugins/withFmtConsteval",
       "expo-image",
       "expo-status-bar",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Immerle uses the camera only to scan the QR code that signs you in.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
       [
         "expo-build-properties",
         {

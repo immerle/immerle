@@ -4460,6 +4460,194 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/pairings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a QR login code
+         * @description Returns a one-time code, valid 3 minutes, that a phone redeems at POST /auth/pairings/redeem for its own device token. Show it as https://<server>/pair#user=<username>&code=<code>. At most two codes are pending per user: creating a third voids the oldest.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.pairingView"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/pairings/redeem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Redeem a QR login code
+         * @description Trades a one-time code from POST /auth/pairings for a device token of its owner (a personal access token marked as a device). The code is used up. A wrong, used or expired code gives 401 invalid_pairing_code.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            /** @description Code and device name */
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never> | components["schemas"]["immerle.redeemPairingRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.redeemedPairingView"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/pairings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read a QR login code's status
+         * @description Pending or redeemed, with the new device once redeemed. 404 once the code expired, was replaced or voided, or belongs to someone else.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Pairing id */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.pairingStatusView"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/sessions": {
         parameters: {
             query?: never;
@@ -11834,6 +12022,22 @@ export interface components {
         "immerle.okView": {
             ok: boolean;
         };
+        "immerle.pairingStatusView": {
+            /** @description DeviceID is the new device's token id (revoke it with DELETE /tokens/{id}). */
+            deviceId?: string;
+            deviceName?: string;
+            /**
+             * @description Status is "pending" or "redeemed".
+             * @enum {string}
+             */
+            status: "pending" | "redeemed";
+        };
+        "immerle.pairingView": {
+            code: string;
+            expiresAt: string;
+            id: string;
+            username: string;
+        };
         "immerle.participantView": {
             name: string;
             role: string;
@@ -12171,6 +12375,17 @@ export interface components {
         };
         "immerle.ratingRequest": {
             rating?: number;
+        };
+        "immerle.redeemPairingRequest": {
+            code: string;
+            /** @description Device is the new device's name, as listed in Connected devices. */
+            device?: string;
+        };
+        "immerle.redeemedPairingView": {
+            /** @description ID is the token id, to revoke it on sign-out. */
+            id: string;
+            token: string;
+            username: string;
         };
         "immerle.reorderRequest": {
             order?: string[];

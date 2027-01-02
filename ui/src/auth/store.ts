@@ -55,6 +55,13 @@ interface AuthState {
     username: string;
     password: string;
   }) => Promise<void>;
+  /**
+   * Sign in with a QR login code (see `pairing.ts`). `username` is the account
+   * the code claimed to be for, as shown to the user before they confirmed.
+   * Rejects with an Error whose message is an `errors.*` key. Never replaces an
+   * existing session.
+   */
+  pair: (input: { serverUrl: string; username: string; code: string }) => Promise<void>;
   logout: () => Promise<void>;
   clearError: () => void;
 }
@@ -77,6 +84,31 @@ async function nativeLogin(serverUrl: string, username: string, password: string
     throw new Error(tok.error?.error?.message ?? 'could not create an access token');
   }
   return { serverUrl, username, apiToken: tok.data.token, tokenId: tok.data.id ?? '' };
+}
+
+/**
+ * QR login: trade a one-time code for this install's own device token. If the
+ * server says the code belongs to another account than the one the user
+ * confirmed, the new token is revoked and the sign-in refused.
+ */
+async function pairLogin(serverUrl: string, expectedUsername: string, code: string): Promise<StoredAuth> {
+  let res;
+  try {
+    res = await createImmerleApi(serverUrl).POST('/auth/pairings/redeem', { body: { code, device: deviceLabel() } });
+  } catch {
+    throw new Error('server_unreachable');
+  }
+  if (!res.data?.token) {
+    throw new Error(res.response.status === 401 ? 'invalid_pairing_code' : 'server_unreachable');
+  }
+  const { token, id, username } = res.data;
+  if (username !== expectedUsername) {
+    await createAuthedImmerleApi(serverUrl, token)
+      .DELETE('/tokens/{id}', { params: { path: { id } } })
+      .catch(() => undefined);
+    throw new Error('pairing_account_mismatch');
+  }
+  return { serverUrl, username, apiToken: token, tokenId: id };
 }
 
 /**
@@ -148,6 +180,13 @@ async function reconcileInBackground(stored: StoredAuth): Promise<void> {
   }
 }
 
+/** Shared end of every sign-in: build the client, save the token, enter the app. */
+async function finishSignIn(stored: StoredAuth): Promise<void> {
+  const client = await buildClient(stored);
+  await setSecureItem(STORAGE_KEYS.credentials, JSON.stringify(stored));
+  useAuth.setState({ status: 'authenticated', client, displayName: client.displayName, error: null });
+}
+
 export const useAuth = create<AuthState>((set, get) => ({
   status: 'idle',
   client: null,
@@ -203,10 +242,12 @@ export const useAuth = create<AuthState>((set, get) => ({
       });
       throw e;
     }
+    await finishSignIn(stored);
+  },
 
-    const client = await buildClient(stored);
-    await setSecureItem(STORAGE_KEYS.credentials, JSON.stringify(stored));
-    set({ status: 'authenticated', client, displayName: client.displayName, error: null });
+  pair: async ({ serverUrl, username, code }) => {
+    if (get().status === 'authenticated') throw new Error('already_signed_in');
+    await finishSignIn(await pairLogin(normalizeServerUrl(serverUrl), username, code));
   },
 
   logout: async () => {

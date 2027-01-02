@@ -5,7 +5,11 @@ describe('auth route guard', () => {
     expect(isPublicAuthPath('/')).toBe(true);
     expect(isPublicAuthPath('/login')).toBe(true);
     expect(isPublicAuthPath('/setup')).toBe(true);
+    expect(isPublicAuthPath('/pair')).toBe(true);
+    expect(isPublicAuthPath('/scan')).toBe(true);
     expect(isPublicAuthPath('/album/123')).toBe(false);
+    // Showing a QR code needs a session.
+    expect(isPublicAuthPath('/pair-device')).toBe(false);
   });
 
   it('preserves a protected deep link through login or first-run setup', () => {

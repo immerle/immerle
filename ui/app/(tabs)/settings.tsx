@@ -327,6 +327,9 @@ export default function Settings() {
 
       <Card className="gap-2">
         <CardTitle icon="key" title={t('settings.access')} />
+        {client?.has('devicePairing') ? (
+          <NavRow icon="qr-code-outline" title={t('components.topbar.signInPhone')} subtitle={t('settings.signInPhoneSubtitle')} href="/pair-device" />
+        ) : null}
         {client?.isFeatureEnabled('wrapped') ? (
           <NavRow icon="sparkles-outline" title={t('wrapped.entryTitle')} subtitle={t('wrapped.entrySubtitle')} href="/wrapped" />
         ) : null}

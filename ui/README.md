@@ -107,6 +107,24 @@ npx expo export --platform web   # bundle web statique → OK (27 routes)
 > Conformité OpenSubsonic : tester contre des **clients réels** à chaque jalon
 > API, pas seulement en unitaire.
 
+### Tests de bout en bout (optionnels)
+
+`e2e/` contient des tests Playwright lancés à la demande, jamais en CI ni par
+`npm test`. Ils compilent le serveur avec le build web courant et le démarrent
+sur un port libre, avec une base SQLite et un dossier de données temporaires et
+un admin jetable. Le navigateur l'appelle `immerle.test` (résolu vers la
+machine locale par Chromium), car l'écran du QR code refuse `localhost`.
+
+```bash
+npm run export:web                  # obligatoire : les tests utilisent ui/dist
+npx playwright install chromium     # la première fois
+npm run e2e                         # largeur bureau puis téléphone
+E2E_SCREENSHOTS=/tmp/shots npm run e2e   # garde aussi des captures d'écran
+```
+
+Il faut Go sur le `PATH`. `pairing.spec.ts` couvre la connexion d'un
+téléphone par QR code : le code est lu dans une vraie capture d'écran.
+
 ## Légalité & confidentialité
 
 - **Catalogue à la demande** : les téléchargements proviennent de **providers
