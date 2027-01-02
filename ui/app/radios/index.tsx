@@ -168,7 +168,8 @@ function Explorer({ countries, counts, wide, onMoreChange }: { countries: RadioC
   // The page scrolls, and knows when more stations are needed.
   useEffect(() => onMoreChange(more));
 
-  const count = t('radio.stationCount', { count: first?.total ?? 0, formatted: formatCount(first?.total ?? 0) });
+  // While the next list loads, the previous one is still there: its total is not.
+  const count = q.isPlaceholderData ? '…' : t('radio.stationCount', { count: first?.total ?? 0, formatted: formatCount(first?.total ?? 0) });
   const place = country === WORLD ? t('radio.world') : radioCountryName(country);
   const columns = Math.max(2, Math.floor((gridWidth + GAP) / (150 + GAP)));
   const size = Math.floor((gridWidth - GAP * (columns - 1)) / columns);
