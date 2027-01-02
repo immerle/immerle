@@ -16,18 +16,18 @@ import (
 // RadioRepo persists internet radio stations.
 type RadioRepo struct{ *base }
 
-const radioCols = `id, name, stream_url, homepage_url, country, genres, languages, cover_art, cover_light, builtin, sort_order, created_at, updated_at`
+const radioCols = `id, name, stream_url, homepage_url, country, genres, languages, cover_art, cover_light, builtin, shared, sort_order, created_at, updated_at`
 
 func scanStation(s rowScanner) (models.RadioStation, error) {
 	var st models.RadioStation
-	var builtin, light int
+	var builtin, light, shared int
 	var genres, languages string
 	var created, updated int64
-	if err := s.Scan(&st.ID, &st.Name, &st.StreamURL, &st.HomepageURL, &st.Country, &genres, &languages, &st.CoverArt, &light, &builtin, &st.SortOrder, &created, &updated); err != nil {
+	if err := s.Scan(&st.ID, &st.Name, &st.StreamURL, &st.HomepageURL, &st.Country, &genres, &languages, &st.CoverArt, &light, &builtin, &shared, &st.SortOrder, &created, &updated); err != nil {
 		return st, err
 	}
 	st.Genres, st.Languages = splitCodes(genres), splitCodes(languages)
-	st.Builtin, st.CoverLight = builtin != 0, light != 0
+	st.Builtin, st.CoverLight, st.Shared = builtin != 0, light != 0, shared != 0
 	st.CreatedAt = db.FromMillis(created)
 	st.UpdatedAt = db.FromMillis(updated)
 	return st, nil
@@ -85,7 +85,7 @@ func (r *RadioRepo) ListKept(ctx context.Context, userID string) ([]models.Radio
 	}
 	kept := []models.RadioStation{}
 	for _, st := range stations {
-		if st.Liked || !st.Builtin {
+		if st.Liked || st.Shared || !st.Builtin {
 			kept = append(kept, st)
 		}
 	}
@@ -178,9 +178,23 @@ func (r *RadioRepo) SaveBuiltin(ctx context.Context, st models.RadioStation) err
 	return err
 }
 
-// PruneBuiltins removes the built-in stations that nobody likes.
+// SetShared adds stations of the catalogue for everyone, or takes them back.
+func (r *RadioRepo) SetShared(ctx context.Context, ids []string, shared bool) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	args := make([]any, len(ids))
+	for i, id := range ids {
+		args[i] = id
+	}
+	_, err := r.bexec(ctx, r.mel.NewUpdate("radio_stations").Set("shared", db.Bool(shared)).
+		Where("builtin", "=", 1).Where("id", "IN", args...))
+	return err
+}
+
+// PruneBuiltins removes the built-in stations that nobody likes or shares.
 func (r *RadioRepo) PruneBuiltins(ctx context.Context) error {
-	_, err := r.exec(ctx, `DELETE FROM radio_stations WHERE builtin = 1 AND NOT EXISTS
+	_, err := r.exec(ctx, `DELETE FROM radio_stations WHERE builtin = 1 AND shared = 0 AND NOT EXISTS
 		(SELECT 1 FROM annotations a WHERE a.item_type = 'radio' AND a.item_id = radio_stations.id AND a.starred_at IS NOT NULL)`)
 	return err
 }

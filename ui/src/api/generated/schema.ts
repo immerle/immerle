@@ -2470,6 +2470,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/radio/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add catalogue stations for every user */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            /** @description What to add */
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never> | components["schemas"]["immerle.radioImportRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.radioImportView"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description Bad Gateway */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/radio/stations": {
         parameters: {
             query?: never;
@@ -2598,6 +2666,54 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/radio/unshare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take back stations added for every user */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            /** @description Station ids */
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never> | components["schemas"]["immerle.radioUnshareRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -12009,6 +12125,21 @@ export interface components {
                 [key: string]: number;
             };
         };
+        "immerle.radioImportRequest": {
+            /** @description Countries are codes; none is the whole catalogue. */
+            countries?: string[];
+            genre?: string;
+            ids?: string[];
+            language?: string;
+            /** @description Preview counts without adding anything. */
+            preview?: boolean;
+            top?: number;
+        };
+        "immerle.radioImportView": {
+            added: number;
+            /** @description Found is how many stations match, Added how many were not shared yet. */
+            found: number;
+        };
         "immerle.radioPageView": {
             genres: {
                 [key: string]: number;
@@ -12034,6 +12165,9 @@ export interface components {
         };
         "immerle.radioToggleRequest": {
             enabled?: boolean;
+        };
+        "immerle.radioUnshareRequest": {
+            ids: string[];
         };
         "immerle.ratingRequest": {
             rating?: number;
@@ -12396,6 +12530,8 @@ export interface components {
             /** @description LikedAt is when, for the liked ones. */
             likedAt?: string;
             name: string;
+            /** @description Shared is true for a catalogue station an admin added for everyone. */
+            shared: boolean;
             streamUrl: string;
         };
         "immerle.streamURLs": {

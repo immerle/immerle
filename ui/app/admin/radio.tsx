@@ -6,6 +6,7 @@ import { useAuth } from '../../src/auth/store';
 import { RadioStation } from '../../src/api/immerle/types';
 import { Button, Card, ErrorState, Field, IconButton, Loading } from '../../src/components/ui';
 import { AdminHeader, AdminScroll } from '../../src/components/AdminUI';
+import { RadioShare } from '../../src/components/RadioShare';
 import { StationCover } from '../../src/components/StationCover';
 import { useColors } from '../../src/theme/colors';
 import { useT } from '../../src/i18n/store';
@@ -48,6 +49,8 @@ export default function AdminRadio() {
     <>
       <Stack.Screen options={{ headerShown: false }} />
       <AdminScroll header={<AdminHeader title={t('radio.manageTitle')} subtitle={t('radio.manageSubtitle')} />}>
+        {q.data?.catalogue ? <RadioShare shared={q.data.stations.filter((s) => s.shared)} /> : null}
+        <Text className={`px-1 pt-3 ${text.section}`}>{t('radio.custom')}</Text>
         <Button title={t('radio.add')} icon="add" onPress={() => setDraft({ ...EMPTY })} />
         {/* Built-in stations are server-managed and not editable here. */}
         {custom.length === 0 ? (

@@ -1,7 +1,7 @@
 import { InfiniteData, keepPreviousData, QueryClient, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../auth/store';
 import type { RadioPage, RadioStationList } from '../api/immerleApi';
-import { RadioSearch, RadioStation } from '../api/immerle/types';
+import { RadioImport, RadioSearch, RadioStation } from '../api/immerle/types';
 import { qk } from './keys';
 
 type StationBody = { name: string; streamUrl: string; homepageUrl?: string; coverUrl?: string };
@@ -69,7 +69,7 @@ function setLiked(qc: QueryClient, station: RadioStation, liked: boolean) {
     if (!list) return list;
     if (!list.stations.some((s) => s.id === station.id)) return { ...list, stations: [...list.stations, next] };
     // Out of "My stations", one of the catalogue is not of this server any more.
-    const gone = !liked && station.builtin && list.catalogue;
+    const gone = !liked && station.builtin && !station.shared && list.catalogue;
     return { ...list, stations: gone ? list.stations.filter((s) => s.id !== station.id) : list.stations.map(swap) };
   });
   qc.setQueriesData<Pages>({ queryKey: qk.radioSearches }, (all) => all && { ...all, pages: all.pages.map((p) => ({ ...p, stations: p.stations.map(swap) })) });
@@ -91,6 +91,27 @@ export function useRadioLike() {
       void qc.invalidateQueries({ queryKey: qk.radio });
     },
   });
+}
+
+// --- Stations an admin adds for everyone ---
+
+export function useRadioImportPreview(what: RadioImport) {
+  const client = useAuth((s) => s.client);
+  return useQuery({
+    queryKey: [...qk.radioImport, what],
+    enabled: !!client,
+    queryFn: ({ signal }) => client!.importRadio(what, true, signal),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useRadioShare() {
+  const client = useAuth((s) => s.client);
+  const qc = useQueryClient();
+  const onSuccess = () => Promise.all([qc.invalidateQueries({ queryKey: qk.radio }), qc.invalidateQueries({ queryKey: qk.radioImport })]);
+  const add = useMutation({ mutationFn: (what: RadioImport) => client!.importRadio(what), onSuccess });
+  const takeBack = useMutation({ mutationFn: (ids: string[]) => client!.unshareRadio(ids), onSuccess });
+  return { add, takeBack };
 }
 
 // --- Admin toggle ---

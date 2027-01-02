@@ -23,7 +23,13 @@ language, or search the whole catalogue. Tap the heart of a station to keep it i
 Subsonic clients show stations in one flat list, so they only get the ones the
 user kept, and the ones an admin added.
 
-An admin can add, edit or delete their own stations from the admin settings, and
+An admin can pick stations for everyone in **Administration > Radio**: the 10, 20
+or 50 most popular of one or more countries, by genre or language if you like, or
+a given station found by name. They can be taken back at any time, and users who
+keep one do not lose it. A server holds up to 500 of them, but a shorter list is
+easier to use in Subsonic clients.
+
+An admin can also add, edit or delete the server's own stations there, and
 switch the whole feature off (it's on by default; the app hides Radio entirely
 when it's off).
 
@@ -34,7 +40,7 @@ on your screen, about fifty at a time, and passes them on. The site sees the
 address of your server and what is searched on the Radio screen, never who
 searches. Your server stores:
 
-- **The stations users keep**, refreshed once a day, so that a fixed stream
+- **The stations users keep, and those picked by the admin**, refreshed once a day, so that a fixed stream
   arrives without an update. One that leaves the catalogue stays on your server.
 - **The logos it shows**, for 30 days when nobody keeps the station.
 

@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -20,6 +21,7 @@ const webp = "RIFF\x04\x00\x00\x00WEBPVP8 "
 // site serves files by path and query; a missing one is a 404. Down, it serves
 // errors.
 type site struct {
+	mu    sync.Mutex
 	files map[string]string
 	hits  map[string]int
 	down  bool
@@ -29,6 +31,8 @@ func setup(t *testing.T) (*site, *Service, *persistence.Store) {
 	t.Helper()
 	web := &site{files: map[string]string{"/v1/countries.json": `{"version":1,"countries":{"fr":{"count":2,"languages":{"fr":2,"<b>":1}},"<b>":{"count":1}}}`}, hits: map[string]int{}}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		web.mu.Lock()
+		defer web.mu.Unlock()
 		web.hits[r.URL.RequestURI()]++
 		body, ok := web.files[r.URL.RequestURI()]
 		switch {
@@ -174,6 +178,49 @@ func TestKeepThenRefresh(t *testing.T) {
 	}
 	if st := got["old"]; st.CoverArt != "https://admin.example/logo.png" || st.StreamURL != "https://old.example/live" {
 		t.Fatalf("the logo of the admin was lost: %+v", st)
+	}
+}
+
+func TestShareTheTopOfCountries(t *testing.T) {
+	web, svc, store := setup(t)
+	ctx := context.Background()
+	web.files["/v1/search?country=fr&genre=jazz"] = page(entry("a", ""), entry("b", ""))
+	web.files["/v1/search?country=fr&genre=jazz&offset=48"] = strings.Replace(page(entry("c", ""), entry("d", "")), `"next":48`, `"next":null`, 1)
+	web.files["/v1/search?country=be&genre=jazz"] = strings.Replace(page(entry("e", "")), `"next":48`, `"next":null`, 1)
+	like(t, store, "builtin:a")
+	got, err := svc.Top(ctx, []string{"fr", "be"}, "jazz", "", 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, st := range got {
+		names = append(names, st.Name)
+	}
+	if strings.Join(names, " ") != "a b c e" {
+		t.Fatalf("top = %v", names)
+	}
+	if err := svc.Share(ctx, got); err != nil {
+		t.Fatal(err)
+	}
+	// Everyone gets them, and the daily refresh leaves them.
+	if err := svc.Refresh(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if kept, err := store.Radio.ListKept(ctx, "someone-else"); err != nil || len(kept) != 4 {
+		t.Fatalf("kept = %+v, %v", kept, err)
+	}
+	// Taken back, one that a user likes stays theirs.
+	if err := store.Radio.SetShared(ctx, []string{"builtin:a", "builtin:b"}, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.Refresh(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if all, _ := store.Radio.List(ctx); len(all) != 3 {
+		t.Fatalf("left = %+v", all)
+	}
+	if kept, _ := store.Radio.ListKept(ctx, "u1"); len(kept) != 3 {
+		t.Fatalf("the liked station was lost: %+v", kept)
 	}
 }
 

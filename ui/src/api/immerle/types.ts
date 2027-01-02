@@ -212,6 +212,16 @@ export interface SmartPlaylist {
 /** A station as served by GET /radio (generated from the spec). */
 export type RadioStation = StationView;
 
+/** Stations to add for everyone: these ids, or the top of each country (of the
+ * whole catalogue without one). */
+export interface RadioImport {
+  ids?: string[];
+  countries?: string[];
+  genre?: string;
+  language?: string;
+  top?: number;
+}
+
 /** What a search of the radio catalogue looks for; empty is anything. */
 export interface RadioSearch {
   q: string;
