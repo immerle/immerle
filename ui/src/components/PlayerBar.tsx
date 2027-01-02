@@ -18,7 +18,7 @@ import {
   useRemoveFromPlaylist,
 } from '../query/playlists';
 import { usePlaybackTargets } from '../query/account';
-import { useRadioStations, useRadioLike } from '../query/radio';
+import { useRadioLike, useRadioStation } from '../query/radio';
 import { RadioStation } from '../api/immerle/types';
 import { queryClient } from '../query/queryClient';
 import { invalidateCatalog } from '../query/keys';
@@ -327,15 +327,7 @@ function VolumeBar({ volume, onChange }: { volume: number; onChange: (v: number)
   );
 }
 
-/** A playing radio is a fake Song carrying the station id — find that station. */
-function useStation(id: string): RadioStation | undefined {
-  const { data: stations } = useRadioStations();
-  return stations?.find((s) => s.id === id);
-}
-
-function useIsRadio(id: string) {
-  return !!useStation(id);
-}
+const useIsRadio = (id: string) => !!useRadioStation(id);
 
 /**
  * Whether the currently-shown track is actually being played by another
@@ -354,7 +346,7 @@ export function usePlayingElsewhere(): { elsewhere: boolean; name?: string } {
 }
 
 function LikeButton({ song }: { song: Song }) {
-  const station = useStation(song.id);
+  const station = useRadioStation(song.id);
   if (station) return <RadioLikeButton station={station} />;
   return <SongLikeButton song={song} />;
 }
@@ -369,7 +361,7 @@ function RadioLikeButton({ station }: { station: RadioStation }) {
       name={liked ? 'heart' : 'heart-outline'}
       size={20}
       color={liked ? colors.primary : colors.muted}
-      onPress={() => like.mutate({ id: station.id, liked: !liked })}
+      onPress={() => like.mutate({ station, liked: !liked })}
       accessibilityLabel={liked ? t('components.player.unlike') : t('components.player.like')}
     />
   );

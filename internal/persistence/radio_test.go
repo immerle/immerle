@@ -14,49 +14,41 @@ func TestRadioBuiltinsAndCRUD(t *testing.T) {
 	store := testutil.NewStore(t)
 	ctx := context.Background()
 
-	// Syncing is idempotent, and prunes only when asked to.
-	list := []models.RadioStation{
-		{ID: "builtin:a", Name: "A", StreamURL: "https://a/s", Country: "fr"},
-		{ID: "builtin:b", Name: "B", StreamURL: "https://b/s", Country: "gb"},
-	}
-	orphan := models.RadioStation{ID: "builtin:gone", Name: "Gone", StreamURL: "https://x/s", Country: "fr", Builtin: true, CreatedAt: time.Now(), UpdatedAt: time.Now()}
-	if err := store.Radio.Create(ctx, orphan); err != nil {
+	if err := store.Users.Create(ctx, models.User{ID: "u1", Username: "u", PasswordHash: "x", CreatedAt: time.Now()}); err != nil {
 		t.Fatal(err)
 	}
-	if err := store.Radio.SyncBuiltins(ctx, list, false); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := store.Radio.Get(ctx, orphan.ID); err != nil {
-		t.Fatalf("built-in pruned without being asked: %v", err)
-	}
-	if err := store.Radio.SyncBuiltins(ctx, list, true); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := store.Radio.Get(ctx, orphan.ID); err != persistence.ErrNotFound {
-		t.Fatalf("orphan built-in not pruned: err=%v", err)
-	}
-	seeded, err := store.Radio.List(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(seeded) != len(list) {
-		t.Fatalf("got %d built-in stations, want %d", len(seeded), len(list))
-	}
-	builtinCount := len(seeded)
-	for _, s := range seeded {
-		if !s.Builtin {
-			t.Fatalf("seeded station %q not flagged builtin", s.Name)
-		}
-		if s.Country == "" {
-			t.Fatalf("seeded station %q has no country", s.Name)
-		}
-		// Built-ins are protected from deletion.
-		if err := store.Radio.Delete(ctx, s.ID); err != nil {
+	a := models.RadioStation{ID: "builtin:a", Name: "A", StreamURL: "https://a/s", Country: "fr", Genres: []string{"jazz", "pop"}}
+	for _, st := range []models.RadioStation{a, {ID: "builtin:b", Name: "B", StreamURL: "https://b/s", Country: "gb"}} {
+		if err := store.Radio.SaveBuiltin(ctx, st); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if after, _ := store.Radio.List(ctx); len(after) != builtinCount {
-		t.Fatalf("built-ins deleted: %d remain, want %d", len(after), builtinCount)
+	a.Name, a.CoverLight = "A2", true
+	if err := store.Radio.SaveBuiltin(ctx, a); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := store.Radio.Get(ctx, a.ID); err != nil || got.Name != "A2" || !got.Builtin || !got.CoverLight || len(got.Genres) != 2 {
+		t.Fatalf("station not refreshed: %+v %v", got, err)
+	}
+	// Built-ins are protected from deletion.
+	if err := store.Radio.Delete(ctx, a.ID); err != nil {
+		t.Fatal(err)
+	}
+	// Only the ones that someone likes are worth keeping.
+	if err := store.Radio.SetLiked(ctx, "u1", a.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Radio.SetLiked(ctx, "u1", "builtin:b", true); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Radio.SetLiked(ctx, "u1", "builtin:b", false); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Radio.PruneBuiltins(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if all, err := store.Radio.List(ctx); err != nil || len(all) != 1 || all[0].ID != a.ID {
+		t.Fatalf("after pruning: %+v %v", all, err)
 	}
 
 	// Custom stations are creatable and deletable.
@@ -123,10 +115,12 @@ func TestRadioListKept(t *testing.T) {
 	if err := store.Users.Create(ctx, models.User{ID: "u1", Username: "u", PasswordHash: "x", CreatedAt: time.Now()}); err != nil {
 		t.Fatal(err)
 	}
-	if err := store.Radio.SyncBuiltins(ctx, []models.RadioStation{
+	for _, st := range []models.RadioStation{
 		{ID: "builtin:liked", Name: "Liked", StreamURL: "https://a/s"}, {ID: "builtin:other", Name: "Other", StreamURL: "https://b/s"},
-	}, true); err != nil {
-		t.Fatal(err)
+	} {
+		if err := store.Radio.SaveBuiltin(ctx, st); err != nil {
+			t.Fatal(err)
+		}
 	}
 	custom := models.RadioStation{ID: persistence.NewStationID(), Name: "Custom", StreamURL: "https://c/s", CreatedAt: time.Now(), UpdatedAt: time.Now()}
 	if err := store.Radio.Create(ctx, custom); err != nil {

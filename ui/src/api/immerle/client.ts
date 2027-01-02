@@ -44,6 +44,9 @@ import {
   CreateTokenResponse,
   fetchWithTimeout,
   LONG_REQUEST_TIMEOUT_MS,
+  RadioCountries,
+  RadioPage,
+  RadioStationList,
   ImmerleApi,
   JamInvite,
   JamResult,
@@ -81,6 +84,7 @@ import {
   Provider,
   ProviderLog,
   ScanProgress,
+  RadioSearch,
   RadioStation,
   SmartPlaylist,
   SmartRules,
@@ -1089,10 +1093,33 @@ export class ImmerleClient {
 
   // --- Internet radio -----------------------------------------------------
 
-  async listRadioStations(signal?: AbortSignal): Promise<RadioStation[]> {
+  /** The stations the user keeps and those of the admin, and whether there is a
+   * catalogue to search. */
+  async listRadioStations(signal?: AbortSignal): Promise<RadioStationList> {
     const { data, error, response } = await this.api.GET('/radio', { signal });
     if (error) throw apiErr(error, 'radio.list', response);
-    return data.stations;
+    return data;
+  }
+
+  /** Any station, kept or not. */
+  async getRadioStation(id: string, signal?: AbortSignal): Promise<RadioStation> {
+    const { data, error, response } = await this.api.GET('/radio/stations/{id}', { params: { path: { id } }, signal });
+    if (error) throw apiErr(error, 'radio.get', response);
+    return data;
+  }
+
+  /** The countries of the radio catalogue, by code. */
+  async getRadioCountries(signal?: AbortSignal): Promise<RadioCountries> {
+    const { data, error, response } = await this.api.GET('/radio/countries', { signal });
+    if (error) throw apiErr(error, 'radio.countries', response);
+    return data.countries;
+  }
+
+  /** One page of the radio catalogue. */
+  async searchRadio(search: RadioSearch, offset: number, signal?: AbortSignal): Promise<RadioPage> {
+    const { data, error, response } = await this.api.GET('/radio/search', { params: { query: { ...search, offset } }, signal });
+    if (error) throw apiErr(error, 'radio.search', response);
+    return data;
   }
 
   /** Public URL of a station's locally-cached logo (no auth needed). The id can

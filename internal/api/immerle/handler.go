@@ -95,7 +95,7 @@ type Deps struct {
 	SmartPlaylists *persistence.SmartPlaylistRepo
 	// Radio persists internet radio stations (built-in + custom).
 	Radio *persistence.RadioRepo
-	// RadioSync serves the logos of the built-in stations.
+	// RadioSync reads the station catalogue; it may be nil.
 	RadioSync *radiosync.Service
 	// Podcasts manages podcast channels/episodes (feed refresh + downloads).
 	Podcasts *core.PodcastService

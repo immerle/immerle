@@ -42,7 +42,7 @@ export default function AdminRadio() {
     else create.mutate(body, { onSuccess: after });
   };
 
-  const custom = (q.data ?? []).filter((s) => !s.builtin);
+  const custom = (q.data?.stations ?? []).filter((s) => !s.builtin);
 
   return (
     <>

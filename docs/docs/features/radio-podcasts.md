@@ -29,21 +29,22 @@ when it's off).
 
 ### Where the stations come from
 
-The server downloads the list from `radio.immerle.com` at startup and then once
-a day, so new stations and fixed streams arrive without an update. The list is
-then stored on your server. A logo is downloaded, and kept, the first time it is
-shown:
+The catalogue stays on `radio.immerle.com`. Your server asks it for the stations
+on your screen, about fifty at a time, and passes them on. The site sees the
+address of your server and what is searched on the Radio screen, never who
+searches. Your server stores:
 
-- If the site or your connection is down, nothing changes: the stations you have
-  keep working, and the server tries again an hour later.
-- A station removed from the list is removed from your server at the next sync.
-  The stations added by an admin are never touched.
-- A new server needs to reach the site once to get its first stations.
+- **The stations users keep**, refreshed once a day, so that a fixed stream
+  arrives without an update. One that leaves the catalogue stays on your server.
+- **The logos it shows**, for 30 days when nobody keeps the station.
 
-Set [`RADIO_STATIONS_URL`](../configuration/bootstrap.md) to an empty value to
-turn the sync off, or to the address of your own list, in the
-[same format](https://github.com/immerle/radio#data). Nothing is downloaded
-either while the radio feature is off.
+If the site or your connection is down, exploring stops, and the stations you
+keep still play.
+
+Set [`RADIO_CATALOGUE_URL`](../configuration/bootstrap.md) to an empty value to
+turn the catalogue off, or to the address of your own, with the
+[same API](https://github.com/immerle/radio#data). Nothing is requested either
+while the radio feature is off.
 
 ### Add a station for everyone
 

@@ -8760,7 +8760,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List internet radio stations */
+        /** List the kept radio stations */
         get: {
             parameters: {
                 query?: never;
@@ -8781,6 +8781,182 @@ export interface paths {
                 };
                 /** @description Not Found */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/radio/countries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the countries of the radio catalogue */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.radioCountriesView"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description Bad Gateway */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/radio/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search the radio catalogue */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Words of a name, a country, a genre or a language */
+                    q?: string;
+                    /** @description Country code */
+                    country?: string;
+                    /** @description Genre code */
+                    genre?: string;
+                    /** @description Language code */
+                    language?: string;
+                    /** @description The next of the page before */
+                    offset?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.radioPageView"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description Bad Gateway */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/radio/stations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a radio station */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Station id */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.stationView"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description Bad Gateway */
+                502: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -11822,6 +11998,33 @@ export interface components {
             remote: boolean;
             title: string;
         };
+        "immerle.radioCountriesView": {
+            countries: {
+                [key: string]: components["schemas"]["immerle.radioCountryView"];
+            };
+        };
+        "immerle.radioCountryView": {
+            count: number;
+            languages: {
+                [key: string]: number;
+            };
+        };
+        "immerle.radioPageView": {
+            genres: {
+                [key: string]: number;
+            };
+            languages: {
+                [key: string]: number;
+            };
+            /** @description Next is the offset of the next page, absent on the last one. */
+            next?: number;
+            stations: components["schemas"]["immerle.stationView"][];
+            /**
+             * @description Total, Genres and Languages (the number of stations each would give) only
+             *     come with the first page.
+             */
+            total: number;
+        };
         "immerle.radioRequest": {
             /** @description CoverURL is the station logo source URL (fetched + cached server-side). */
             coverUrl?: string;
@@ -12164,6 +12367,8 @@ export interface components {
             source?: string;
         };
         "immerle.stationListView": {
+            /** @description Catalogue tells whether there are more stations to search. */
+            catalogue: boolean;
             stations: components["schemas"]["immerle.stationView"][];
         };
         "immerle.stationView": {

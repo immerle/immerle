@@ -58,7 +58,7 @@ export function StationTile({ station, size, showCountry }: { station: RadioStat
         <IconButton
           name={station.liked ? 'heart' : 'heart-outline'}
           color={station.liked ? colors.primary : colors.muted}
-          onPress={() => like.mutate({ id: station.id, liked: !station.liked })}
+          onPress={() => like.mutate({ station, liked: !station.liked })}
           accessibilityLabel={t(station.liked ? 'radio.unlike' : 'radio.like')}
         />
       </View>

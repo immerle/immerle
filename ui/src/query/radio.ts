@@ -1,6 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { InfiniteData, keepPreviousData, QueryClient, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../auth/store';
-import { RadioStation } from '../api/immerle/types';
+import type { RadioPage, RadioStationList } from '../api/immerleApi';
+import { RadioSearch, RadioStation } from '../api/immerle/types';
 import { qk } from './keys';
 
 type StationBody = { name: string; streamUrl: string; homepageUrl?: string; coverUrl?: string };
@@ -27,21 +28,66 @@ export function useRadioMutations() {
   return { create, update, remove };
 }
 
-/** Like / unlike a station, optimistically flipping the cached list. */
+export function useRadioCountries(catalogue: boolean) {
+  const client = useAuth((s) => s.client);
+  return useQuery({ queryKey: qk.radioCountries, enabled: !!client && catalogue, queryFn: ({ signal }) => client!.getRadioCountries(signal) });
+}
+
+/** The radio catalogue stays on its site: only the pages that are shown come here. */
+export function useRadioSearch(search: RadioSearch) {
+  const client = useAuth((s) => s.client);
+  return useInfiniteQuery({
+    queryKey: [...qk.radioSearches, search],
+    enabled: !!client,
+    initialPageParam: 0,
+    queryFn: ({ pageParam, signal }) => client!.searchRadio(search, pageParam, signal),
+    getNextPageParam: (last) => last.next,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** The station with this id, or undefined when it is not one (a playing radio is
+ * a fake Song that only carries the id). */
+export function useRadioStation(id: string): RadioStation | undefined {
+  const client = useAuth((s) => s.client);
+  const kept = useRadioStations().data?.stations.find((s) => s.id === id);
+  const other = useQuery({
+    queryKey: qk.radioStation(id),
+    enabled: !!client && !kept && id.startsWith('builtin:'),
+    queryFn: ({ signal }) => client!.getRadioStation(id, signal),
+  });
+  return kept ?? other.data;
+}
+
+type Pages = InfiniteData<RadioPage>;
+
+/** Keep a station, or not, everywhere it is shown. */
+function setLiked(qc: QueryClient, station: RadioStation, liked: boolean) {
+  const next = { ...station, liked, likedAt: liked ? new Date().toISOString() : undefined };
+  const swap = (s: RadioStation) => (s.id === station.id ? next : s);
+  qc.setQueryData<RadioStationList>(qk.radio, (list) => {
+    if (!list) return list;
+    if (!list.stations.some((s) => s.id === station.id)) return { ...list, stations: [...list.stations, next] };
+    // Out of "My stations", one of the catalogue is not of this server any more.
+    const gone = !liked && station.builtin && list.catalogue;
+    return { ...list, stations: gone ? list.stations.filter((s) => s.id !== station.id) : list.stations.map(swap) };
+  });
+  qc.setQueriesData<Pages>({ queryKey: qk.radioSearches }, (all) => all && { ...all, pages: all.pages.map((p) => ({ ...p, stations: p.stations.map(swap) })) });
+  qc.setQueryData<RadioStation>(qk.radioStation(station.id), next);
+}
+
+/** Like / unlike a station, optimistically. */
 export function useRadioLike() {
   const client = useAuth((s) => s.client);
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (v: { id: string; liked: boolean }) => client!.setRadioLiked(v.id, v.liked),
+    mutationFn: (v: { station: RadioStation; liked: boolean }) => client!.setRadioLiked(v.station.id, v.liked),
     onMutate: async (v) => {
       await qc.cancelQueries({ queryKey: qk.radio });
-      const prev = qc.getQueryData<RadioStation[]>(qk.radio);
-      qc.setQueryData<RadioStation[]>(qk.radio, (list) => (list ?? []).map((s) => (s.id === v.id ? { ...s, liked: v.liked, likedAt: v.liked ? new Date().toISOString() : undefined } : s)));
-      return { prev };
+      setLiked(qc, v.station, v.liked);
     },
-    onError: (_e, _v, ctx) => {
-      if (ctx?.prev) qc.setQueryData(qk.radio, ctx.prev);
-      // Only then: the list is long, and already up to date otherwise.
+    onError: (_e, v) => {
+      setLiked(qc, v.station, !v.liked);
       void qc.invalidateQueries({ queryKey: qk.radio });
     },
   });

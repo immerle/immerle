@@ -1,8 +1,8 @@
-import { ReactNode, useDeferredValue, useMemo, useState } from 'react';
-import { Linking, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Linking, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Stack, router } from 'expo-router';
-import { RadioStation } from '../../src/api/immerle/types';
+import type { RadioCountries } from '../../src/api/immerleApi';
 import { useAuth } from '../../src/auth/store';
 import { usePlayer } from '../../src/audio/store';
 import { CountryDialog, CountryRow } from '../../src/components/CountryPicker';
@@ -11,18 +11,21 @@ import { Ionicon } from '../../src/components/Ionicon';
 import { ScrollRow } from '../../src/components/ScrollRow';
 import { StationTile } from '../../src/components/StationTile';
 import { Button, Chip, EmptyState, ErrorState, Field, IconButton, Loading, SectionHeader, Select } from '../../src/components/ui';
-import { useLocale, useT } from '../../src/i18n/store';
-import { useRadioStations } from '../../src/query/radio';
+import { useT } from '../../src/i18n/store';
+import { useRadioCountries, useRadioSearch, useRadioStation, useRadioStations } from '../../src/query/radio';
+import { useDebounced } from '../../src/query/search';
 import { useColors } from '../../src/theme/colors';
 import { areaColor } from '../../src/theme/plumage';
 import { text } from '../../src/theme/text';
 import { heading } from '../../src/utils/heading';
-import { buildCatalogue, byFrequency, findStations, formatCount, genreName, homeCountry, suggestedCountries, WORLD } from '../../src/utils/radioCatalogue';
+import { byCount, formatCount, genreName, homeCountry, suggestedCountries, WORLD } from '../../src/utils/radioCatalogue';
 import { languageName, radioCountryName } from '../../src/utils/radioCountry';
 
-const PAGE = 48;
 const GAP = 12;
 const CONTRIBUTE_URL = 'https://radio.immerle.com/contribute';
+
+/** How far from the end of the page the next stations are asked for. */
+const AHEAD = 900;
 
 /** The stations the user keeps, then the whole catalogue to explore. */
 export default function Radios() {
@@ -32,19 +35,25 @@ export default function Radios() {
   const insets = useSafeAreaInsets();
   const client = useAuth((s) => s.client);
   const q = useRadioStations();
-  const currentId = usePlayer((s) => s.songs[s.index]?.id);
-
-  const stations = q.data;
+  const stations = q.data?.stations;
+  const catalogue = !!q.data?.catalogue;
   const enabled = client?.isFeatureEnabled('internetRadio');
-  const countries = useMemo(() => new Set(stations?.map((s) => s.country).filter((c) => c && c !== 'int')).size, [stations]);
+  const countries = useRadioCountries(catalogue);
+  const counts = useMemo(() => new Map(Object.entries(countries.data ?? {}).map(([c, { count }]) => [c, count])), [countries.data]);
+  const total = [...counts.values()].reduce((a, b) => a + b, 0);
   const mine = useMemo(() => (stations ?? []).filter((s) => s.liked).sort((a, b) => (b.likedAt ?? '').localeCompare(a.likedAt ?? '')), [stations]);
-  const playing = stations?.find((s) => s.id === currentId);
+  const others = useMemo(() => (stations ?? []).filter((s) => !s.liked), [stations]);
+  const playing = useRadioStation(usePlayer((s) => s.songs[s.index]?.id) ?? '');
+  const loadMore = useRef<() => void>(undefined);
+  const setLoadMore = useCallback((more: () => void) => {
+    loadMore.current = more;
+  }, []);
 
   let body: ReactNode;
   if (!enabled) body = <EmptyState icon="radio-outline" title={t('radio.unavailableTitle')} subtitle={t('radio.unavailableSubtitle')} />;
   else if (q.isLoading) body = <Loading />;
   else if (q.isError) body = <ErrorState message={t('radio.loadError')} onRetry={q.refetch} />;
-  else if (!stations?.length) body = <EmptyState icon="radio-outline" title={t('radio.emptyTitle')} subtitle={t('radio.emptySubtitle')} />;
+  else if (!stations?.length && !catalogue) body = <EmptyState icon="radio-outline" title={t('radio.emptyTitle')} subtitle={t('radio.emptySubtitle')} />;
   else
     body = (
       <>
@@ -58,14 +67,32 @@ export default function Radios() {
         ) : (
           <KeepHint />
         )}
-        <Explorer stations={stations} wide={wide} />
+        {others.length ? (
+          <>
+            <SectionHeader title={t('radio.others')} />
+            <ScrollRow showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: GAP, paddingHorizontal: 16 }}>
+              {others.map((s) => (
+                <StationTile key={s.id} station={s} size={wide ? 150 : 138} showCountry />
+              ))}
+            </ScrollRow>
+          </>
+        ) : null}
+        {!catalogue ? null : countries.data ? (
+          <Explorer countries={countries.data} counts={counts} wide={wide} onMoreChange={setLoadMore} />
+        ) : countries.isError ? (
+          <ErrorState message={t('radio.catalogueError')} onRetry={countries.refetch} />
+        ) : (
+          <Loading />
+        )}
       </>
     );
 
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
-      <ScrollView className="flex-1 bg-background" contentContainerStyle={{ paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
+      <ScrollView className="flex-1 bg-background" contentContainerStyle={{ paddingBottom: 24 }} keyboardShouldPersistTaps="handled" scrollEventThrottle={100} onScroll={({ nativeEvent: e }) => {
+        if (e.contentOffset.y + e.layoutMeasurement.height > e.contentSize.height - AHEAD) loadMore.current?.();
+      }}>
         <HeroBackdrop url={playing?.hasCover && client ? client.radioCoverUrl(playing.id) : undefined} tint={areaColor.radio} height={wide ? 170 : 130 + insets.top}>
           {!wide ? (
             <View className="absolute left-4 z-10" style={{ top: insets.top + 8 }}>
@@ -77,7 +104,7 @@ export default function Radios() {
               {t('radio.title')}
             </Text>
             <Text className="pt-1 text-sm text-white/90">
-              {stations?.length ? t('radio.catalogue', { stations: formatCount(stations.length), countries }) : t('radio.tabSubtitle')}
+              {total ? t('radio.catalogue', { stations: formatCount(total), countries: counts.size - (counts.has('int') ? 1 : 0) }) : t('radio.tabSubtitle')}
             </Text>
           </View>
         </HeroBackdrop>
@@ -100,43 +127,48 @@ function KeepHint() {
   );
 }
 
-function Explorer({ stations, wide }: { stations: RadioStation[]; wide: boolean }) {
+function Explorer({ countries, counts, wide, onMoreChange }: { countries: RadioCountries; counts: Map<string, number>; wide: boolean; onMoreChange: (more: () => void) => void }) {
   const t = useT();
   const colors = useColors();
-  const locale = useLocale((s) => s.preference);
-  // Names are translated: the locale is part of what the catalogue is built from.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const catalogue = useMemo(() => buildCatalogue(stations), [stations, locale]);
-  const [suggested] = useState(() => suggestedCountries(catalogue, homeCountry()));
+  const [suggested] = useState(() => suggestedCountries(countries, homeCountry()));
   const [country, setCountry] = useState(suggested[0]);
   const [picked, setPicked] = useState<string>();
   const [input, setInput] = useState('');
   const [genre, setGenre] = useState('');
   const [language, setLanguage] = useState('');
-  const [shown, setShown] = useState(PAGE);
   const [choosing, setChoosing] = useState(false);
   const [gridWidth, setGridWidth] = useState(0);
-  const query = useDeferredValue(input.trim());
+  const query = useDebounced(input.trim());
 
+  // A filter belongs to the results it was picked from.
+  const resetFilters = () => {
+    setGenre('');
+    setLanguage('');
+  };
+  const type = (v: string) => {
+    setInput(v);
+    resetFilters();
+  };
   const selectCountry = (code: string) => {
     if (!suggested.includes(code)) setPicked(code);
     setCountry(code);
-    setInput('');
-    setGenre('');
-    setLanguage('');
-    setShown(PAGE);
+    type('');
     setChoosing(false);
   };
 
-  const found = useMemo(() => findStations(catalogue, query, country), [catalogue, query, country]);
-  const genres = useMemo(() => byFrequency(found, (s) => s.genres).slice(0, 14), [found]);
-  const languages = useMemo(() => byFrequency(found, (s) => s.languages), [found]);
-  // A filter that the new results do not have no longer applies.
-  const activeGenre = genres.includes(genre) ? genre : '';
-  const activeLanguage = languages.includes(language) ? language : '';
-  const results = found.filter((s) => (!activeGenre || s.genres.includes(activeGenre)) && (!activeLanguage || s.languages.includes(activeLanguage)));
+  // A search covers the whole catalogue.
+  const q = useRadioSearch({ q: query, country: query || country === WORLD ? '' : country, genre, language });
+  const first = q.data?.pages[0];
+  const results = useMemo(() => [...new Map(q.data?.pages.flatMap((p) => p.stations).map((s) => [s.id, s])).values()], [q.data]);
+  const genres = byCount(first?.genres ?? {}).slice(0, 14);
+  const languages = byCount(first?.languages ?? {});
+  const more = () => {
+    if (q.hasNextPage && !q.isFetching && !q.isError) void q.fetchNextPage();
+  };
+  // The page scrolls, and knows when more stations are needed.
+  useEffect(() => onMoreChange(more));
 
-  const count = t('radio.stationCount', { count: results.length, formatted: formatCount(results.length) });
+  const count = t('radio.stationCount', { count: first?.total ?? 0, formatted: formatCount(first?.total ?? 0) });
   const place = country === WORLD ? t('radio.world') : radioCountryName(country);
   const columns = Math.max(2, Math.floor((gridWidth + GAP) / (150 + GAP)));
   const size = Math.floor((gridWidth - GAP * (columns - 1)) / columns);
@@ -150,13 +182,10 @@ function Explorer({ stations, wide }: { stations: RadioStation[]; wide: boolean 
             icon="search"
             placeholder={t('radio.search')}
             value={input}
-            onChangeText={(v) => {
-              setInput(v);
-              setShown(PAGE);
-            }}
+            onChangeText={type}
             autoCorrect={false}
             returnKeyType="search"
-            trailing={input ? <IconButton name="close-circle" size={18} color={colors.muted} onPress={() => setInput('')} accessibilityLabel={t('radio.clearSearch')} /> : null}
+            trailing={input ? <IconButton name="close-circle" size={18} color={colors.muted} onPress={() => type('')} accessibilityLabel={t('radio.clearSearch')} /> : null}
           />
         </View>
       </View>
@@ -168,31 +197,25 @@ function Explorer({ stations, wide }: { stations: RadioStation[]; wide: boolean 
           <Ionicon name="chevron-forward" size={16} color={colors.foreground} />
         </Pressable>
       </View>
-      <CountryRow countries={picked ? [picked, ...suggested] : suggested} counts={catalogue.counts} selected={query ? undefined : country} onSelect={selectCountry} wide={wide} />
-      {choosing ? <CountryDialog counts={catalogue.counts} selected={country} onSelect={selectCountry} onClose={() => setChoosing(false)} /> : null}
+      <CountryRow countries={picked ? [picked, ...suggested] : suggested} counts={counts} selected={query ? undefined : country} onSelect={selectCountry} wide={wide} />
+      {choosing ? <CountryDialog counts={counts} selected={country} onSelect={selectCountry} onClose={() => setChoosing(false)} /> : null}
 
       {genres.length || languages.length > 1 ? (
         <ScrollRow showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4, alignItems: 'center' }}>
           {languages.length > 1 ? (
             <Select
-              value={activeLanguage}
+              value={language}
               options={[{ value: '', label: t('radio.allLanguages') }, ...languages.map((l) => ({ value: l, label: languageName(l) }))]}
-              onChange={(l) => {
-                setLanguage(l);
-                setShown(PAGE);
-              }}
-              trigger={(label, open) => <Chip icon="language" label={label} active={!!activeLanguage} onPress={open} />}
+              onChange={setLanguage}
+              trigger={(label, open) => <Chip icon="language" label={label} active={!!language} onPress={open} />}
             />
           ) : null}
           {genres.map((g) => (
             <Chip
               key={g}
               label={genreName(g)}
-              active={g === activeGenre}
-              onPress={() => {
-                setGenre(g === activeGenre ? '' : g);
-                setShown(PAGE);
-              }}
+              active={g === genre}
+              onPress={() => setGenre(g === genre ? '' : g)}
             />
           ))}
         </ScrollRow>
@@ -200,17 +223,22 @@ function Explorer({ stations, wide }: { stations: RadioStation[]; wide: boolean 
 
       <View className="px-4 pt-4">
         {results.length ? <Text accessibilityLiveRegion="polite" className={`pb-3 ${text.card}`}>{query ? t('radio.found', { count, query }) : `${place}, ${count}`}</Text> : null}
-        <View onLayout={(e) => setGridWidth(e.nativeEvent.layout.width)} className="flex-row flex-wrap" style={{ columnGap: GAP, rowGap: 16 }}>
-          {gridWidth ? results.slice(0, shown).map((s) => <StationTile key={s.id} station={s} size={size} showCountry={!!query || country === WORLD} />) : null}
+        <View onLayout={(e) => setGridWidth(e.nativeEvent.layout.width)} className={`flex-row flex-wrap ${q.isPlaceholderData ? 'opacity-50' : ''}`} style={{ columnGap: GAP, rowGap: 16 }}>
+          {gridWidth ? results.map((s) => <StationTile key={s.id} station={s} size={size} showCountry={!!query || country === WORLD} />) : null}
         </View>
-        {results.length > shown ? (
+        {q.isError ? (
+          <ErrorState message={t('radio.catalogueError')} onRetry={() => void (results.length ? q.fetchNextPage() : q.refetch())} />
+        ) : q.isFetchingNextPage ? (
+          <ActivityIndicator className="pt-6" color={colors.muted} />
+        ) : q.hasNextPage ? (
           <View className="items-center pt-6">
-            <Button title={t('radio.more')} variant="secondary" onPress={() => setShown(shown + PAGE)} />
+            <Button title={t('radio.more')} variant="secondary" onPress={more} />
           </View>
         ) : null}
-        {!results.length ? (
+        {q.isLoading ? <Loading /> : null}
+        {q.isSuccess && !results.length ? (
           <View className="items-center pb-6">
-            <EmptyState icon="search-outline" title={t('radio.nothingFound', { query })} subtitle={t('radio.nothingFoundSubtitle')} />
+            <EmptyState icon="search-outline" title={query ? t('radio.nothingFound', { query }) : t('radio.emptyTitle')} subtitle={t('radio.nothingFoundSubtitle')} />
             <Button title={t('radio.contribute')} variant="secondary" onPress={() => void Linking.openURL(CONTRIBUTE_URL)} />
           </View>
         ) : null}

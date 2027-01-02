@@ -30,9 +30,9 @@ services:
       # together; a no-op on restart once an admin already exists.
       # ADMIN_USERNAME: "admin"
       # ADMIN_PASSWORD: "change-me"
-      # The built-in radio stations are synced daily from radio.immerle.com.
+      # The Radio screen searches the catalogue of radio.immerle.com.
       # Uncomment to turn it off, or set another URL.
-      # RADIO_STATIONS_URL: ""
+      # RADIO_CATALOGUE_URL: ""
       LOG_FORMAT: "json"
     volumes:
       - ./music:/music:ro

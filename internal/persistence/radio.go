@@ -160,52 +160,29 @@ func (r *RadioRepo) LikedIDs(ctx context.Context, userID string) (map[string]tim
 	return out, rows.Err()
 }
 
-// SyncBuiltins makes the built-in stations match the published list: known ones
-// are refreshed, new ones are inserted. With prune, built-ins that are no longer
-// listed are removed; likes are kept, in case they come back. Custom stations
-// are never touched. It is all or nothing.
-func (r *RadioRepo) SyncBuiltins(ctx context.Context, stations []models.RadioStation, prune bool) error {
-	return r.withTx(ctx, func(tx *sql.Tx) error {
-		exec := func(sb sqlBuilder) (int64, error) {
-			q, args, err := sb.Get()
-			if err != nil {
-				return 0, err
-			}
-			res, err := tx.ExecContext(ctx, r.rebind(q), args...)
-			if err != nil {
-				return 0, err
-			}
-			return res.RowsAffected()
-		}
-		now := db.Millis(time.Now())
-		ids := make([]any, 0, len(stations))
-		for i, s := range stations {
-			ids = append(ids, s.ID)
-			updated, err := exec(r.mel.NewUpdate("radio_stations").
-				Set("name", s.Name).Set("stream_url", s.StreamURL).Set("homepage_url", s.HomepageURL).
-				Set("country", s.Country).Set("genres", strings.Join(s.Genres, ",")).Set("languages", strings.Join(s.Languages, ",")).
-				Set("cover_art", s.CoverArt).Set("cover_light", db.Bool(s.CoverLight)).Set("sort_order", i).Set("updated_at", now).
-				Where("id", "=", s.ID).Where("builtin", "=", 1))
-			if err != nil {
-				return err
-			}
-			if updated > 0 {
-				continue
-			}
-			if _, err := exec(r.mel.NewInsert("radio_stations").
-				Set("id", s.ID).Set("name", s.Name).Set("stream_url", s.StreamURL).Set("homepage_url", s.HomepageURL).
-				Set("country", s.Country).Set("genres", strings.Join(s.Genres, ",")).Set("languages", strings.Join(s.Languages, ",")).
-				Set("cover_art", s.CoverArt).Set("cover_light", db.Bool(s.CoverLight)).Set("builtin", 1).
-				Set("sort_order", i).Set("created_at", now).Set("updated_at", now)); err != nil {
-				return err
-			}
-		}
-		if !prune || len(ids) == 0 {
-			return nil
-		}
-		_, err := exec(r.mel.NewDelete("radio_stations").Where("builtin", "=", 1).Where("id", "NOT IN", ids...))
-		return err
-	})
+// SaveBuiltin adds a station of the published catalogue, or refreshes it.
+func (r *RadioRepo) SaveBuiltin(ctx context.Context, st models.RadioStation) error {
+	now := db.Millis(time.Now())
+	_, err := r.bexec(ctx, r.mel.NewInsert("radio_stations").
+		Set("id", st.ID).Set("builtin", 1).Set("sort_order", 0).Set("created_at", now).
+		Set("name", st.Name).UpdateDuplicateKey().
+		Set("stream_url", st.StreamURL).UpdateDuplicateKey().
+		Set("homepage_url", st.HomepageURL).UpdateDuplicateKey().
+		Set("country", st.Country).UpdateDuplicateKey().
+		Set("genres", strings.Join(st.Genres, ",")).UpdateDuplicateKey().
+		Set("languages", strings.Join(st.Languages, ",")).UpdateDuplicateKey().
+		Set("cover_art", st.CoverArt).UpdateDuplicateKey().
+		Set("cover_light", db.Bool(st.CoverLight)).UpdateDuplicateKey().
+		Set("updated_at", now).UpdateDuplicateKey().
+		OnConflict("id"))
+	return err
+}
+
+// PruneBuiltins removes the built-in stations that nobody likes.
+func (r *RadioRepo) PruneBuiltins(ctx context.Context) error {
+	_, err := r.exec(ctx, `DELETE FROM radio_stations WHERE builtin = 1 AND NOT EXISTS
+		(SELECT 1 FROM annotations a WHERE a.item_type = 'radio' AND a.item_id = radio_stations.id AND a.starred_at IS NOT NULL)`)
+	return err
 }
 
 // NewStationID returns a fresh id for a custom (non-builtin) station.

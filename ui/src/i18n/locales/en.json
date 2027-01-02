@@ -122,6 +122,8 @@
     "mine": "My stations",
     "mineEmptyTitle": "Keep your stations here",
     "mineEmptySubtitle": "Play a station below, then tap its heart. Your other apps only show the stations you keep.",
+    "others": "More from this server",
+    "catalogueError": "The station catalogue doesn't answer. The stations you keep still play.",
     "explore": "Explore",
     "search": "A station, a country, a genre",
     "clearSearch": "Clear the search",

@@ -122,6 +122,8 @@
     "mine": "Mes radios",
     "mineEmptyTitle": "Gardez vos radios ici",
     "mineEmptySubtitle": "Écoutez une radio ci-dessous, puis touchez son cœur. Vos autres applications n'affichent que les radios que vous gardez.",
+    "others": "Autres radios de ce serveur",
+    "catalogueError": "Le catalogue de radios ne répond pas. Celles que vous gardez marchent toujours.",
     "explore": "Explorer",
     "search": "Une radio, un pays, un genre",
     "clearSearch": "Effacer la recherche",

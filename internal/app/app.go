@@ -519,7 +519,7 @@ func New(cfg config.Config) (*App, error) {
 		Logger:        logger,
 	})
 
-	radioSync := radiosync.New(store.Radio, cfg.RadioStationsURL, coversDir, settingsSvc.RadioEnabled, logger)
+	radioSync := radiosync.New(store.Radio, cfg.RadioCatalogueURL, coversDir, settingsSvc.RadioEnabled, logger)
 
 	subHandler := subsonic.NewHandler(subsonic.Deps{
 		Services:         services,

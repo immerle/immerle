@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -18,6 +19,7 @@ import (
 	"github.com/immerle/immerle/internal/core"
 	"github.com/immerle/immerle/internal/lib/netguard"
 	"github.com/immerle/immerle/internal/models"
+	"github.com/immerle/immerle/internal/persistence"
 	"github.com/immerle/immerle/internal/services/radiosync"
 )
 
@@ -26,6 +28,9 @@ import (
 // already under /admin and admin-only.
 func (h *Handler) radioRoutes(r, admin chi.Router) {
 	r.Get("/radio", h.handleRadioList)
+	r.Get("/radio/countries", h.handleRadioCountries)
+	r.Get("/radio/search", h.handleRadioSearch)
+	r.Get("/radio/stations/{id}", h.handleRadioGet)
 	r.Put("/radio/stations/{id}/like", h.handleRadioLike)
 	r.Delete("/radio/stations/{id}/like", h.handleRadioUnlike)
 
@@ -88,6 +93,31 @@ type stationView struct {
 // stationListView is the GET /radio body (stations is never null).
 type stationListView struct {
 	Stations []stationView `json:"stations" validate:"required"`
+	// Catalogue tells whether there are more stations to search.
+	Catalogue bool `json:"catalogue"`
+}
+
+// radioCountriesView is the GET /radio/countries body, by country code.
+type radioCountriesView struct {
+	Countries map[string]radioCountryView `json:"countries" validate:"required"`
+}
+
+// radioCountryView counts the stations of a country, and those in each language.
+type radioCountryView struct {
+	Count     int            `json:"count"`
+	Languages map[string]int `json:"languages" validate:"required"`
+}
+
+// radioPageView is the GET /radio/search body.
+type radioPageView struct {
+	Stations []stationView `json:"stations" validate:"required"`
+	// Next is the offset of the next page, absent on the last one.
+	Next *int `json:"next,omitempty" validate:"optional"`
+	// Total, Genres and Languages (the number of stations each would give) only
+	// come with the first page.
+	Total     int            `json:"total"`
+	Genres    map[string]int `json:"genres" validate:"required"`
+	Languages map[string]int `json:"languages" validate:"required"`
 }
 
 func toStationView(s models.RadioStation) stationView {
@@ -106,9 +136,10 @@ func toStationView(s models.RadioStation) stationView {
 	}
 }
 
-// handleRadioList lists the radio stations (any authenticated user).
+// handleRadioList lists the stations the user kept and those of the admin. A
+// server without a catalogue lists all it has.
 //
-// @Summary      List internet radio stations
+// @Summary      List the kept radio stations
 // @Tags         radio
 // @Security     BearerAuth
 // @Produce      json
@@ -120,7 +151,7 @@ func (h *Handler) handleRadioList(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "disabled", "radio is disabled")
 		return
 	}
-	stations, err := h.Radio.ListForUser(r.Context(), userFrom(r.Context()).ID)
+	stations, err := h.radioStations(r)
 	if err != nil {
 		writeInternal(w, err)
 		return
@@ -129,7 +160,130 @@ func (h *Handler) handleRadioList(w http.ResponseWriter, r *http.Request) {
 	for _, s := range stations {
 		views = append(views, toStationView(s))
 	}
-	writeResource(w, http.StatusOK, stationListView{Stations: views})
+	writeResource(w, http.StatusOK, stationListView{Stations: views, Catalogue: h.RadioSync.On()})
+}
+
+func (h *Handler) radioStations(r *http.Request) ([]models.RadioStation, error) {
+	list := h.Radio.ListForUser
+	if h.RadioSync.On() {
+		list = h.Radio.ListKept
+	}
+	return list(r.Context(), userFrom(r.Context()).ID)
+}
+
+// handleRadioCountries lists the countries of the station catalogue.
+//
+// @Summary      List the countries of the radio catalogue
+// @Tags         radio
+// @Security     BearerAuth
+// @Produce      json
+// @Success      200  {object}  radioCountriesView
+// @Failure      404  {object}  errorResponse
+// @Failure      502  {object}  errorResponse
+// @Router       /radio/countries [get]
+func (h *Handler) handleRadioCountries(w http.ResponseWriter, r *http.Request) {
+	countries, err := h.RadioSync.Countries(r.Context())
+	if err != nil {
+		h.writeCatalogueError(w, r, err)
+		return
+	}
+	views := make(map[string]radioCountryView, len(countries))
+	for code, c := range countries {
+		views[code] = radioCountryView(c)
+	}
+	writeResource(w, http.StatusOK, radioCountriesView{Countries: views})
+}
+
+// handleRadioSearch searches the station catalogue, page by page.
+//
+// @Summary      Search the radio catalogue
+// @Tags         radio
+// @Security     BearerAuth
+// @Produce      json
+// @Param        q         query  string  false  "Words of a name, a country, a genre or a language"
+// @Param        country   query  string  false  "Country code"
+// @Param        genre     query  string  false  "Genre code"
+// @Param        language  query  string  false  "Language code"
+// @Param        offset    query  int     false  "The next of the page before"
+// @Success      200  {object}  radioPageView
+// @Failure      404  {object}  errorResponse
+// @Failure      502  {object}  errorResponse
+// @Router       /radio/search [get]
+func (h *Handler) handleRadioSearch(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	offset, _ := strconv.Atoi(q.Get("offset"))
+	page, err := h.RadioSync.Search(r.Context(), radiosync.Query{
+		Text: q.Get("q"), Country: q.Get("country"), Genre: q.Get("genre"), Language: q.Get("language"), Offset: offset,
+	})
+	if err != nil {
+		h.writeCatalogueError(w, r, err)
+		return
+	}
+	liked, err := h.Radio.LikedIDs(r.Context(), userFrom(r.Context()).ID)
+	if err != nil {
+		writeInternal(w, err)
+		return
+	}
+	views := make([]stationView, 0, len(page.Stations))
+	for _, s := range page.Stations {
+		s.LikedAt, s.Liked = liked[s.ID]
+		views = append(views, toStationView(s))
+	}
+	writeResource(w, http.StatusOK, radioPageView{Stations: views, Next: page.Next, Total: page.Total, Genres: page.Genres, Languages: page.Languages})
+}
+
+// handleRadioGet returns a station, kept or not.
+//
+// @Summary      Get a radio station
+// @Tags         radio
+// @Security     BearerAuth
+// @Produce      json
+// @Param        id  path  string  true  "Station id"
+// @Success      200  {object}  stationView
+// @Failure      404  {object}  errorResponse
+// @Failure      502  {object}  errorResponse
+// @Router       /radio/stations/{id} [get]
+func (h *Handler) handleRadioGet(w http.ResponseWriter, r *http.Request) {
+	if !h.radioEnabled() || h.Radio == nil {
+		writeError(w, http.StatusNotFound, "disabled", "radio is disabled")
+		return
+	}
+	st, err := h.radioStation(r)
+	if err != nil {
+		h.writeCatalogueError(w, r, err)
+		return
+	}
+	liked, err := h.Radio.LikedIDs(r.Context(), userFrom(r.Context()).ID)
+	if err != nil {
+		writeInternal(w, err)
+		return
+	}
+	st.LikedAt, st.Liked = liked[st.ID]
+	writeResource(w, http.StatusOK, toStationView(st))
+}
+
+// radioStation finds the station of the path here, then in the catalogue.
+func (h *Handler) radioStation(r *http.Request) (models.RadioStation, error) {
+	id := radioPathID(r)
+	st, err := h.Radio.Get(r.Context(), id)
+	if errors.Is(err, persistence.ErrNotFound) && h.RadioSync.On() {
+		return h.RadioSync.Station(r.Context(), id)
+	}
+	return st, err
+}
+
+func (h *Handler) writeCatalogueError(w http.ResponseWriter, r *http.Request, err error) {
+	switch {
+	case errors.Is(err, radiosync.ErrOff):
+		writeError(w, http.StatusNotFound, "disabled", "this server has no radio catalogue")
+	case errors.Is(err, persistence.ErrNotFound):
+		writeError(w, http.StatusNotFound, "not_found", "station not found")
+	default:
+		if r.Context().Err() == nil {
+			h.Logger.Warn("radio catalogue not available", "error", err)
+		}
+		writeError(w, http.StatusBadGateway, "catalogue_unavailable", "the radio catalogue does not answer")
+	}
 }
 
 // handleRadioLike favorites a station for the caller.
@@ -161,7 +315,12 @@ func (h *Handler) setRadioLike(w http.ResponseWriter, r *http.Request, liked boo
 		return
 	}
 	id := radioPathID(r)
-	if _, err := h.Radio.Get(r.Context(), id); err != nil {
+	if liked && h.RadioSync.On() {
+		if err := h.RadioSync.Keep(r.Context(), id); err != nil {
+			h.writeCatalogueError(w, r, err)
+			return
+		}
+	} else if _, err := h.Radio.Get(r.Context(), id); err != nil {
 		writeLookupError(w, err, "station not found")
 		return
 	}
@@ -307,7 +466,7 @@ func (h *Handler) handleRadioCover(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := radioPathID(r)
-	st, err := h.Radio.Get(r.Context(), id)
+	st, err := h.radioStation(r)
 	if err != nil || st.CoverArt == "" {
 		http.NotFound(w, r)
 		return
