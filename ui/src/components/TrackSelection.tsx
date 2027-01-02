@@ -16,12 +16,13 @@ export type TrackSelection = ReturnType<typeof useTrackSelection>;
  * toggles a row, Shift-click selects a range, and on touch the menu's "Select"
  * enters a mode where a tap toggles. Esc clears it. Off for non-admins.
  */
-export function useTrackSelection(songs: Song[]) {
+export function useTrackSelection(songs: readonly (Song | undefined)[]) {
   const enabled = useAuth((s) => s.client?.has('libraryAdmin') ?? false);
   const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
   const [touchMode, setTouchMode] = useState(false);
   const anchor = useRef<number | null>(null);
-  const ids = useMemo(() => songs.map((s) => s.id), [songs]);
+  // Rows not loaded yet (a long list's other pages) have no id.
+  const ids = useMemo(() => songs.map((s) => s?.id), [songs]);
   const active = selected.size > 0 || touchMode;
 
   const clear = useCallback(() => {
@@ -58,10 +59,11 @@ export function useTrackSelection(songs: Song[]) {
   const start = useCallback((index: number) => {
     setTouchMode(true);
     anchor.current = index;
-    setSelected(new Set([ids[index]]));
+    setSelected(new Set([ids[index]!]));
   }, [ids]);
 
-  const selectAll = useCallback(() => setSelected(new Set(ids)), [ids]);
+  /** Every loaded row. */
+  const selectAll = useCallback(() => setSelected(new Set(ids.filter((id) => id !== undefined))), [ids]);
 
   /** The rows to edit from this row's menu: the selection when the row is part of it. */
   const editIds = useCallback((id: string) => (selected.has(id) && selected.size > 1 ? [...selected] : [id]), [selected]);

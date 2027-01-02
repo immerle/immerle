@@ -61,6 +61,7 @@ import {
   RuntimeSettingsPatch,
   SettingsResult,
   SonicStatusView,
+  ListIndexView,
   SongSonicView,
   ThemeSettings,
   UserSummaryView,
@@ -343,6 +344,14 @@ export class ImmerleClient {
     return data.albums.map(toAlbum);
   }
 
+  /** Where each initial starts in the album list for this sort; null from a server without this endpoint. */
+  async getAlbumIndex(opts: { sort: AlbumSortKey; order: 'asc' | 'desc' }, signal?: AbortSignal): Promise<ListIndexView | null> {
+    const { data, error, response } = await this.api.GET('/albums/index', { params: { query: opts }, signal });
+    if (response.status === 404) return null;
+    if (error) throw apiErr(error, 'browse.albumIndex', response);
+    return data;
+  }
+
   async getArtists(signal?: AbortSignal): Promise<Artist[]> {
     const { data, error, response } = await this.api.GET('/artists', { signal });
     if (error) throw apiErr(error, 'browse.artists', response);
@@ -376,6 +385,14 @@ export class ImmerleClient {
     const { data, error, response } = await this.api.GET('/songs', { params: { query: { ...opts, query: opts.query || undefined } }, signal });
     if (error) throw apiErr(error, 'browse.songs', response);
     return data.songs.map(toSong);
+  }
+
+  /** Where each initial starts in getSongs' list for this sort and query; null from a server without this endpoint. */
+  async getSongIndex(opts: { sort: SongSortKey; order: 'asc' | 'desc'; query?: string }, signal?: AbortSignal): Promise<ListIndexView | null> {
+    const { data, error, response } = await this.api.GET('/songs/index', { params: { query: { ...opts, query: opts.query || undefined } }, signal });
+    if (response.status === 404) return null;
+    if (error) throw apiErr(error, 'browse.songIndex', response);
+    return data;
   }
 
   /** A track's audio analysis, or null when it isn't analyzed (or the analysis is off). */

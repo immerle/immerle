@@ -17,6 +17,14 @@ describe('nextSelection', () => {
     expect(back.anchor).toBe(2);
   });
 
+  it('selects the clicked row alone when the range crosses rows not loaded yet', () => {
+    const holes = ['a', undefined, 'c', 'd'];
+    const out = nextSelection(new Set(['a']), holes, 3, 0, 'range');
+    expect([...out.selected]).toEqual(['d']);
+    expect(out.anchor).toBe(3);
+    expect([...nextSelection(new Set(), holes, 3, 2, 'range').selected]).toEqual(['c', 'd']);
+  });
+
   it('toggles when a range has no anchor yet', () => {
     expect([...nextSelection(new Set(), ids, 2, null, 'range').selected]).toEqual(['c']);
   });

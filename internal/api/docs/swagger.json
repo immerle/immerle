@@ -1417,6 +1417,21 @@
                 ],
                 "type": "object"
             },
+            "immerle.initialView": {
+                "properties": {
+                    "initial": {
+                        "type": "string"
+                    },
+                    "offset": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "initial",
+                    "offset"
+                ],
+                "type": "object"
+            },
             "immerle.instanceListView": {
                 "properties": {
                     "instances": {
@@ -1567,6 +1582,25 @@
                         "type": "boolean"
                     }
                 },
+                "type": "object"
+            },
+            "immerle.listIndexView": {
+                "properties": {
+                    "initials": {
+                        "items": {
+                            "$ref": "#/components/schemas/immerle.initialView"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "total": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "initials",
+                    "total"
+                ],
                 "type": "object"
             },
             "immerle.loginDeviceView": {
@@ -9147,6 +9181,83 @@
                 ]
             }
         },
+        "/albums/index": {
+            "get": {
+                "description": "The length of the album list GET /albums returns for the same sort and order, and where each initial starts in it. Only the text sorts (name, artist) have initials: each first character, lower-cased as sorted, with the offset of the first album starting with it, in list order.",
+                "parameters": [
+                    {
+                        "description": "Sort key",
+                        "in": "query",
+                        "name": "sort",
+                        "schema": {
+                            "enum": [
+                                "name",
+                                "artist",
+                                "year",
+                                "created",
+                                "songCount",
+                                "duration",
+                                "playCount"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Sort order",
+                        "in": "query",
+                        "name": "order",
+                        "schema": {
+                            "enum": [
+                                "asc",
+                                "desc"
+                            ],
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/immerle.listIndexView"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/immerle.errorResponse"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/immerle.errorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Album list index",
+                "tags": [
+                    "catalog"
+                ]
+            }
+        },
         "/albums/{id}": {
             "get": {
                 "description": "Returns an album with its merged (local + remote) tracklist.",
@@ -15475,6 +15586,93 @@
                 "summary": "Auto-DJ order",
                 "tags": [
                     "browse"
+                ]
+            }
+        },
+        "/songs/index": {
+            "get": {
+                "description": "The length of the song list GET /songs returns without a genre, for the same sort, order and query, and where each initial starts in it. Only the text sorts (title, artist, album, genre) have initials: each first character, lower-cased as sorted, with the offset of the first song starting with it, in list order.",
+                "parameters": [
+                    {
+                        "description": "Case-insensitive search over title/artist/album",
+                        "in": "query",
+                        "name": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Sort key",
+                        "in": "query",
+                        "name": "sort",
+                        "schema": {
+                            "enum": [
+                                "title",
+                                "artist",
+                                "album",
+                                "duration",
+                                "year",
+                                "genre",
+                                "track",
+                                "created",
+                                "playCount"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Sort order",
+                        "in": "query",
+                        "name": "order",
+                        "schema": {
+                            "enum": [
+                                "asc",
+                                "desc"
+                            ],
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/immerle.listIndexView"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/immerle.errorResponse"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/immerle.errorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Song list index",
+                "tags": [
+                    "catalog"
                 ]
             }
         },

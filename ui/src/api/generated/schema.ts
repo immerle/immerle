@@ -3897,6 +3897,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/albums/index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Album list index
+         * @description The length of the album list GET /albums returns for the same sort and order, and where each initial starts in it. Only the text sorts (name, artist) have initials: each first character, lower-cased as sorted, with the offset of the first album starting with it, in list order.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Sort key */
+                    sort?: "name" | "artist" | "year" | "created" | "songCount" | "duration" | "playCount";
+                    /** @description Sort order */
+                    order?: "asc" | "desc";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.listIndexView"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/albums/{id}": {
         parameters: {
             query?: never;
@@ -10017,6 +10079,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/songs/index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Song list index
+         * @description The length of the song list GET /songs returns without a genre, for the same sort, order and query, and where each initial starts in it. Only the text sorts (title, artist, album, genre) have initials: each first character, lower-cased as sorted, with the offset of the first song starting with it, in list order.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Case-insensitive search over title/artist/album */
+                    query?: string;
+                    /** @description Sort key */
+                    sort?: "title" | "artist" | "album" | "duration" | "year" | "genre" | "track" | "created" | "playCount";
+                    /** @description Sort order */
+                    order?: "asc" | "desc";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.listIndexView"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["immerle.errorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/songs/radio": {
         parameters: {
             query?: never;
@@ -11754,6 +11880,10 @@ export interface components {
             configured: boolean;
             name: string;
         };
+        "immerle.initialView": {
+            initial: string;
+            offset: number;
+        };
         "immerle.instanceListView": {
             instances: components["schemas"]["immerle.instanceView"][];
         };
@@ -11796,6 +11926,10 @@ export interface components {
             apiKey?: string;
             apiSecret?: string;
             enabled?: boolean;
+        };
+        "immerle.listIndexView": {
+            initials: components["schemas"]["immerle.initialView"][];
+            total: number;
         };
         "immerle.loginDeviceView": {
             expiresAt?: string;
