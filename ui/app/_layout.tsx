@@ -51,7 +51,6 @@ const OWN_HEADER = [
   'halloffame',
   'halloffame/[username]',
   'radios/index',
-  'radios/[country]',
 ];
 
 /**

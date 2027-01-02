@@ -2,6 +2,7 @@ package radiosync
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -9,7 +10,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/immerle/immerle/internal/core"
 	"github.com/immerle/immerle/internal/models"
 	"github.com/immerle/immerle/internal/persistence"
 	"github.com/immerle/immerle/internal/testutil"
@@ -17,171 +17,224 @@ import (
 
 const webp = "RIFF\x04\x00\x00\x00WEBPVP8 "
 
-// site serves files by path; a missing one is a 404.
+// site serves files by path and query; a missing one is a 404. Down, it serves
+// errors.
 type site struct {
 	files map[string]string
 	hits  map[string]int
+	down  bool
 }
 
 func setup(t *testing.T) (*site, *Service, *persistence.Store) {
 	t.Helper()
-	web := &site{files: map[string]string{}, hits: map[string]int{}}
+	web := &site{files: map[string]string{"/v1/countries.json": `{"version":1,"countries":{"fr":{"count":2,"languages":{"fr":2,"<b>":1}},"<b>":{"count":1}}}`}, hits: map[string]int{}}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		web.hits[r.URL.Path]++
-		body, ok := web.files[r.URL.Path]
-		if !ok {
+		web.hits[r.URL.RequestURI()]++
+		body, ok := web.files[r.URL.RequestURI()]
+		switch {
+		case web.down:
+			w.WriteHeader(http.StatusServiceUnavailable)
+		case !ok:
 			http.NotFound(w, r)
-			return
+		default:
+			_, _ = w.Write([]byte(body))
 		}
-		_, _ = w.Write([]byte(body))
 	}))
 	t.Cleanup(srv.Close)
 	store := testutil.NewStore(t)
-	on := func() bool { return true }
-	return web, New(store.Radio, srv.URL+"/v1/stations.json", t.TempDir(), on, testutil.NewLogger()), store
-}
-
-func list(stations ...string) string {
-	return `{"version":1,"stations":[` + strings.Join(stations, ",") + `]}`
+	if err := store.Users.Create(context.Background(), models.User{ID: "u1", Username: "u", PasswordHash: "x", CreatedAt: time.Now()}); err != nil {
+		t.Fatal(err)
+	}
+	return web, New(store.Radio, srv.URL+"/v1", t.TempDir(), func() bool { return true }, testutil.NewLogger()), store
 }
 
 func entry(slug, cover string) string {
-	return `{"id":"builtin:` + slug + `","name":"` + slug + `","streamUrl":"https://` + slug + `.example/live","country":"fr","cover":"` + cover + `","future":1}`
+	return `{"id":"builtin:` + slug + `","name":"` + slug + `","streamUrl":"https://` + slug + `.example/live","country":"fr","genres":["jazz","<b>"],"languages":["fr"],"cover":"` + cover + `","coverBackground":"light","future":1}`
 }
 
-func names(t *testing.T, store *persistence.Store) string {
+func page(stations ...string) string {
+	return `{"version":1,"stations":[` + strings.Join(stations, ",") + `],"next":48,"total":60,"genres":{"jazz":2,"<b>":1}}`
+}
+
+func like(t *testing.T, store *persistence.Store, id string) {
 	t.Helper()
-	all, err := store.Radio.List(context.Background())
+	if err := store.Radio.SetLiked(context.Background(), "u1", id, true); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestSearchStoresNothingAndIsReused(t *testing.T) {
+	web, svc, store := setup(t)
+	ctx := context.Background()
+	const call = "/v1/search?country=fr&q=le+jazz"
+	web.files[call] = page(entry("fip", "covers/fip.1.webp"), strings.Replace(entry("bad", ""), "https://bad.example/live", "file:///etc/passwd", 1))
+	for _, text := range []string{"le  Jazz", " LE jazz"} {
+		got, err := svc.Search(ctx, Query{Text: text, Country: "fr"})
+		if err != nil || len(got.Stations) != 1 || got.Stations[0].ID != "builtin:fip" || *got.Next != 48 || got.Total != 60 || len(got.Genres) != 1 {
+			t.Fatalf("page = %+v, %v", got, err)
+		}
+	}
+	if web.hits[call] != 1 {
+		t.Fatalf("searched %d times", web.hits[call])
+	}
+	if all, _ := store.Radio.List(ctx); len(all) != 0 {
+		t.Fatalf("browsing stored %+v", all)
+	}
+
+	// Down, the last answer is better than none, and a new search fails.
+	web.down = true
+	svc.answers["search?country=fr&q=le+jazz"] = answer{svc.answers["search?country=fr&q=le+jazz"].value, time.Now().Add(-2 * answerTTL)}
+	if got, err := svc.Search(ctx, Query{Text: "le jazz", Country: "fr"}); err != nil || len(got.Stations) != 1 {
+		t.Fatalf("down: %+v, %v", got, err)
+	}
+	if _, err := svc.Search(ctx, Query{Text: "new"}); err == nil {
+		t.Fatal("expected an error")
+	}
+}
+
+func TestInvalidAnswersAreRefused(t *testing.T) {
+	web, svc, _ := setup(t)
+	for name, body := range map[string]string{
+		"not JSON":     "<html>",
+		"next version": strings.Replace(page(), `"version":1`, `"version":2`, 1),
+		"too big":      page() + strings.Repeat(" ", maxAnswerBytes),
+	} {
+		web.files["/v1/search?"] = body
+		if _, err := svc.Search(context.Background(), Query{}); err == nil {
+			t.Errorf("%s: expected an error", name)
+		}
+	}
+	countries, err := svc.Countries(context.Background())
+	if err != nil || len(countries) != 1 || countries["fr"].Count != 2 || len(countries["fr"].Languages) != 1 {
+		t.Fatalf("countries = %+v, %v", countries, err)
+	}
+}
+
+func TestKeepThenRefresh(t *testing.T) {
+	web, svc, store := setup(t)
+	ctx := context.Background()
+	web.files["/v1/stations/fip.json"] = entry("fip", "covers/fip.1.webp")
+	web.files["/v1/stations/gone.json"] = entry("gone", "")
+	web.files["/v1/stations/liar.json"] = entry("fip", "")
+	custom := models.RadioStation{ID: persistence.NewStationID(), Name: "custom", StreamURL: "https://c/", CreatedAt: time.Now(), UpdatedAt: time.Now()}
+	if err := store.Radio.Create(ctx, custom); err != nil {
+		t.Fatal(err)
+	}
+	// From an older version: one that nobody likes, one with the logo of an admin.
+	for _, st := range []models.RadioStation{{ID: "builtin:unused", Name: "unused", StreamURL: "https://u/"}, {ID: "builtin:old", Name: "old", StreamURL: "https://o/", CoverArt: "https://admin.example/logo.png"}} {
+		if err := store.Radio.SaveBuiltin(ctx, st); err != nil {
+			t.Fatal(err)
+		}
+	}
+	web.files["/v1/stations/old.json"] = entry("old", "covers/old.1.webp")
+	like(t, store, "builtin:old")
+	for _, id := range []string{"builtin:fip", "builtin:gone"} {
+		if err := svc.Keep(ctx, id); err != nil {
+			t.Fatal(err)
+		}
+		like(t, store, id)
+	}
+	for _, id := range []string{"builtin:nope", "builtin:liar", "builtin:../x", "nope"} {
+		if err := svc.Keep(ctx, id); err == nil {
+			t.Errorf("%s was kept", id)
+		}
+	}
+	if err := svc.Keep(ctx, "builtin:nope"); !errors.Is(err, persistence.ErrNotFound) {
+		t.Fatalf("unknown station: %v", err)
+	}
+
+	// Down, nothing changes, not even what nobody likes.
+	web.down = true
+	if err := svc.Refresh(ctx); err == nil {
+		t.Fatal("expected an error")
+	}
+	if all, _ := store.Radio.List(ctx); len(all) != 5 {
+		t.Fatalf("a failed refresh left %d stations", len(all))
+	}
+
+	web.down = false
+	web.files["/v1/stations/fip.json"] = strings.Replace(entry("fip", "covers/fip.2.webp"), "https://fip.example/live", "https://fip.example/new", 1)
+	delete(web.files, "/v1/stations/gone.json")
+	if err := svc.Refresh(ctx); err != nil {
+		t.Fatal(err)
+	}
+	all, err := store.Radio.List(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
-	out := make([]string, len(all))
-	for i, s := range all {
-		out[i] = s.Name
+	got := map[string]models.RadioStation{}
+	for _, st := range all {
+		got[st.Name] = st
 	}
-	return strings.Join(out, " ")
+	if len(got) != 4 || got["custom"].ID == "" || got["gone"].ID == "" {
+		t.Fatalf("stations = %+v", all)
+	}
+	if st := got["fip"]; st.StreamURL != "https://fip.example/new" || !strings.HasSuffix(st.CoverArt, "/v1/covers/fip.2.webp") || !st.CoverLight || strings.Join(st.Genres, " ") != "jazz" {
+		t.Fatalf("station not refreshed: %+v", st)
+	}
+	if st := got["old"]; st.CoverArt != "https://admin.example/logo.png" || st.StreamURL != "https://old.example/live" {
+		t.Fatalf("the logo of the admin was lost: %+v", st)
+	}
 }
 
-func create(t *testing.T, store *persistence.Store, st models.RadioStation) {
-	t.Helper()
-	st.StreamURL, st.CreatedAt, st.UpdatedAt = "https://old.example/", time.Now(), time.Now()
-	if err := store.Radio.Create(context.Background(), st); err != nil {
-		t.Fatal(err)
-	}
-}
-
-func TestSyncUpdatesBuiltinsOnly(t *testing.T) {
+func TestLogosAreCachedThenDropped(t *testing.T) {
 	web, svc, store := setup(t)
 	ctx := context.Background()
-	create(t, store, models.RadioStation{ID: "builtin:nrj", Name: "old", Builtin: true, CoverArt: "embed:fr/covers/nrj.webp"})
-	create(t, store, models.RadioStation{ID: "builtin:gone", Name: "gone", Builtin: true})
-	create(t, store, models.RadioStation{ID: persistence.NewStationID(), Name: "custom"})
-	if err := store.Users.Create(ctx, models.User{ID: "u1", Username: "u", PasswordHash: "x", CreatedAt: time.Now()}); err != nil {
-		t.Fatal(err)
-	}
-	if err := store.Radio.SetLiked(ctx, "u1", "builtin:nrj", true); err != nil {
-		t.Fatal(err)
-	}
-
-	web.files["/v1/stations.json"] = list(entry("nrj", "covers/nrj.1.webp"), entry("fip", ""))
-	web.files["/v1/covers/nrj.1.webp"] = webp
-	if err := svc.SyncNow(ctx); err != nil {
-		t.Fatal(err)
-	}
-	if got := names(t, store); got != "custom nrj fip" {
-		t.Fatalf("stations = %q", got)
-	}
-	st, err := store.Radio.Get(ctx, "builtin:nrj")
-	if err != nil || st.StreamURL != "https://nrj.example/live" || !strings.HasSuffix(st.CoverArt, "/v1/covers/nrj.1.webp") {
-		t.Fatalf("station not refreshed: %+v %v", st, err)
-	}
-	if liked, _ := store.Radio.LikedIDs(ctx, "u1"); !liked["builtin:nrj"] {
-		t.Fatal("the like was lost")
-	}
-	if data, _ := os.ReadFile(core.RadioCoverPath(svc.coversDir, "builtin:nrj")); string(data) != webp {
-		t.Fatalf("logo not saved: %q", data)
-	}
-
-	// An unchanged logo is not downloaded again; a changed one is.
-	if err := svc.SyncNow(ctx); err != nil {
-		t.Fatal(err)
-	}
-	if n := web.hits["/v1/covers/nrj.1.webp"]; n != 1 {
-		t.Fatalf("logo downloaded %d times", n)
-	}
-	web.files["/v1/stations.json"] = list(entry("nrj", "covers/nrj.2.webp"))
-	web.files["/v1/covers/nrj.2.webp"] = webp + "2"
-	if err := svc.SyncNow(ctx); err != nil {
-		t.Fatal(err)
-	}
-	if data, _ := os.ReadFile(core.RadioCoverPath(svc.coversDir, "builtin:nrj")); string(data) != webp+"2" {
-		t.Fatalf("logo not replaced: %q", data)
-	}
-}
-
-func TestFailedSyncChangesNothing(t *testing.T) {
-	web, svc, store := setup(t)
-	ctx := context.Background()
-	web.files["/v1/stations.json"] = list(entry("nrj", ""), entry("fip", ""))
-	if err := svc.SyncNow(ctx); err != nil {
-		t.Fatal(err)
-	}
-	for name, body := range map[string]string{
-		"not JSON":     "<html>",
-		"cut":          list(entry("nrj", ""))[:60],
-		"empty":        list(),
-		"all invalid":  list(`{"id":"nope"}`),
-		"next version": `{"version":2,"stations":[` + entry("nrj", "") + `]}`,
-		"too big":      list(entry("nrj", "")) + strings.Repeat(" ", maxListBytes),
-	} {
-		web.files["/v1/stations.json"] = body
-		if err := svc.SyncNow(ctx); err == nil {
-			t.Errorf("%s: expected an error", name)
+	web.files["/v1/covers/a.webp"] = webp
+	web.files["/v1/covers/b.webp"] = webp
+	old := time.Now().Add(-2 * coverTTL)
+	files := map[string]string{}
+	for _, slug := range []string{"a", "b"} {
+		web.files["/v1/stations/"+slug+".json"] = entry(slug, "covers/"+slug+".webp")
+		st, err := svc.Station(ctx, "builtin:"+slug)
+		if err != nil {
+			t.Fatal(err)
 		}
-		if got := names(t, store); got != "nrj fip" {
-			t.Fatalf("%s: stations = %q", name, got)
+		for range 2 {
+			if files[slug], err = svc.Cover(ctx, st); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if n := web.hits["/v1/covers/"+slug+".webp"]; n != 1 {
+			t.Fatalf("logo downloaded %d times", n)
+		}
+		if err := os.Chtimes(files[slug], old, old); err != nil {
+			t.Fatal(err)
 		}
 	}
-	delete(web.files, "/v1/stations.json")
-	if err := svc.SyncNow(ctx); err == nil || names(t, store) != "nrj fip" {
-		t.Fatalf("404: err=%v stations=%q", err, names(t, store))
-	}
-}
-
-func TestInvalidEntriesAreSkippedWithoutPruning(t *testing.T) {
-	web, svc, store := setup(t)
-	ctx := context.Background()
-	custom := persistence.NewStationID()
-	create(t, store, models.RadioStation{ID: custom, Name: "custom"})
-	create(t, store, models.RadioStation{ID: "builtin:kept", Name: "kept", Builtin: true})
-	web.files["/v1/stations.json"] = list(
-		entry("nrj", ""),
-		strings.Replace(entry("kept", ""), "https://kept.example/live", "file:///etc/passwd", 1),
-		`{"id":"`+custom+`","name":"stolen","streamUrl":"https://x.example/","country":"fr"}`,
-	)
-	if err := svc.SyncNow(ctx); err != nil {
+	if err := svc.Keep(ctx, "builtin:a"); err != nil {
 		t.Fatal(err)
 	}
-	if got := names(t, store); got != "custom kept nrj" {
-		t.Fatalf("stations = %q", got)
+	like(t, store, "builtin:a")
+	if err := svc.Refresh(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(files["a"]); err != nil {
+		t.Fatalf("the logo of a kept station is gone: %v", err)
+	}
+	if _, err := os.Stat(files["b"]); !os.IsNotExist(err) {
+		t.Fatalf("an old logo is still there: %v", err)
 	}
 }
 
 func TestUnsafeCoversAreRefused(t *testing.T) {
-	web, svc, store := setup(t)
+	web, svc, _ := setup(t)
 	ctx := context.Background()
 	other := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { t.Error("another host was called") }))
 	defer other.Close()
-	web.files["/v1/stations.json"] = list(entry("a", other.URL+"/a.webp"), entry("b", "covers/b.svg"), entry("c", "covers/c.webp"))
 	web.files["/v1/covers/b.svg"] = "<svg/>"
 	web.files["/v1/covers/c.webp"] = webp + strings.Repeat("x", maxCoverBytes)
-	if err := svc.SyncNow(ctx); err != nil {
-		t.Fatal(err)
-	}
-	all, _ := store.Radio.List(ctx)
-	for _, st := range all {
-		if st.CoverArt != "" {
-			t.Errorf("%s: cover %q accepted", st.Name, st.CoverArt)
+	for slug, cover := range map[string]string{"a": other.URL + "/a.webp", "b": "covers/b.svg", "c": "covers/c.webp"} {
+		web.files["/v1/stations/"+slug+".json"] = entry(slug, cover)
+		st, err := svc.Station(ctx, "builtin:"+slug)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if st.CoverArt == "" {
+			continue
+		}
+		if file, err := svc.Cover(ctx, st); err == nil {
+			t.Errorf("%s: logo %s accepted", slug, file)
 		}
 	}
 }

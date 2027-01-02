@@ -634,7 +634,7 @@ func (h *Handler) handleSearch(w http.ResponseWriter, r *http.Request) {
 		hits = append(hits, rankedHit{p.Name, searchHitView{Type: "playlist", Playlist: &v}})
 	}
 	if q != "" && (searchType == "" || searchType == "radio") && h.radioEnabled() && h.Radio != nil {
-		if stations, err := h.Radio.ListForUser(r.Context(), userFrom(r.Context()).ID); err == nil {
+		if stations, err := h.radioStations(r); err == nil {
 			sort.SliceStable(stations, func(i, j int) bool {
 				return matching.Relevance(q, stations[i].Name) < matching.Relevance(q, stations[j].Name)
 			})

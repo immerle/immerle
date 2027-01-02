@@ -212,6 +212,14 @@ export interface SmartPlaylist {
 /** A station as served by GET /radio (generated from the spec). */
 export type RadioStation = StationView;
 
+/** What a search of the radio catalogue looks for; empty is anything. */
+export interface RadioSearch {
+  q: string;
+  country: string;
+  genre: string;
+  language: string;
+}
+
 // --- Wrapped (year-in-review) ----------------------------------------------
 
 export interface WrappedTrack {

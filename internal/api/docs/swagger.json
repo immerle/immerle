@@ -2479,6 +2479,76 @@
                 ],
                 "type": "object"
             },
+            "immerle.radioCountriesView": {
+                "properties": {
+                    "countries": {
+                        "additionalProperties": {
+                            "$ref": "#/components/schemas/immerle.radioCountryView"
+                        },
+                        "type": "object"
+                    }
+                },
+                "required": [
+                    "countries"
+                ],
+                "type": "object"
+            },
+            "immerle.radioCountryView": {
+                "properties": {
+                    "count": {
+                        "type": "integer"
+                    },
+                    "languages": {
+                        "additionalProperties": {
+                            "type": "integer"
+                        },
+                        "type": "object"
+                    }
+                },
+                "required": [
+                    "count",
+                    "languages"
+                ],
+                "type": "object"
+            },
+            "immerle.radioPageView": {
+                "properties": {
+                    "genres": {
+                        "additionalProperties": {
+                            "type": "integer"
+                        },
+                        "type": "object"
+                    },
+                    "languages": {
+                        "additionalProperties": {
+                            "type": "integer"
+                        },
+                        "type": "object"
+                    },
+                    "next": {
+                        "description": "Next is the offset of the next page, absent on the last one.",
+                        "type": "integer"
+                    },
+                    "stations": {
+                        "items": {
+                            "$ref": "#/components/schemas/immerle.stationView"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "total": {
+                        "description": "Total, Genres and Languages (the number of stations each would give) only\ncome with the first page.",
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "genres",
+                    "languages",
+                    "stations",
+                    "total"
+                ],
+                "type": "object"
+            },
             "immerle.radioRequest": {
                 "properties": {
                     "coverUrl": {
@@ -3357,6 +3427,10 @@
             },
             "immerle.stationListView": {
                 "properties": {
+                    "catalogue": {
+                        "description": "Catalogue tells whether there are more stations to search.",
+                        "type": "boolean"
+                    },
                     "stations": {
                         "items": {
                             "$ref": "#/components/schemas/immerle.stationView"
@@ -3366,6 +3440,7 @@
                     }
                 },
                 "required": [
+                    "catalogue",
                     "stations"
                 ],
                 "type": "object"
@@ -3379,6 +3454,10 @@
                         "description": "Country is the station group code (e.g. \"fr\", \"gb\", \"int\").",
                         "type": "string"
                     },
+                    "coverLight": {
+                        "description": "CoverLight asks for a light background under the logo.",
+                        "type": "boolean"
+                    },
                     "coverUrl": {
                         "description": "CoverURL is the external logo source URL (for prefilling the admin edit\nform). Empty for built-ins, whose logo comes with the station list.",
                         "type": "string"
@@ -3386,6 +3465,14 @@
                     "deletable": {
                         "description": "Deletable is false for built-in stations (they can be edited, not removed).",
                         "type": "boolean"
+                    },
+                    "genres": {
+                        "description": "Genres are codes such as \"jazz\"; Languages are ISO 639 codes.",
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
                     },
                     "hasCover": {
                         "description": "HasCover tells clients whether to load the station cover endpoint.",
@@ -3397,9 +3484,20 @@
                     "id": {
                         "type": "string"
                     },
+                    "languages": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
                     "liked": {
                         "description": "Liked is true when the caller has favorited this station.",
                         "type": "boolean"
+                    },
+                    "likedAt": {
+                        "description": "LikedAt is when, for the liked ones.",
+                        "type": "string"
                     },
                     "name": {
                         "type": "string"
@@ -3411,11 +3509,14 @@
                 "required": [
                     "builtin",
                     "country",
+                    "coverLight",
                     "coverUrl",
                     "deletable",
+                    "genres",
                     "hasCover",
                     "homepageUrl",
                     "id",
+                    "languages",
                     "liked",
                     "name",
                     "streamUrl"
@@ -13940,7 +14041,195 @@
                         "BearerAuth": []
                     }
                 ],
-                "summary": "List internet radio stations",
+                "summary": "List the kept radio stations",
+                "tags": [
+                    "radio"
+                ]
+            }
+        },
+        "/radio/countries": {
+            "get": {
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/immerle.radioCountriesView"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/immerle.errorResponse"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    },
+                    "502": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/immerle.errorResponse"
+                                }
+                            }
+                        },
+                        "description": "Bad Gateway"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "List the countries of the radio catalogue",
+                "tags": [
+                    "radio"
+                ]
+            }
+        },
+        "/radio/search": {
+            "get": {
+                "parameters": [
+                    {
+                        "description": "Words of a name, a country, a genre or a language",
+                        "in": "query",
+                        "name": "q",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Country code",
+                        "in": "query",
+                        "name": "country",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Genre code",
+                        "in": "query",
+                        "name": "genre",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Language code",
+                        "in": "query",
+                        "name": "language",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "The next of the page before",
+                        "in": "query",
+                        "name": "offset",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/immerle.radioPageView"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/immerle.errorResponse"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    },
+                    "502": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/immerle.errorResponse"
+                                }
+                            }
+                        },
+                        "description": "Bad Gateway"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Search the radio catalogue",
+                "tags": [
+                    "radio"
+                ]
+            }
+        },
+        "/radio/stations/{id}": {
+            "get": {
+                "parameters": [
+                    {
+                        "description": "Station id",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/immerle.stationView"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/immerle.errorResponse"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    },
+                    "502": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/immerle.errorResponse"
+                                }
+                            }
+                        },
+                        "description": "Bad Gateway"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Get a radio station",
                 "tags": [
                     "radio"
                 ]

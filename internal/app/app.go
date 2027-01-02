@@ -519,6 +519,8 @@ func New(cfg config.Config) (*App, error) {
 		Logger:        logger,
 	})
 
+	radioSync := radiosync.New(store.Radio, cfg.RadioCatalogueURL, coversDir, settingsSvc.RadioEnabled, logger)
+
 	subHandler := subsonic.NewHandler(subsonic.Deps{
 		Services:         services,
 		Auth:             authSvc,
@@ -562,6 +564,7 @@ func New(cfg config.Config) (*App, error) {
 		Settings:         settingsSvc,
 		SmartPlaylists:   store.SmartPlaylists,
 		Radio:            store.Radio,
+		RadioSync:        radioSync,
 		Podcasts:         podcastSvc,
 		Wrapped:          store.Wrapped,
 		HallOfFame:       store.HallOfFame,
@@ -627,7 +630,7 @@ func New(cfg config.Config) (*App, error) {
 		logPruner:        logPruner,
 		settings:         settingsSvc,
 		imports:          importSvc,
-		radioSync:        radiosync.New(store.Radio, cfg.RadioStationsURL, coversDir, settingsSvc.RadioEnabled, logger),
+		radioSync:        radioSync,
 		// Panic recovery outermost (so it catches every downstream handler), then
 		// security headers (apply to every response), then CORS (answers preflight
 		// before routing), then logging. Origins are read live from the runtime

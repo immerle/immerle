@@ -443,17 +443,24 @@ type RadioStation struct {
 	// Country is the lower-case group code the station belongs to (e.g. "fr",
 	// "gb", "int"). Used to organize the browse UI by country.
 	Country string `json:"country"`
-	// CoverArt is the station logo: a "synced:<url>" reference for built-ins (the
-	// image is on disk), or a source URL for custom ones (fetched + cached). It is
-	// served locally via the station cover endpoint. Empty means "no logo".
-	CoverArt  string    `json:"coverArt"`
-	Builtin   bool      `json:"builtin"`
-	SortOrder int       `json:"sortOrder"`
-	CreatedAt time.Time `json:"createdAt"`
-	UpdatedAt time.Time `json:"updatedAt"`
+	// Genres and Languages (ISO 639 codes) come with the synced list.
+	Genres    []string `json:"genres"`
+	Languages []string `json:"languages"`
+	// CoverArt is the station logo: a "synced:<url>" reference for built-ins, or a
+	// source URL for custom ones. Either way it is fetched and cached when first
+	// shown, and served by the station cover endpoint. Empty means "no logo".
+	CoverArt string `json:"coverArt"`
+	// CoverLight is set for a logo that needs a light background to be readable.
+	CoverLight bool      `json:"coverLight"`
+	Builtin    bool      `json:"builtin"`
+	SortOrder  int       `json:"sortOrder"`
+	CreatedAt  time.Time `json:"createdAt"`
+	UpdatedAt  time.Time `json:"updatedAt"`
 	// Liked is a per-request flag (the caller liked this station). Not stored on
 	// the station row — it comes from the user's annotations.
 	Liked bool `json:"liked"`
+	// LikedAt is when, if it is liked.
+	LikedAt time.Time `json:"likedAt"`
 }
 
 // Wrapped is a user's year-in-review: totals plus top tracks/artists/genres and

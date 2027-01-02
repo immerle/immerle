@@ -92,6 +92,10 @@ export type HallOfFameView = components['schemas']['immerle.hallOfFameView'];
 export type NowPlayingView = components['schemas']['immerle.nowPlayingView'];
 export type AdminUserView = components['schemas']['immerle.adminUserView'];
 export type StationView = components['schemas']['immerle.stationView'];
+export type RadioStationList = components['schemas']['immerle.stationListView'];
+export type RadioPage = components['schemas']['immerle.radioPageView'];
+/** The countries of the radio catalogue, by code. */
+export type RadioCountries = components['schemas']['immerle.radioCountriesView']['countries'];
 export type PlayQueueView = components['schemas']['immerle.playQueueView'];
 
 // Session creation (device login).

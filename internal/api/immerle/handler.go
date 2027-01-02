@@ -22,6 +22,7 @@ import (
 	"github.com/immerle/immerle/internal/services/federation"
 	"github.com/immerle/immerle/internal/services/importer"
 	"github.com/immerle/immerle/internal/services/ondemand"
+	"github.com/immerle/immerle/internal/services/radiosync"
 	"github.com/immerle/immerle/internal/services/scanner"
 	"github.com/immerle/immerle/internal/services/sonic"
 	"github.com/immerle/immerle/internal/services/spotifyplaylists"
@@ -94,6 +95,8 @@ type Deps struct {
 	SmartPlaylists *persistence.SmartPlaylistRepo
 	// Radio persists internet radio stations (built-in + custom).
 	Radio *persistence.RadioRepo
+	// RadioSync reads the station catalogue; it may be nil.
+	RadioSync *radiosync.Service
 	// Podcasts manages podcast channels/episodes (feed refresh + downloads).
 	Podcasts *core.PodcastService
 	// Wrapped computes the per-user year-in-review from the scrobble history.

@@ -1,8 +1,16 @@
-import { countryFlag, radioCountryName } from './radioCountry';
+import { codeNames } from './codeNames';
+import { flags } from './flags';
+import { continentOf, languageName, radioCountryName } from './radioCountry';
 
-test('names and flags cover the countries without a translation', () => {
+test('names countries, languages and continents', () => {
   expect(radioCountryName('gb')).toBe('United Kingdom');
-  expect(radioCountryName('de')).toBe('Germany');
-  expect(countryFlag('de')).toBe('🇩🇪');
-  expect(countryFlag('int')).toBe('🌍');
+  expect(radioCountryName('int')).toBe('International');
+  expect(radioCountryName('zz')).toBe('ZZ');
+  expect(languageName('ja')).toBe('Japanese');
+  expect(continentOf('jp')).toBe('asia');
+  expect(continentOf('br')).toBe('americas');
+});
+
+test('every flag has a name in each language', () => {
+  for (const { countries } of Object.values(codeNames)) expect(Object.keys(countries)).toEqual(Object.keys(flags));
 });
