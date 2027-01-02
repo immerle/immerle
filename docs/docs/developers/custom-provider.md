@@ -37,6 +37,15 @@ choose to serve through it.
 
 :::
 
+:::danger[Only add providers you trust]
+
+Your server calls the provider, then downloads, converts and stores the files it
+sends. Only an admin can add one: do it for a provider you run yourself, or whose
+operator you trust. If it is not on your own network, use `https://`, so that
+nobody can change its answers on the way.
+
+:::
+
 ## The contract
 
 Immerle issues plain **`GET` requests with query params only** (no request
