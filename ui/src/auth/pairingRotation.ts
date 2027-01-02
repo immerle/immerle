@@ -1,7 +1,9 @@
 /**
  * Keeps a fresh QR login code on screen for as long as it is visible: a new
  * code every 2 minutes (each is valid 3), polling both the displayed code and
- * the one it replaced, so a scan just before a rotation is still reported.
+ * the one it replaced, so a scan just before a rotation is still reported. The
+ * server only keeps those two, so a code is never asked for while the displayed
+ * one is still good: it would void a code a phone is about to use.
  * Kept out of the screen so it can be tested with fake timers.
  */
 
@@ -49,7 +51,7 @@ export function rotateDelay(expiresAt: string, now = Date.now()): number {
 }
 
 export interface PairingRotation {
-  /** Starts (or resumes, with a fresh code) and pauses the rotation. */
+  /** Starts (or resumes, with the same code unless it is due for a rotation) and pauses. */
   setVisible: (visible: boolean) => void;
   stop: () => void;
 }
@@ -57,6 +59,8 @@ export interface PairingRotation {
 export function createPairingRotation(api: PairingApi, onChange: (state: RotationState) => void): PairingRotation {
   let current: PairingCode | null = null;
   let previous: PairingCode | null = null;
+  let rotateAt = 0;
+  let creating: Promise<void> | null = null;
   let timers: ReturnType<typeof setTimeout>[] = [];
   // Bumped on every refresh, pause and stop: answers to older requests are dropped.
   let generation = 0;
@@ -79,21 +83,34 @@ export function createPairingRotation(api: PairingApi, onChange: (state: Rotatio
     later(refresh, RETRY_MS);
   };
 
+  // Shared and kept even if the screen was hidden meanwhile, so no code is lost.
+  const create = () =>
+    (creating ??= api
+      .create()
+      .then((next) => {
+        if (current) previous = current;
+        current = next;
+        rotateAt = Date.now() + rotateDelay(next.expiresAt);
+      })
+      .finally(() => {
+        creating = null;
+      }));
+
+  const show = (pairing: PairingCode, pollIn: number) => {
+    onChange({ kind: 'showing', pairing });
+    later(refresh, rotateAt - Date.now());
+    later(poll, pollIn);
+  };
+
   async function refresh() {
     const gen = reset();
-    let next: PairingCode;
     try {
-      next = await api.create();
+      await create();
     } catch {
       if (gen === generation) offline();
       return;
     }
-    if (gen !== generation) return;
-    if (current) previous = current;
-    current = next;
-    onChange({ kind: 'showing', pairing: next });
-    later(refresh, rotateDelay(next.expiresAt));
-    later(poll, POLL_MS);
+    if (gen === generation && current) show(current, POLL_MS);
   }
 
   async function poll() {
@@ -131,6 +148,12 @@ export function createPairingRotation(api: PairingApi, onChange: (state: Rotatio
     setVisible(visible) {
       if (done) return;
       if (visible) {
+        if (current && Date.now() < rotateAt) {
+          reset();
+          // Checked at once: it may have been used while hidden.
+          show(current, 0);
+          return;
+        }
         if (!current) onChange({ kind: 'loading' });
         void refresh();
       } else {

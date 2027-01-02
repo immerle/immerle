@@ -98,6 +98,47 @@ describe('pairing rotation', () => {
     rotation.stop();
   });
 
+  it('keeps the displayed code across short absences, and still rotates it on time', async () => {
+    const { rotation, shown, server } = setup();
+    rotation.setVisible(true);
+    await flush();
+    for (let i = 0; i < 3; i++) {
+      rotation.setVisible(false);
+      await advance(10_000);
+      rotation.setVisible(true);
+      await flush();
+      expect(shown()).toBe('p1');
+    }
+    expect(server.api.create).toHaveBeenCalledTimes(1);
+    await advance(ROTATE_MS - 30_000);
+    expect(shown()).toBe('p2');
+    rotation.stop();
+  });
+
+  it('does not lose a code asked for just before being hidden', async () => {
+    const { rotation, shown, server } = setup();
+    rotation.setVisible(true);
+    rotation.setVisible(false);
+    await flush();
+    expect(shown()).toBe('paused');
+    rotation.setVisible(true);
+    await flush();
+    expect(shown()).toBe('p1');
+    expect(server.api.create).toHaveBeenCalledTimes(1);
+    rotation.stop();
+  });
+
+  it('reports a scan made while hidden as soon as it is shown again', async () => {
+    const { rotation, last, server } = setup();
+    rotation.setVisible(true);
+    await flush();
+    rotation.setVisible(false);
+    server.redeem('p1');
+    rotation.setVisible(true);
+    await advance(0);
+    expect(last().kind).toBe('redeemed');
+  });
+
   it('gets a fresh code when the displayed one is voided', async () => {
     const { rotation, shown, server } = setup();
     rotation.setVisible(true);

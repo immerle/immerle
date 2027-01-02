@@ -53,12 +53,20 @@ export default function PairDevice() {
   const usable = !!server && !loopback;
   // Once a phone signed in, the rotation stops until "Sign in another phone".
   const redeemed = state.kind === 'redeemed';
+  const signedIn = !!client;
 
   useFocusEffect(
     useCallback(() => {
-      if (!client || !usable || redeemed) return undefined;
+      if (!signedIn || !usable || redeemed) return undefined;
+      // Read on each call: the client is replaced shortly after the app starts,
+      // and restarting the rotation then would ask for a second code.
+      const api = () => {
+        const c = useAuth.getState().client;
+        if (!c) throw new Error('signed out');
+        return c;
+      };
       const rotation = createPairingRotation(
-        { create: () => client.createPairing(), status: (id) => client.getPairingStatus(id) },
+        { create: async () => api().createPairing(), status: async (id) => api().getPairingStatus(id) },
         (next) => {
           setState(next);
           if (next.kind === 'redeemed') void qc.invalidateQueries({ queryKey: ['account', 'tokens'] });
@@ -73,7 +81,7 @@ export default function PairDevice() {
         unwatch();
         rotation.stop();
       };
-    }, [client, usable, redeemed, qc]),
+    }, [signedIn, usable, redeemed, qc]),
   );
 
   const startOver = () => {
